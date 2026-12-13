@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comité de Beaulieu — CHB Monteux</title>
+<meta name="theme-color" content="#1b6ca8">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Comité de Beaulieu">
+<style>
+:root{--bleu:#1b6ca8;--bleu2:#0f4c75;--vert:#2e7d4f;--orange:#f39c2c;--fond:#eef5f8;--carte:#fff;--texte:#17323f;--gris:#5b7280;--rouge:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:17px;line-height:1.45}
+header{background:linear-gradient(135deg,var(--bleu2),var(--bleu) 60%,var(--vert));color:#fff;padding:14px 16px 10px}
+.head{display:flex;gap:12px;align-items:center;max-width:900px;margin:auto}
+.head img{width:58px;height:58px;border-radius:50%;background:#fff;flex:0 0 auto}
+h1{font-size:20px;margin:0;line-height:1.2}.devise{opacity:.92;font-size:14px;margin-top:2px}
+main{max-width:900px;margin:auto;padding:14px 14px 90px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d5e2e9;display:flex;overflow-x:auto;z-index:10}
+nav button{flex:1 0 auto;border:0;background:none;padding:10px 8px 12px;font-size:14px;color:var(--gris);cursor:pointer;min-width:74px}
+nav button.actif{color:var(--bleu2);font-weight:700;box-shadow:inset 0 3px 0 var(--orange)}
+.carte{background:var(--carte);border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(15,76,117,.12)}
+h2{margin:4px 0 12px;font-size:21px}h3{margin:0 0 6px;font-size:18px}
+.meta{color:var(--gris);font-size:14px}.petit{font-size:14px}
+button.btn,input,select,textarea{font:inherit}
+.btn{background:var(--bleu);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px}
+.btn.vert{background:var(--vert)}.btn.orange{background:var(--orange);color:#3a2400}.btn.gris{background:#e3edf2;color:var(--texte)}
+.btn.rouge{background:#fbe9e7;color:var(--rouge)}.btn.petit{padding:8px 12px;min-height:40px;font-size:15px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px;background:#fff}
+label{font-weight:600;font-size:15px}
+.rangee{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;background:#e3f0e8;color:var(--vert);border-radius:20px;padding:2px 10px;font-size:13px;font-weight:700}
+.badge.admin{background:#fdeeda;color:#8a5a00}
+.commentaire{border-top:1px solid #e6eef2;padding:8px 0 2px;margin-top:8px}
+#bulle-install{background:#fff7e8;border:2px solid var(--orange);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+#msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--bleu2);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid #e6eef2;text-align:left;vertical-align:top}
+.stat{display:inline-block;background:#eef5f8;border-radius:12px;padding:12px 16px;margin:0 8px 10px 0;text-align:center}
+.stat b{font-size:26px;display:block;color:var(--bleu2)}
+a{color:var(--bleu2);font-weight:600}
+footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
+.cache{display:none!important}
+.lien-copie{word-break:break-all;background:#eef5f8;padding:10px;border-radius:10px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="head">
+<img src="/icon-192.png" alt="Logo du Comité des Habitants de Beaulieu">
+<div><h1>Comité des Habitants Monteux le lac</h1>
+<div class="devise">CHB — Comité des habitants de Beaulieu · Monteux 84170<br>« Œuvrer ensemble pour le bien-être de tous »</div></div>
+</div></header>
+<div id="msg" role="status"></div>
+<main>
+  <div id="bulle-install" class="cache"></div>
+
+  <section id="vue-login" class="cache">
+    <div class="carte">
+      <h2>Se connecter, sans mot de passe</h2>
+      <p>Entrez l’adresse email que vous avez donnée au comité. Vous recevrez un lien de connexion valable 15 minutes. Aucun mot de passe à retenir.</p>
+      <label for="login-email">Votre adresse email</label>
+      <input id="login-email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.fr">
+      <button class="btn" id="btn-login" style="width:100%">Recevoir mon lien de connexion</button>
+      <p class="petit meta">Pas encore adhérent ? L’adhésion est de 15 € par personne ou 20 € par famille (assurance, statuts et frais de base). Contactez le comité : <a id="contact-mail" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a></p>
+    </div>
+  </section>
+
+  <section id="vue-app" class="cache">
+    <div class="carte rangee" style="justify-content:space-between">
+      <div>Bonjour <b id="moi-nom"></b> <span id="moi-role"></span></div>
+      <button class="btn gris petit" id="btn-logout">Se déconnecter</button>
+    </div>
+
+    <div id="onglet-infos" class="onglet"></div>
+    <div id="onglet-calendrier" class="onglet cache"></div>
+    <div id="onglet-propositions" class="onglet cache"></div>
+    <div id="onglet-questions" class="onglet cache"></div>
+    <div id="onglet-sondages" class="onglet cache"></div>
+    <div id="onglet-admin" class="onglet cache"></div>
+    <div id="onglet-stats" class="onglet cache"></div>
+    <div id="onglet-aide" class="onglet cache"></div>
+  </section>
+
+  <footer>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170<br>
+    <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
+    <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
+  </footer>
+</main>
+
+<nav id="nav" class="cache">
+  <button data-onglet="infos" class="actif">Infos</button>
+  <button data-onglet="calendrier">Calendrier</button>
+  <button data-onglet="propositions">Propositions</button>
+  <button data-onglet="questions">Questions</button>
+  <button data-onglet="sondages">Disponibilités</button>
+  <button data-onglet="admin" id="nav-admin" class="cache">Adhérents</button>
+  <button data-onglet="stats" id="nav-stats" class="cache">Statistiques</button>
+  <button data-onglet="aide">Aide</button>
+</nav>
+
+<script>
+'use strict';
+var DATA=null, CONFIG=null, installPrompt=null;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
+function dateFr(d){if(!d)return'Date à confirmer';var p=String(d).slice(0,10).split('-');if(p.length!==3)return esc(d);return p[2]+'/'+p[1]+'/'+p[0]}
+async function api(method,url,body){
+  var r=await fetch(url,{method:method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+  var j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Erreur, réessayez');
+  return j;
+}
+function estAdmin(){return DATA&&DATA.me.role==='admin'}
+
+/* ---------- PWA / installation ---------- */
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;afficherBulleInstall()});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}
+function dejaInstallee(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}
+function estIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)}
+function afficherBulleInstall(){
+  if(dejaInstallee()||localStorage.getItem('bulle-install-fermee'))return;
+  var b=$('bulle-install');b.classList.remove('cache');
+  var html='<b>Ajoutez l’application à votre écran d’accueil</b><br>';
+  if(installPrompt){html+='Un seul bouton, et « Comité de Beaulieu » sera sur votre téléphone comme une vraie application.<div class="rangee" style="margin-top:10px"><button class="btn orange" id="btn-install">Ajouter à mon écran</button><button class="btn gris petit" id="btn-install-non">Plus tard</button></div>'}
+  else if(estIOS()){html+='Sur iPhone : 1) touchez le bouton <b>Partager</b> en bas de Safari, 2) choisissez <b>« Sur l’écran d’accueil »</b>, 3) touchez <b>Ajouter</b>.<div class="rangee" style="margin-top:10px"><button class="btn gris petit" id="btn-install-non">J’ai compris</button></div>'}
+  else{html+='Ouvrez le menu de votre navigateur (⋮ ou ⋯) puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Détails dans l’onglet Aide.<div class="rangee" style="margin-top:10px"><button class="btn gris petit" id="btn-install-non">J’ai compris</button></div>'}
+  b.innerHTML=html;
+  var bi=$('btn-install');if(bi)bi.onclick=async function(){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;b.classList.add('cache')};
+  $('btn-install-non').onclick=function(){localStorage.setItem('bulle-install-fermee','1');b.classList.add('cache')};
+}
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('#nav button').forEach(function(x){x.classList.remove('actif')});b.classList.add('actif');
+  document.querySelectorAll('.onglet').forEach(function(x){x.classList.add('cache')});
+  $('onglet-'+b.dataset.onglet).classList.remove('cache');window.scrollTo(0,0);
+}});
+
+/* ---------- Rendu ---------- */
+function commentairesHtml(x){
+  return (x.comments||[]).map(function(c){return '<div class="commentaire"><b>'+esc(c.authorName)+'</b> <span class="meta">'+new Date(c.createdAt).toLocaleDateString('fr-FR')+'</span><br>'+esc(c.body)+'</div>'}).join('');
+}
+function rendre(){
+  $('moi-nom').textContent=(DATA.me.firstName+' '+DATA.me.lastName).trim();
+  $('moi-role').innerHTML=estAdmin()?'<span class="badge admin">Administrateur</span>':'<span class="badge">Adhérent</span>';
+  $('nav-admin').classList.toggle('cache',!estAdmin());
+  $('nav-stats').classList.toggle('cache',!estAdmin());
+
+  // Infos
+  $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+
+    (estAdmin()?'<div class="carte"><h3>Publier une info (administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea><button class="btn" id="btn-news">Publier</button></div>':'')+
+    DATA.news.map(function(n){return '<div class="carte"><h3>'+esc(n.title)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+(estAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('');
+
+  // Calendrier
+  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
+    (estAdmin()?'<div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Date</label><input id="ev-date" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea><button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
+    DATA.events.map(function(e){return '<div class="carte"><h3>'+esc(e.title)+'</h3><div class="meta">📅 '+dateFr(e.date)+(e.place?' · 📍 '+esc(e.place):'')+'</div><p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+(estAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier la date</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div>':'')+'</div>'}).join('');
+
+  // Propositions
+  $('onglet-propositions').innerHTML='<h2>Propositions d’événements</h2>'+
+    '<div class="carte"><h3>Proposer une idée</h3><label>Titre de votre idée</label><input id="prop-titre" placeholder="Ex. : tournoi de pétanque, bourse aux plantes…"><label>Détails</label><textarea id="prop-texte" rows="3"></textarea><button class="btn vert" id="btn-prop">Envoyer ma proposition</button></div>'+
+    DATA.proposals.map(function(p){var soutenu=p.supports.indexOf(DATA.me.id)>=0;
+      return '<div class="carte"><h3>'+esc(p.title)+'</h3><div class="meta">Proposé par '+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(p.body).replace(/\n/g,'<br>')+'</p>'+
+      '<div class="rangee"><button class="btn '+(soutenu?'vert':'gris')+' petit" data-support="'+p.id+'">'+(soutenu?'✓ Je soutiens':'Soutenir')+' ('+p.supports.length+')</button>'+
+      ((p.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-prop="'+p.id+'">Supprimer</button>':'')+'</div>'+
+      commentairesHtml(p)+
+      '<div class="rangee" style="margin-top:10px"><input id="com-prop-'+p.id+'" placeholder="Votre commentaire" style="flex:1;margin:0"><button class="btn petit" data-com-prop="'+p.id+'">Commenter</button></div></div>'}).join('');
+
+  // Questions
+  $('onglet-questions').innerHTML='<h2>Questions</h2>'+
+    '<div class="carte"><h3>Poser une question au comité</h3><label>Votre question</label><input id="q-titre"><label>Détails (facultatif)</label><textarea id="q-texte" rows="2"></textarea><button class="btn vert" id="btn-q">Envoyer la question</button></div>'+
+    DATA.questions.map(function(q){return '<div class="carte"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body)+'</p>':'')+
+      commentairesHtml(q)+
+      '<div class="rangee" style="margin-top:10px"><input id="com-q-'+q.id+'" placeholder="Votre réponse" style="flex:1;margin:0"><button class="btn petit" data-com-q="'+q.id+'">Répondre</button>'+
+      ((q.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-q="'+q.id+'">Supprimer</button>':'')+'</div></div>'}).join('');
+
+  // Sondages
+  $('onglet-sondages').innerHTML='<h2>Disponibilités</h2><p class="meta">Êtes-vous disponible pour tel événement ? Répondez oui ou non, pour savoir sur qui compter.</p>'+
+    '<div class="carte"><h3>Créer un sondage</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea><button class="btn vert" id="btn-poll">Créer le sondage</button></div>'+
+    DATA.polls.map(function(p){var oui=p.votes.filter(function(v){return v.choice==='oui'}),non=p.votes.filter(function(v){return v.choice==='non'});
+      var mon=p.votes.filter(function(v){return v.memberId===DATA.me.id})[0];
+      return '<div class="carte"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
+      '<div class="rangee"><button class="btn '+(mon&&mon.choice==='oui'?'vert':'gris')+'" data-vote-oui="'+p.id+'">Oui, je suis disponible ('+oui.length+')</button>'+
+      '<button class="btn '+(mon&&mon.choice==='non'?'orange':'gris')+'" data-vote-non="'+p.id+'">Non ('+non.length+')</button>'+
+      ((p.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
+      (oui.length?'<p class="petit"><b>Disponibles :</b> '+oui.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+
+      (non.length?'<p class="petit"><b>Non disponibles :</b> '+non.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+'</div>'}).join('');
+
+  rendreAide();
+  brancherActions();
+  if(estAdmin()){rendreAdmin();rendreStats()}
+}
+
+function rendreAide(){
+  var fb=CONFIG?CONFIG.facebookUrl:'#', mail=CONFIG?CONFIG.contactEmail:'comitehabitantsbeaulieu@outlook.fr';
+  $('onglet-aide').innerHTML='<h2>Aide</h2>'+
+  '<div class="carte"><h3>Mettre l’application sur votre écran d’accueil</h3>'+
+  '<p><b>Android :</b> ouvrez le menu ⋮ de Chrome, puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Si un bouton « Ajouter à mon écran » s’affiche en haut de cette page, touchez-le.</p>'+
+  '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
+  '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
+  '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
+  '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
+  '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
+}
+
+async function rendreAdmin(){
+  try{
+    var r=await api('GET','/api/admin/members');
+    $('onglet-admin').innerHTML='<h2>Adhérents (administrateurs)</h2>'+
+    '<div class="carte"><h3>Ajouter un adhérent</h3>'+
+    '<label>Prénom</label><input id="m-prenom"><label>Nom</label><input id="m-nom">'+
+    '<label>Résidence</label><input id="m-residence" placeholder="Ex. : Les Jardins d’Atala, Beaulieu…">'+
+    '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+
+    '<label>Type d’adhésion</label><select id="m-type"><option value="personne">Personne — 15 €</option><option value="famille">Famille — 20 €</option></select>'+
+    '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Administrateur</option></select>'+
+    '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
+    '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe.</p></div>'+
+    '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3><div style="overflow-x:auto"><table><tr><th>Nom</th><th>Résidence</th><th>Contact</th><th>Adhésion</th><th>Actions</th></tr>'+
+    r.members.map(function(m){return '<tr><td><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+'</td>'+
+      '<td>'+esc(m.residence||'—')+'</td><td class="petit">'+esc(m.email)+'<br>'+esc(m.phone||'')+'</td>'+
+      '<td>'+(m.membership==='famille'?'Famille 20 €':'Personne 15 €')+'</td>'+
+      '<td><div class="rangee"><button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>'+
+      '<button class="btn gris petit" data-role="'+m.id+'" data-valeur="'+(m.role==='admin'?'adherent':'admin')+'">'+(m.role==='admin'?'Rétrograder':'Promouvoir admin')+'</button>'+
+      '<button class="btn gris petit" data-actif="'+m.id+'" data-valeur="'+(m.active?'0':'1')+'">'+(m.active?'Désactiver':'Réactiver')+'</button>'+
+      '<button class="btn rouge petit" data-del-membre="'+m.id+'">Supprimer</button></div>'+
+      '<div id="lien-'+m.id+'"></div></td></tr>'}).join('')+'</table></div></div>';
+    brancherAdmin();
+  }catch(e){msg(e.message)}
+}
+async function rendreStats(){
+  try{
+    var s=await api('GET','/api/admin/stats');
+    $('onglet-stats').innerHTML='<h2>Statistiques (administrateurs)</h2><div class="carte">'+
+    '<span class="stat"><b>'+s.actifs+'</b>adhérents actifs</span>'+
+    '<span class="stat"><b>'+s.familles+'</b>familles (20 €)</span>'+
+    '<span class="stat"><b>'+s.personnes+'</b>personnes (15 €)</span>'+
+    '<span class="stat"><b>'+s.cotisationsAttendues+' €</b>cotisations attendues</span>'+
+    '<span class="stat"><b>'+s.administrateurs+'</b>administrateurs</span>'+
+    '<span class="stat"><b>'+s.total+'</b>comptes au total</span>'+
+    '<h3>Répartition par résidence</h3><table>'+Object.keys(s.parResidence).sort().map(function(r){return '<tr><td>'+esc(r)+'</td><td><b>'+s.parResidence[r]+'</b></td></tr>'}).join('')+'</table>'+
+    '<p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité.</p></div>';
+  }catch(e){msg(e.message)}
+}
+
+function brancherActions(){
+  function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
+  async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
+  var b;
+  b=$('btn-news');if(b)b.onclick=function(){faire(function(){return api('POST','/api/news',{title:$('news-titre').value,body:$('news-texte').value})},'Info publiée')};
+  on('[data-del-news]',function(el){if(confirm('Supprimer cette info ?'))faire(function(){return api('DELETE','/api/news/'+el.dataset.delNews)})});
+  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){return api('POST','/api/events',{title:$('ev-titre').value,date:$('ev-date').value,place:$('ev-lieu').value,description:$('ev-desc').value})},'Événement ajouté')};
+  on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
+  on('[data-edit-ev]',function(el){var d=prompt('Nouvelle date (AAAA-MM-JJ), vide = à confirmer');if(d!==null)faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d})},'Date mise à jour')});
+  b=$('btn-prop');if(b)b.onclick=function(){faire(function(){return api('POST','/api/proposals',{title:$('prop-titre').value,body:$('prop-texte').value})},'Proposition envoyée, merci !')};
+  on('[data-support]',function(el){faire(function(){return api('POST','/api/proposals/'+el.dataset.support+'/support',{})})});
+  on('[data-com-prop]',function(el){var id=el.dataset.comProp;faire(function(){return api('POST','/api/proposals/'+id+'/comments',{body:$('com-prop-'+id).value})})});
+  on('[data-del-prop]',function(el){if(confirm('Supprimer cette proposition ?'))faire(function(){return api('DELETE','/api/proposals/'+el.dataset.delProp)})});
+  b=$('btn-q');if(b)b.onclick=function(){faire(function(){return api('POST','/api/questions',{title:$('q-titre').value,body:$('q-texte').value})},'Question envoyée')};
+  on('[data-com-q]',function(el){var id=el.dataset.comQ;faire(function(){return api('POST','/api/questions/'+id+'/comments',{body:$('com-q-'+id).value})})});
+  on('[data-del-q]',function(el){if(confirm('Supprimer cette question ?'))faire(function(){return api('DELETE','/api/questions/'+el.dataset.delQ)})});
+  b=$('btn-poll');if(b)b.onclick=function(){faire(function(){return api('POST','/api/polls',{title:$('poll-titre').value,description:$('poll-desc').value})},'Sondage créé')};
+  on('[data-vote-oui]',function(el){faire(function(){return api('POST','/api/polls/'+el.dataset.voteOui+'/vote',{choice:'oui'})},'Noté : disponible. Merci !')});
+  on('[data-vote-non]',function(el){faire(function(){return api('POST','/api/polls/'+el.dataset.voteNon+'/vote',{choice:'non'})},'Noté : non disponible.')});
+  on('[data-del-poll]',function(el){if(confirm('Supprimer ce sondage ?'))faire(function(){return api('DELETE','/api/polls/'+el.dataset.delPoll)})});
+}
+function brancherAdmin(){
+  function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
+  $('btn-membre').onclick=async function(){
+    try{await api('POST','/api/admin/members',{firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:$('m-residence').value,phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value});
+      msg('Adhérent créé. Envoyez-lui maintenant son invitation.');await charger();}catch(e){msg(e.message)}
+  };
+  on('[data-invite]',async function(el){
+    try{var r=await api('POST','/api/admin/members/'+el.dataset.invite+'/invite',{});
+      var zone=$('lien-'+el.dataset.invite);
+      zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même (SMS, WhatsApp, email).')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div><button class="btn gris petit" data-copier="'+esc(r.link)+'">Copier le lien</button>';
+      zone.querySelector('[data-copier]').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);msg('Lien copié')};
+    }catch(e){msg(e.message)}
+  });
+  on('[data-role]',async function(el){try{await api('PUT','/api/admin/members/'+el.dataset.role,{role:el.dataset.valeur});await charger()}catch(e){msg(e.message)}});
+  on('[data-actif]',async function(el){try{await api('PUT','/api/admin/members/'+el.dataset.actif,{active:el.dataset.valeur==='1'});await charger()}catch(e){msg(e.message)}});
+  on('[data-del-membre]',async function(el){if(!confirm('Supprimer définitivement cet adhérent ?'))return;try{await api('DELETE','/api/admin/members/'+el.dataset.delMembre);msg('Adhérent supprimé');await charger()}catch(e){msg(e.message)}});
+}
+
+/* ---------- Démarrage ---------- */
+async function charger(){
+  DATA=await api('GET','/api/content');rendre();
+}
+async function demarrer(){
+  try{CONFIG=await api('GET','/api/config');
+    $('lien-fb').href=CONFIG.facebookUrl;
+    $('contact-mail').href='mailto:'+CONFIG.contactEmail;$('contact-mail').textContent=CONFIG.contactEmail;
+    $('contact-mail2').href='mailto:'+CONFIG.contactEmail;$('contact-mail2').textContent=CONFIG.contactEmail;
+  }catch(e){}
+  var token=new URLSearchParams(location.search).get('token');
+  if(token){
+    try{await api('POST','/api/auth/redeem',{token:token});history.replaceState({},'',location.pathname);msg('Bienvenue ! Vous êtes connecté.')}
+    catch(e){msg(e.message);history.replaceState({},'',location.pathname)}
+  }
+  try{
+    await charger();
+    $('vue-login').classList.add('cache');$('vue-app').classList.remove('cache');$('nav').classList.remove('cache');
+    afficherBulleInstall();
+  }catch(e){
+    $('vue-login').classList.remove('cache');$('vue-app').classList.add('cache');$('nav').classList.add('cache');
+  }
+}
+$('btn-login').onclick=async function(){
+  try{var r=await api('POST','/api/auth/request-link',{email:$('login-email').value});msg(r.message)}
+  catch(e){msg(e.message)}
+};
+$('btn-logout').onclick=async function(){try{await api('POST','/api/auth/logout',{})}catch(e){}location.reload()};
+demarrer();
+</script>
+</body>
+</html>
