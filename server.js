@@ -1,5 +1,5 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v1.0.0
+/* Comité de Beaulieu — application collaborative v1.0.1
    Connexion sans mot de passe (lien magique), rôles admin/adhérent.
    Base : Neon Postgres gratuit permanent via DATABASE_URL (recommandé).
    Sans DATABASE_URL : fichier JSON local (développement/tests uniquement,
@@ -184,7 +184,7 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
 
 app.get('/api/me', (req, res) => { const m = currentMember(req); res.json({ member: m ? publicMember(m) : null }); });
 app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', city: 'Monteux, France, 84170', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '1.0.0', database: pgPool ? 'postgres' : 'fichier-local' }));
+app.get('/api/health', (req, res) => res.json({ ok: true, version: '1.0.1', database: pgPool ? 'postgres' : 'fichier-local' }));
 
 /* ---------- Contenu partagé ---------- */
 app.get('/api/content', requireAuth, (req, res) => {
@@ -346,7 +346,7 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }));
 
 if (require.main === module) {
-  initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v1.0.0 sur le port ' + PORT)))
+  initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v1.0.1 sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
 module.exports = { app, initDb, getState: () => state };

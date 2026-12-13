@@ -17,10 +17,10 @@ header{background:linear-gradient(135deg,var(--bleu2),var(--bleu) 60%,var(--vert
 .head{display:flex;gap:12px;align-items:center;max-width:900px;margin:auto}
 .head img{width:58px;height:58px;border-radius:50%;background:#fff;flex:0 0 auto}
 h1{font-size:20px;margin:0;line-height:1.2}.devise{opacity:.92;font-size:14px;margin-top:2px}
-main{max-width:900px;margin:auto;padding:14px 14px 90px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d5e2e9;display:flex;overflow-x:auto;z-index:10}
-nav button{flex:1 0 auto;border:0;background:none;padding:10px 8px 12px;font-size:14px;color:var(--gris);cursor:pointer;min-width:74px}
-nav button.actif{color:var(--bleu2);font-weight:700;box-shadow:inset 0 3px 0 var(--orange)}
+main{max-width:900px;margin:auto;padding:14px}
+nav{position:sticky;top:0;background:#fff;border-bottom:2px solid #d5e2e9;display:flex;flex-wrap:wrap;z-index:10;box-shadow:0 2px 6px rgba(15,76,117,.10)}
+nav button{flex:1 1 25%;border:0;background:none;padding:12px 4px;font-size:15px;color:var(--gris);cursor:pointer;min-height:48px}
+nav button.actif{color:var(--bleu2);font-weight:700;box-shadow:inset 0 -3px 0 var(--orange);background:#eef5f8}
 .carte{background:var(--carte);border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(15,76,117,.12)}
 h2{margin:4px 0 12px;font-size:21px}h3{margin:0 0 6px;font-size:18px}
 .meta{color:var(--gris);font-size:14px}.petit{font-size:14px}
@@ -43,17 +43,35 @@ a{color:var(--bleu2);font-weight:600}
 footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
 .cache{display:none!important}
 .lien-copie{word-break:break-all;background:#eef5f8;padding:10px;border-radius:10px;font-size:14px}
+
+.membre{border:1px solid #d5e2e9;border-radius:12px;padding:12px;margin:0 0 12px}
+.membre .contact{word-break:break-all}
+.membre .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.membre .actions .btn{flex:1 1 45%}
+#btn-install-header{background:var(--orange);color:#3a2400;border:0;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px;font-size:14px;white-space:nowrap}
+@media(max-width:560px){.head{flex-wrap:wrap}#btn-install-header{margin-left:70px}}
 </style>
 </head>
 <body>
 <header><div class="head">
 <img src="/icon-192.png" alt="Logo du Comité des Habitants de Beaulieu">
 <div><h1>Comité des Habitants Monteux le lac</h1>
-<div class="devise">CHB — Comité des habitants de Beaulieu · Monteux 84170<br>« Œuvrer ensemble pour le bien-être de tous »</div></div>
+<div class="devise">CHB — Comité des habitants de Beaulieu · Monteux 84170<br>« Œuvrer ensemble pour le bien-être de tous »</div></div><button id="btn-install-header" type="button">📲 Ajouter à l’écran d’accueil</button>
 </div></header>
+<nav id="nav" class="cache">
+  <button data-onglet="infos" class="actif">Infos</button>
+  <button data-onglet="calendrier">Calendrier</button>
+  <button data-onglet="propositions">Propositions</button>
+  <button data-onglet="questions">Questions</button>
+  <button data-onglet="sondages">Disponibilités</button>
+  <button data-onglet="admin" id="nav-admin" class="cache">Adhérents</button>
+  <button data-onglet="stats" id="nav-stats" class="cache">Statistiques</button>
+  <button data-onglet="aide">Aide</button>
+</nav>
 <div id="msg" role="status"></div>
 <main>
   <div id="bulle-install" class="cache"></div>
+  <div id="aide-install" class="carte cache"></div>
 
   <section id="vue-login" class="cache">
     <div class="carte">
@@ -89,16 +107,6 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
   </footer>
 </main>
 
-<nav id="nav" class="cache">
-  <button data-onglet="infos" class="actif">Infos</button>
-  <button data-onglet="calendrier">Calendrier</button>
-  <button data-onglet="propositions">Propositions</button>
-  <button data-onglet="questions">Questions</button>
-  <button data-onglet="sondages">Disponibilités</button>
-  <button data-onglet="admin" id="nav-admin" class="cache">Adhérents</button>
-  <button data-onglet="stats" id="nav-stats" class="cache">Statistiques</button>
-  <button data-onglet="aide">Aide</button>
-</nav>
 
 <script>
 'use strict';
@@ -131,6 +139,26 @@ function afficherBulleInstall(){
   var bi=$('btn-install');if(bi)bi.onclick=async function(){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;b.classList.add('cache')};
   $('btn-install-non').onclick=function(){localStorage.setItem('bulle-install-fermee','1');b.classList.add('cache')};
 }
+
+
+function installerApp(){
+  var zone=$('aide-install');
+  if(dejaInstallee()){
+    zone.innerHTML='<h3>✅ Application déjà installée</h3><p>Vous êtes en plein écran : l’application est déjà sur votre téléphone, son icône « Comité de Beaulieu » est sur votre écran d’accueil. Si vous avez supprimé l’icône, ouvrez l’adresse de l’application dans Chrome ou Safari, puis utilisez ce même bouton.</p><button class="btn gris petit" id="btn-install-fermer">Fermer</button>';
+  }else if(installPrompt){
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function(){installPrompt=null});
+    return;
+  }else if(estIOS()){
+    zone.innerHTML='<h3>📲 Ajouter à l’écran d’accueil (iPhone)</h3><p>1) Touchez le bouton <b>Partager</b> en bas de Safari (carré avec une flèche).<br>2) Choisissez <b>« Sur l’écran d’accueil »</b>.<br>3) Touchez <b>Ajouter</b>.</p><button class="btn gris petit" id="btn-install-fermer">J’ai compris</button>';
+  }else{
+    zone.innerHTML='<h3>📲 Ajouter à l’écran d’accueil</h3><p>Sur Android, ouvrez le menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l’écran d’accueil »</b> ou <b>« Installer l’application »</b>, puis validez. Sur PC ou Mac, cliquez sur l’icône d’installation dans la barre d’adresse de Chrome ou Edge.</p><button class="btn gris petit" id="btn-install-fermer">J’ai compris</button>';
+  }
+  zone.classList.remove('cache');zone.scrollIntoView({behavior:'smooth',block:'start'});
+  var bf=$('btn-install-fermer');if(bf)bf.onclick=function(){zone.classList.add('cache')};
+}
+document.addEventListener('DOMContentLoaded',function(){var bh=$('btn-install-header');if(bh)bh.onclick=installerApp});
+window.addEventListener('appinstalled',function(){msg('Application installée sur votre écran d’accueil')});
 
 /* ---------- Navigation ---------- */
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
@@ -197,7 +225,7 @@ function rendre(){
 function rendreAide(){
   var fb=CONFIG?CONFIG.facebookUrl:'#', mail=CONFIG?CONFIG.contactEmail:'comitehabitantsbeaulieu@outlook.fr';
   $('onglet-aide').innerHTML='<h2>Aide</h2>'+
-  '<div class="carte"><h3>Mettre l’application sur votre écran d’accueil</h3>'+
+  '<div class="carte"><h3>Mettre l’application sur votre écran d’accueil</h3><p><button class="btn orange" id="btn-install-aide">📲 Ajouter à mon écran d’accueil</button></p>'+
   '<p><b>Android :</b> ouvrez le menu ⋮ de Chrome, puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Si un bouton « Ajouter à mon écran » s’affiche en haut de cette page, touchez-le.</p>'+
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
@@ -218,15 +246,14 @@ async function rendreAdmin(){
     '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Administrateur</option></select>'+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe.</p></div>'+
-    '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3><div style="overflow-x:auto"><table><tr><th>Nom</th><th>Résidence</th><th>Contact</th><th>Adhésion</th><th>Actions</th></tr>'+
-    r.members.map(function(m){return '<tr><td><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+'</td>'+
-      '<td>'+esc(m.residence||'—')+'</td><td class="petit">'+esc(m.email)+'<br>'+esc(m.phone||'')+'</td>'+
-      '<td>'+(m.membership==='famille'?'Famille 20 €':'Personne 15 €')+'</td>'+
-      '<td><div class="rangee"><button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>'+
+    '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3>'+
+    r.members.map(function(m){return '<div class="membre"><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
+      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+'<br><span class="contact">✉️ '+esc(m.email)+'</span>'+(m.phone?'<br>📞 '+esc(m.phone):'')+'<br>🎫 '+(m.membership==='famille'?'Famille — 20 €':'Personne — 15 €')+'</div>'+
+      '<div class="actions"><button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>'+
       '<button class="btn gris petit" data-role="'+m.id+'" data-valeur="'+(m.role==='admin'?'adherent':'admin')+'">'+(m.role==='admin'?'Rétrograder':'Promouvoir admin')+'</button>'+
       '<button class="btn gris petit" data-actif="'+m.id+'" data-valeur="'+(m.active?'0':'1')+'">'+(m.active?'Désactiver':'Réactiver')+'</button>'+
       '<button class="btn rouge petit" data-del-membre="'+m.id+'">Supprimer</button></div>'+
-      '<div id="lien-'+m.id+'"></div></td></tr>'}).join('')+'</table></div></div>';
+      '<div id="lien-'+m.id+'"></div></div>'}).join('')+'</div>';
     brancherAdmin();
   }catch(e){msg(e.message)}
 }
@@ -246,6 +273,7 @@ async function rendreStats(){
 }
 
 function brancherActions(){
+  var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
   async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
   var b;
