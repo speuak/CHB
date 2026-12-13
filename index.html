@@ -144,7 +144,7 @@ function afficherBulleInstall(){
 function installerApp(){
   var zone=$('aide-install');
   if(dejaInstallee()){
-    zone.innerHTML='<h3>✅ Application déjà installée</h3><p>Vous êtes en plein écran : l’application est déjà sur votre téléphone, son icône « Comité de Beaulieu » est sur votre écran d’accueil. Si vous avez supprimé l’icône, ouvrez l’adresse de l’application dans Chrome ou Safari, puis utilisez ce même bouton.</p><button class="btn gris petit" id="btn-install-fermer">Fermer</button>';
+    zone.innerHTML='<h3>✅ Application déjà installée</h3><p>Vous êtes en plein écran : l’application est installée sur votre téléphone. Si vous avez supprimé le raccourci de l’écran d’accueil, cherchez « Comité de Beaulieu » dans la liste de vos applications, appui long sur son icône, puis « Ajouter à l’écran d’accueil ». Sinon, ouvrez l’adresse de l’application dans Chrome ou Safari, puis utilisez ce même bouton.</p><button class="btn gris petit" id="btn-install-fermer">Fermer</button>';
   }else if(installPrompt){
     installPrompt.prompt();
     installPrompt.userChoice.then(function(){installPrompt=null});
