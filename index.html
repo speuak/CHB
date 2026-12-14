@@ -87,7 +87,7 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
   <section id="vue-app" class="cache">
     <div class="carte rangee" style="justify-content:space-between">
       <div>Bonjour <b id="moi-nom"></b> <span id="moi-role"></span></div>
-      <button class="btn gris petit" id="btn-logout">Se déconnecter</button>
+      <span class="rangee"><button class="btn orange petit" id="btn-notifs">🔔 Activer les notifications</button><button class="btn gris petit" id="btn-logout">Se déconnecter</button></span>
     </div>
 
     <div id="onglet-infos" class="onglet"></div>
@@ -101,7 +101,7 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v1.2.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -159,6 +159,44 @@ function installerApp(){
 }
 document.addEventListener('DOMContentLoaded',function(){var bh=$('btn-install-header');if(bh)bh.onclick=installerApp});
 window.addEventListener('appinstalled',function(){msg('Application installée sur votre écran d’accueil')});
+
+
+function urlBase64ToUint8Array(base64String){
+  var padding='='.repeat((4-base64String.length%4)%4);
+  var base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  var raw=window.atob(base64);var out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+async function majBoutonNotifs(){
+  var b=$('btn-notifs');if(!b)return;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    b.textContent='🔔 Notifications non disponibles sur cet appareil';b.disabled=true;return;
+  }
+  if(Notification.permission==='denied'){b.textContent='🔔 Notifications bloquées dans le navigateur';return}
+  try{
+    var reg=await navigator.serviceWorker.ready;
+    var sub=await reg.pushManager.getSubscription();
+    b.textContent=sub?'🔔 Notifications activées ✓ (toucher pour désactiver)':'🔔 Activer les notifications';
+  }catch(e){}
+}
+async function basculerNotifs(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){msg('Notifications non disponibles : installez d’abord l’application sur votre écran d’accueil.');return}
+    var reg=await navigator.serviceWorker.ready;
+    var existante=await reg.pushManager.getSubscription();
+    if(existante){
+      await api('POST','/api/push/unsubscribe',{endpoint:existante.endpoint});
+      await existante.unsubscribe();msg('Notifications désactivées sur cet appareil');majBoutonNotifs();return;
+    }
+    var perm=await Notification.requestPermission();
+    if(perm!=='granted'){msg('Autorisation refusée : activez les notifications dans les réglages du navigateur.');majBoutonNotifs();return}
+    var r=await api('GET','/api/push/public-key');
+    var sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(r.publicKey)});
+    await api('POST','/api/push/subscribe',{subscription:sub.toJSON()});
+    msg('Notifications activées sur cet appareil ✓');majBoutonNotifs();
+  }catch(e){msg('Notifications : '+e.message)}
+}
 
 /* ---------- Navigation ---------- */
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
@@ -230,48 +268,123 @@ function rendreAide(){
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
+  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer les notifications » en haut de la page : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
 
+var RESIDENCES=[];
+function champResidence(prefixe,valeur){
+  var options='<option value="">(non renseignée)</option>'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'"'+(r===valeur?' selected':'')+'>'+esc(r)+'</option>'}).join('')+
+    '<option value="__nouvelle__">➕ Ajouter une nouvelle résidence…</option>';
+  return '<select id="'+prefixe+'-residence" data-residence-select="'+prefixe+'">'+options+'</select>'+
+    '<input id="'+prefixe+'-residence-nouvelle" class="cache" placeholder="Nom de la nouvelle résidence (ex. : Patio du Lac)">';
+}
+function lireResidence(prefixe){
+  var s=$(prefixe+'-residence');if(!s)return'';
+  if(s.value==='__nouvelle__')return $(prefixe+'-residence-nouvelle').value;
+  return s.value;
+}
+function brancherResidences(){
+  document.querySelectorAll('[data-residence-select]').forEach(function(s){
+    s.onchange=function(){var n=$(s.dataset.residenceSelect+'-residence-nouvelle');if(n)n.classList.toggle('cache',s.value!=='__nouvelle__');if(s.value==='__nouvelle__'&&n)n.focus()};
+  });
+}
+function badgeAdhesion(m){
+  if(m.familyHeadId)return '<span class="badge">👨‍👩‍👧 Membre de la famille de '+esc(m.familyHeadName||'')+' — cotisation portée par le référent</span>';
+  if(m.membership==='famille')return '<span class="badge">👨‍👩‍👧 Famille — 20 € (référent'+(m.familyMembers&&m.familyMembers.length?', '+m.familyMembers.length+' membre(s) rattaché(s)':'')+')</span>';
+  return '<span class="badge">Personne — 15 €</span>';
+}
+function trierMembres(membres){
+  // Les rattachés juste sous leur référent, le reste par ordre alphabétique
+  var parId={};membres.forEach(function(m){parId[m.id]=m});
+  var out=[];
+  membres.filter(function(m){return !m.familyHeadId}).forEach(function(m){
+    out.push(m);
+    membres.filter(function(x){return x.familyHeadId===m.id}).forEach(function(x){out.push(x)});
+  });
+  membres.forEach(function(m){if(out.indexOf(m)<0)out.push(m)});
+  return out;
+}
 async function rendreAdmin(){
   try{
     var r=await api('GET','/api/admin/members');
+    RESIDENCES=r.residences||[];
+    var membres=trierMembres(r.members);
     $('onglet-admin').innerHTML='<h2>Adhérents (administrateurs)</h2>'+
+    '<div class="carte"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
+    '<div class="carte"><h3>🔔 Envoyer une notification (administrateurs)</h3>'+
+    '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
+    '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
+    '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Disponibilités !"></textarea>'+
+    '<div class="rangee"><button class="btn orange" id="btn-push-now">Envoyer maintenant</button></div>'+
+    '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
+    '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
+    '<div id="push-rappels"></div></div>'+
     '<div class="carte"><h3>Ajouter un adhérent</h3>'+
     '<label>Prénom</label><input id="m-prenom"><label>Nom</label><input id="m-nom">'+
-    '<label>Résidence</label><input id="m-residence" placeholder="Ex. : Les Jardins d’Atala, Beaulieu…">'+
+    '<label>Résidence</label>'+champResidence('m','')+
     '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+
-    '<label>Type d’adhésion</label><select id="m-type"><option value="personne">Personne — 15 €</option><option value="famille">Famille — 20 €</option></select>'+
+    '<label>Type d’adhésion</label><select id="m-type"><option value="personne">Personne — 15 €</option><option value="famille">Famille — 20 € (référent, membres ajoutés ensuite depuis sa fiche)</option></select>'+
     '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Administrateur</option></select>'+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
-    '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe.</p></div>'+
+    '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'+
     '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3>'+
-    r.members.map(function(m){return '<div class="membre"><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
-      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+'<br><span class="contact">✉️ '+esc(m.email)+'</span>'+(m.phone?'<br>📞 '+esc(m.phone):'')+'<br>🎫 '+(m.membership==='famille'?'Famille — 20 €':'Personne — 15 €')+'</div>'+
+    membres.map(function(m){
+      var rattache=!!m.familyHeadId;
+      return '<div class="membre"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
+      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+'<br><span class="contact">✉️ '+esc(m.email)+'</span>'+(m.phone?'<br>📞 '+esc(m.phone):'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       '<div class="actions"><button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>'+
+      '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
+      (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
+      (rattache?'<button class="btn gris petit" data-detacher="'+m.id+'">Détacher (personne 15 €)</button><button class="btn gris petit" data-referent="'+m.id+'" data-head="'+m.familyHeadId+'">Devenir référent</button>':'')+
       '<button class="btn gris petit" data-role="'+m.id+'" data-valeur="'+(m.role==='admin'?'adherent':'admin')+'">'+(m.role==='admin'?'Rétrograder':'Promouvoir admin')+'</button>'+
       '<button class="btn gris petit" data-actif="'+m.id+'" data-valeur="'+(m.active?'0':'1')+'">'+(m.active?'Désactiver':'Réactiver')+'</button>'+
       '<button class="btn rouge petit" data-del-membre="'+m.id+'">Supprimer</button></div>'+
-      '<div id="lien-'+m.id+'"></div></div>'}).join('')+'</div>';
-    brancherAdmin();
+      '<div id="lien-'+m.id+'"></div>'+
+      '<div id="edition-'+m.id+'" class="cache" style="margin-top:12px;border-top:1px solid #e6eef2;padding-top:12px">'+
+        '<h3>Modifier la fiche</h3>'+
+        '<label>Prénom</label><input id="e-'+m.id+'-prenom" value="'+esc(m.firstName)+'">'+
+        '<label>Nom</label><input id="e-'+m.id+'-nom" value="'+esc(m.lastName)+'">'+
+        '<label>Résidence</label>'+champResidence('e-'+m.id,m.residence||'')+
+        '<label>Téléphone</label><input id="e-'+m.id+'-tel" type="tel" value="'+esc(m.phone||'')+'">'+
+        (rattache?'<p class="petit meta">Type d’adhésion : membre rattaché à la famille de '+esc(m.familyHeadName||'')+' (détachez-le pour changer).</p>'
+          :'<label>Type d’adhésion</label><select id="e-'+m.id+'-type"><option value="personne"'+(m.membership==='personne'?' selected':'')+'>Personne — 15 €</option><option value="famille"'+(m.membership==='famille'?' selected':'')+'>Famille — 20 € (référent)</option></select>')+
+        '<label>Rôle</label><select id="e-'+m.id+'-role"><option value="adherent"'+(m.role==='adherent'?' selected':'')+'>Adhérent</option><option value="admin"'+(m.role==='admin'?' selected':'')+'>Administrateur</option></select>'+
+        '<label><input type="checkbox" id="e-'+m.id+'-actif" style="width:auto"'+(m.active?' checked':'')+'> Compte actif</label><br>'+
+        '<div class="rangee" style="margin-top:10px"><button class="btn vert petit" data-enregistrer="'+m.id+'">Enregistrer</button><button class="btn gris petit" data-annuler-edition="'+m.id+'">Annuler</button></div>'+
+      '</div>'+
+      (!rattache&&m.membership==='famille'?'<div id="famille-'+m.id+'" class="cache" style="margin-top:12px;border-top:1px solid #e6eef2;padding-top:12px">'+
+        '<h3>Ajouter un membre à la famille de '+esc(m.firstName+' '+m.lastName)+'</h3>'+
+        '<p class="petit meta">Même invitation et même application que tout adhérent, sans paiement supplémentaire : les 20 € restent portés par le référent.</p>'+
+        '<label>Prénom</label><input id="f-'+m.id+'-prenom"><label>Nom</label><input id="f-'+m.id+'-nom">'+
+        '<label>Résidence</label>'+champResidence('f-'+m.id,m.residence||'')+
+        '<label>Téléphone</label><input id="f-'+m.id+'-tel" type="tel"><label>Email</label><input id="f-'+m.id+'-email" type="email">'+
+        '<div class="rangee"><button class="btn vert petit" data-creer-famille="'+m.id+'">Créer et envoyer l’invitation</button><button class="btn gris petit" data-annuler-famille="'+m.id+'">Annuler</button></div>'+
+      '</div>':'')+
+      '</div>'}).join('')+'</div>';
+    brancherResidences();
+    brancherAdmin(r.members);
   }catch(e){msg(e.message)}
 }
 async function rendreStats(){
   try{
     var s=await api('GET','/api/admin/stats');
+    var residences=Object.keys(s.parResidence).sort(function(a,b){return a.localeCompare(b,'fr')});
     $('onglet-stats').innerHTML='<h2>Statistiques (administrateurs)</h2><div class="carte">'+
-    '<span class="stat"><b>'+s.actifs+'</b>adhérents actifs</span>'+
+    '<span class="stat"><b>'+s.actifs+'</b>personnes actives</span>'+
+    '<span class="stat"><b>'+s.foyers+'</b>foyers</span>'+
     '<span class="stat"><b>'+s.familles+'</b>familles (20 €)</span>'+
-    '<span class="stat"><b>'+s.personnes+'</b>personnes (15 €)</span>'+
+    '<span class="stat"><b>'+s.personnes+'</b>personnes seules (15 €)</span>'+
+    '<span class="stat"><b>'+s.membresRattaches+'</b>membres rattachés (0 €)</span>'+
     '<span class="stat"><b>'+s.cotisationsAttendues+' €</b>cotisations attendues</span>'+
     '<span class="stat"><b>'+s.administrateurs+'</b>administrateurs</span>'+
     '<span class="stat"><b>'+s.total+'</b>comptes au total</span>'+
-    '<h3>Répartition par résidence</h3><table>'+Object.keys(s.parResidence).sort().map(function(r){return '<tr><td>'+esc(r)+'</td><td><b>'+s.parResidence[r]+'</b></td></tr>'}).join('')+'</table>'+
-    '<p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité.</p></div>';
+    '<h3>Répartition par résidence</h3><table><tr><th>Résidence</th><th>Personnes</th><th>Foyers</th></tr>'+
+    residences.map(function(r){return '<tr><td>'+esc(r)+'</td><td><b>'+s.parResidence[r]+'</b></td><td>'+(s.parResidenceFoyers[r]||0)+'</td></tr>'}).join('')+'</table>'+
+    '<p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité, '+(s.appareilsAbonnes||0)+' appareil(s) abonné(s) aux notifications.</p></div>';
   }catch(e){msg(e.message)}
 }
-
 function brancherActions(){
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
@@ -294,24 +407,97 @@ function brancherActions(){
   on('[data-vote-non]',function(el){faire(function(){return api('POST','/api/polls/'+el.dataset.voteNon+'/vote',{choice:'non'})},'Noté : non disponible.')});
   on('[data-del-poll]',function(el){if(confirm('Supprimer ce sondage ?'))faire(function(){return api('DELETE','/api/polls/'+el.dataset.delPoll)})});
 }
-function brancherAdmin(){
+function brancherAdmin(membres){
+  membres=membres||[];
+  function parId(id){return membres.filter(function(m){return m.id===id})[0]}
+  async function chargerEmailStatut(){
+    var z=$('email-statut');if(!z)return;
+    try{var s=await api('GET','/api/admin/email-status');
+      z.innerHTML=s.configured
+        ?'✅ Configuré via <b>'+esc(s.provider==='brevo'?'Brevo':'Resend')+'</b>, expéditeur <b>'+esc(s.from)+'</b> : invitations et liens de connexion partent automatiquement par email.'
+        :'⚠️ Non configuré : les liens d’invitation sont à copier et envoyer vous-même, les liens de connexion apparaissent dans les logs Render. Pour activer l’envoi automatique, renseignez sur Render (Environment) <b>BREVO_API_KEY</b> et <b>EMAIL_FROM</b> (adresse validée chez Brevo), puis redéployez.';
+    }catch(e){z.textContent='État email indisponible.'}
+  }
+  chargerEmailStatut();
+  async function chargerRappels(){
+    try{var rr=await api('GET','/api/admin/reminders');
+      var z=$('push-appareils');if(z)z.textContent='Appareils abonnés aux notifications : '+rr.appareilsAbonnes;
+      var liste=$('push-rappels');if(liste)liste.innerHTML=rr.reminders.length?'<h3 style="margin-top:14px">Rappels programmés</h3>'+rr.reminders.map(function(x){return '<div class="commentaire"><b>'+esc(x.title)+'</b> — '+esc(x.body)+'<br><span class="meta">'+new Date(x.sendAt).toLocaleString('fr-FR')+(x.sentAt?' · envoyé ✓':' · en attente')+'</span>'+(x.sentAt?'':' <button class="btn rouge petit" data-del-rappel="'+x.id+'">Annuler</button>')+'</div>'}).join(''):'';
+      document.querySelectorAll('[data-del-rappel]').forEach(function(el){el.onclick=async function(){try{await api('DELETE','/api/admin/reminders/'+el.dataset.delRappel);chargerRappels()}catch(e){msg(e.message)}}});
+    }catch(e){}
+  }
+  chargerRappels();
+  var bpn=$('btn-push-now');if(bpn)bpn.onclick=async function(){
+    if(!confirm('Envoyer cette notification à tous les appareils abonnés ?'))return;
+    try{var r=await api('POST','/api/admin/push',{title:$('push-titre').value,body:$('push-texte').value});
+      msg('Notification envoyée à '+r.envoyees+' appareil(s)'+(r.echouees?', '+r.echouees+' échec(s)':''));chargerRappels();
+    }catch(e){msg(e.message)}
+  };
+  var bpr=$('btn-push-rappel');if(bpr)bpr.onclick=async function(){
+    var d=$('push-date').value;if(!d){msg('Choisissez la date et l’heure du rappel');return}
+    try{await api('POST','/api/admin/reminders',{title:$('push-titre').value,body:$('push-texte').value,sendAt:new Date(d).getTime()});
+      msg('Rappel programmé pour le '+new Date(d).toLocaleString('fr-FR'));chargerRappels();
+    }catch(e){msg(e.message)}
+  };
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
+  function afficherLien(id,r){
+    var zone=$('lien-'+id);if(!zone)return;
+    zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même (SMS, WhatsApp, email).')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div><button class="btn gris petit" data-copier="1">Copier le lien</button>';
+    zone.querySelector('[data-copier]').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);msg('Lien copié')};
+  }
   $('btn-membre').onclick=async function(){
-    try{await api('POST','/api/admin/members',{firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:$('m-residence').value,phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value});
+    try{await api('POST','/api/admin/members',{firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:lireResidence('m'),phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value});
       msg('Adhérent créé. Envoyez-lui maintenant son invitation.');await charger();}catch(e){msg(e.message)}
   };
   on('[data-invite]',async function(el){
-    try{var r=await api('POST','/api/admin/members/'+el.dataset.invite+'/invite',{});
-      var zone=$('lien-'+el.dataset.invite);
-      zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même (SMS, WhatsApp, email).')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div><button class="btn gris petit" data-copier="'+esc(r.link)+'">Copier le lien</button>';
-      zone.querySelector('[data-copier]').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);msg('Lien copié')};
+    try{var r=await api('POST','/api/admin/members/'+el.dataset.invite+'/invite',{});afficherLien(el.dataset.invite,r)}
+    catch(e){msg(e.message)}
+  });
+  on('[data-modifier]',function(el){var z=$('edition-'+el.dataset.modifier);if(z)z.classList.toggle('cache')});
+  on('[data-annuler-edition]',function(el){var z=$('edition-'+el.dataset.annulerEdition);if(z)z.classList.add('cache')});
+  on('[data-enregistrer]',async function(el){
+    var id=el.dataset.enregistrer;
+    var corps={firstName:$('e-'+id+'-prenom').value,lastName:$('e-'+id+'-nom').value,
+      residence:lireResidence('e-'+id),phone:$('e-'+id+'-tel').value,
+      role:$('e-'+id+'-role').value,active:$('e-'+id+'-actif').checked};
+    var type=$('e-'+id+'-type');if(type)corps.membership=type.value;
+    try{await api('PUT','/api/admin/members/'+id,corps);msg('Fiche mise à jour');await charger()}catch(e){msg(e.message)}
+  });
+  on('[data-ajout-famille]',function(el){var z=$('famille-'+el.dataset.ajoutFamille);if(z)z.classList.toggle('cache')});
+  on('[data-annuler-famille]',function(el){var z=$('famille-'+el.dataset.annulerFamille);if(z)z.classList.add('cache')});
+  on('[data-creer-famille]',async function(el){
+    var id=el.dataset.creerFamille;
+    try{var r=await api('POST','/api/admin/members/'+id+'/family-members',
+      {firstName:$('f-'+id+'-prenom').value,lastName:$('f-'+id+'-nom').value,
+       residence:lireResidence('f-'+id),phone:$('f-'+id+'-tel').value,email:$('f-'+id+'-email').value});
+      msg('Membre ajouté à la famille, sans paiement supplémentaire.');
+      await charger();
+      var zone=$('lien-'+r.member.id);
+      if(zone){zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même.')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div>'}
     }catch(e){msg(e.message)}
+  });
+  on('[data-detacher]',async function(el){
+    var m=parId(el.dataset.detacher);
+    if(!confirm('Détacher '+(m?(m.firstName+' '+m.lastName):'ce membre')+' de sa famille ? Il deviendra personne seule (15 €).'))return;
+    try{await api('POST','/api/admin/members/'+el.dataset.detacher+'/detach',{});msg('Membre détaché : personne seule, 15 €');await charger()}catch(e){msg(e.message)}
+  });
+  on('[data-referent]',async function(el){
+    var m=parId(el.dataset.referent);
+    if(!confirm('Faire de '+(m?(m.firstName+' '+m.lastName):'ce membre')+' le référent de la famille ? Les 20 € seront portés par son compte, l’ancien référent devient membre rattaché.'))return;
+    try{await api('POST','/api/admin/members/'+el.dataset.head+'/transfer-head',{newHeadId:el.dataset.referent});msg('Référent transféré');await charger()}catch(e){msg(e.message)}
   });
   on('[data-role]',async function(el){try{await api('PUT','/api/admin/members/'+el.dataset.role,{role:el.dataset.valeur});await charger()}catch(e){msg(e.message)}});
   on('[data-actif]',async function(el){try{await api('PUT','/api/admin/members/'+el.dataset.actif,{active:el.dataset.valeur==='1'});await charger()}catch(e){msg(e.message)}});
-  on('[data-del-membre]',async function(el){if(!confirm('Supprimer définitivement cet adhérent ?'))return;try{await api('DELETE','/api/admin/members/'+el.dataset.delMembre);msg('Adhérent supprimé');await charger()}catch(e){msg(e.message)}});
+  on('[data-del-membre]',async function(el){
+    var m=parId(el.dataset.delMembre);
+    var rattaches=(m&&m.familyMembers)||[];
+    var texte='Supprimer définitivement '+(m?(m.firstName+' '+m.lastName):'cet adhérent')+' ?';
+    if(rattaches.length)texte+='\n\n⚠️ Référent de famille : seront aussi supprimés ses '+rattaches.length+' membre(s) rattaché(s) :\n'+rattaches.map(function(x){return '• '+x.name}).join('\n');
+    if(!confirm(texte))return;
+    try{var r=await api('DELETE','/api/admin/members/'+el.dataset.delMembre+(rattaches.length?'?confirmFamily=1':''));
+      msg(r.supprimes>1?r.supprimes+' comptes supprimés (famille entière)':'Adhérent supprimé');await charger()}catch(e){msg(e.message)}
+  });
 }
-
 /* ---------- Démarrage ---------- */
 async function charger(){
   DATA=await api('GET','/api/content');rendre();
@@ -330,7 +516,7 @@ async function demarrer(){
   try{
     await charger();
     $('vue-login').classList.add('cache');$('vue-app').classList.remove('cache');$('nav').classList.remove('cache');
-    afficherBulleInstall();
+    afficherBulleInstall();majBoutonNotifs();
   }catch(e){
     $('vue-login').classList.remove('cache');$('vue-app').classList.add('cache');$('nav').classList.add('cache');
   }
@@ -339,6 +525,7 @@ $('btn-login').onclick=async function(){
   try{var r=await api('POST','/api/auth/request-link',{email:$('login-email').value});msg(r.message)}
   catch(e){msg(e.message)}
 };
+$('btn-notifs').onclick=basculerNotifs;
 $('btn-logout').onclick=async function(){try{await api('POST','/api/auth/logout',{})}catch(e){}location.reload()};
 demarrer();
 </script>

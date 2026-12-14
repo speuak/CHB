@@ -13,8 +13,11 @@ Connexion **sans mot de passe**, par lien magique envoyé par email. Invitation 
 - **Propositions** : les adhérents proposent des événements, commentent et soutiennent.
 - **Questions** : les adhérents posent des questions, tout le monde peut répondre.
 - **Disponibilités** : sondages oui/non par événement (type Framadate), avec la liste des personnes disponibles.
-- **Adhérents** (administrateurs) : créer un adhérent (nom, prénom, résidence, téléphone, email, adhésion personne 15 € / famille 20 €), bouton « Envoyer l'invitation » (renvoyable si la personne a perdu le lien), promouvoir/rétrograder administrateur, désactiver/réactiver, supprimer.
-- **Statistiques** (administrateurs) : nombre d'adhérents, familles, personnes individuelles, cotisations attendues, répartition par résidence.
+- **Adhérents** (administrateurs) : créer un adhérent (nom, prénom, résidence, téléphone, email, adhésion personne 15 € / famille 20 €), bouton « Envoyer l'invitation » (renvoyable si la personne a perdu le lien), **modifier la fiche** (prénom, nom, résidence, téléphone, type d'adhésion, rôle, actif/inactif), promouvoir/rétrograder administrateur, désactiver/réactiver, supprimer.
+- **Résidences** : liste déroulante auto-construite des résidences déjà citées (ex. Les Jardins d'Atala, Patio du Lac) plus « Ajouter une nouvelle résidence… » ; la nouvelle est reproposée ensuite. Les variantes de casse/accents/espaces sont fusionnées (« atala » rejoint « Atala ») pour des statistiques propres.
+- **Adhésion famille** : le référent paie 20 € pour tout le foyer. Depuis sa fiche, « Ajouter un membre à la famille » (email, résidence pré-remplie) : même invitation, même application, **aucun paiement supplémentaire**, la cotisation reste visiblement portée par le référent. Détachement possible (devient personne seule 15 €), transfert du rôle de référent, et suppression du référent = suppression de toute la famille, uniquement après confirmation listant les membres concernés.
+- **Notifications push** : bouton « 🔔 Activer les notifications » pour chaque membre (iPhone : installer d'abord l'application sur l'écran d'accueil). Les administrateurs envoient une notification immédiate ou programment des rappels (ex. tournoi de pétanque dans une semaine). Clés VAPID générées automatiquement au premier démarrage et stockées en base, rien à configurer.
+- **Statistiques** (administrateurs) : personnes actives, foyers, familles, personnes seules, membres rattachés, cotisations attendues **par foyer** (20 € par famille quel que soit le nombre de membres, 15 € par personne seule), répartition par résidence en personnes et en foyers.
 - **Aide** : comment ajouter l'icône à l'écran d'accueil (Android, iPhone, PC, Mac).
 - **PWA** : installable comme une vraie application, nom « Comité de Beaulieu », icône = logo du comité, plein écran. À la première connexion, une bulle explique comment l'ajouter à l'écran d'accueil selon l'appareil.
 
@@ -39,14 +42,28 @@ L'application tourne sur **Render gratuit** (comme le jeu Imposteur), mais **pas
 
 Sans `DATABASE_URL`, l'application utilise un fichier JSON local : uniquement pour tester sur son ordinateur, **jamais en production sur Render** (données perdues).
 
-## Envoi des emails (liens magiques)
+## Envoi automatique des emails (liens magiques) — Brevo
 
-Render gratuit bloque les ports SMTP : l'envoi passe donc par l'API HTTPS d'un service d'email.
+Render gratuit bloque les ports SMTP : l'envoi passe par l'API HTTPS de Brevo (français/européen, gratuit 300 emails/jour, sans carte). **La clé API ne va jamais dans le code, GitHub ou un chat : uniquement dans les variables d'environnement Render.**
 
-- **Recommandé : Brevo** (français/européen, gratuit 300 emails/jour, sans carte). Créez un compte sur brevo.com, validez l'adresse expéditrice, créez une clé API, puis réglez sur Render `BREVO_API_KEY` et `EMAIL_FROM`.
-  - Attention : `EMAIL_FROM` doit être une adresse validée chez Brevo. Vous pouvez valider `comitehabitantsbeaulieu@outlook.fr` comme expéditeur si vous avez accès à cette boîte pour cliquer le lien de validation. Sinon, utilisez une adresse que vous contrôlez.
-- Alternative : **Resend** (gratuit 3 000 emails/mois, 100/jour, domaine vérifié en pratique). Réglez `RESEND_API_KEY` et `EMAIL_FROM`.
-- **Mode de secours, toujours actif** : si l'email n'est pas configuré ou échoue, le bouton « Envoyer l'invitation » affiche le lien à l'administrateur, qui peut le copier et l'envoyer lui-même par SMS, WhatsApp ou email. Pour un lien de connexion demandé par un adhérent sans email configuré, le lien est écrit dans les journaux (Logs) du service Render, visibles uniquement par vous.
+### Étapes exactes (Xavier, une seule fois, ~10 minutes)
+1. Créez un compte gratuit sur **brevo.com** (avec l'adresse du comité ou la vôtre).
+2. Dans Brevo : **Paramètres → Expéditeurs et IP → Expéditeurs → Ajouter un expéditeur** : validez l'adresse qui enverra les emails (cliquez le lien reçu dans cette boîte). Idéalement `comitehabitantsbeaulieu@outlook.fr` si vous avez accès à cette boîte, sinon une adresse que vous contrôlez. Cette adresse sera `EMAIL_FROM`.
+3. Dans Brevo : **Paramètres → Clés API → Générer une nouvelle clé API** (nom par exemple « CHB Render »). Copiez la clé : elle ne s'affiche qu'une fois.
+4. Sur **Render → service CHB → Environment → Add Environment Variable**, ajoutez :
+   - `BREVO_API_KEY` = la clé copiée à l'étape 3 ;
+   - `EMAIL_FROM` = l'adresse validée à l'étape 2 ;
+   - optionnel : `EMAIL_FROM_NAME` = nom affiché (défaut : « Comité des Habitants de Beaulieu (CHB) »).
+5. **Save Changes** : Render redéploie tout seul. Vérifiez dans l'application, onglet **Adhérents → ✉️ Email automatique** : « ✅ Configuré via Brevo ». Testez en vous envoyant une invitation.
+6. Alternative si Brevo ne convient pas : **Resend** (`RESEND_API_KEY` + `EMAIL_FROM`, domaine vérifié en pratique).
+
+**Mode de secours, toujours actif** : si l'email n'est pas configuré ou échoue (l'erreur Brevo est affichée), le bouton « Envoyer l'invitation » affiche le lien à l'administrateur, qui peut le copier et l'envoyer lui-même par SMS, WhatsApp ou email. Pour un lien de connexion demandé par un adhérent sans email configuré, le lien est écrit dans les journaux (Logs) du service Render, visibles uniquement par vous.
+
+## Réveil anti-endormissement (rappels ponctuels)
+
+Render gratuit endort le service après ~15 minutes sans visite : un rappel programmé partirait alors en retard, au prochain réveil. Depuis la v1.2.0, si `APP_URL` est renseignée, le serveur s'appelle lui-même toutes les 10 minutes sur `/api/health` (qui envoie aussi les rappels dus). `KEEP_ALIVE=0` désactive ce réveil.
+
+Limites honnêtes du gratuit : ce réveil consomme les heures d'instance gratuites (~750 h/mois **partagées** entre les services gratuits du compte ; un service éveillé en permanence en consomme ~730, donc à éviter si d'autres services gratuits tournent sur le même compte), et Render peut redémarrer le service à tout moment. Alternatives gratuites : un service de ping externe (cron-job.org, UptimeRobot) appelant `https://chb-vmgu.onrender.com/api/health` toutes les 10 minutes. La seule garantie de ponctualité reste l'instance Render payante toujours éveillée (**7 $/mois**), à décider par le comité si l'application est adoptée.
 
 ## Déploiement pas à pas (Xavier)
 
@@ -57,7 +74,7 @@ Render gratuit bloque les ports SMTP : l'envoi passe donc par l'API HTTPS d'un s
 
 ### 2. Mettre les fichiers sur GitHub
 1. Créez un nouveau dépôt, par exemple `comite-beaulieu` (public ou privé, au choix ; privé est très bien).
-2. Déposez les fichiers plats à la racine du dépôt : `server.js`, `index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `package.json`, `README.md` (et éventuellement le dossier `test`).
+2. Déposez les fichiers plats à la racine du dépôt : `server.js`, `index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `package.json`, `README.md` (et éventuellement le dossier `test`). Pour la mise à jour v1.2.0 depuis la v1.0.3 en ligne : remplacez `server.js`, `index.html`, `sw.js`, `package.json` et `README.md` ; les données Neon et les comptes sont conservés, la migration est automatique.
 3. Commit.
 
 ### 3. Créer le service Render
@@ -89,8 +106,10 @@ Comme pour le jeu : déposez les fichiers modifiés sur GitHub, Render redéploi
 | `ADMIN_EMAIL` | Recommandée | Email du premier administrateur (défaut : xavier.guilloz@gmail.com). |
 | `ADMIN_NAME` | Non | Nom du premier administrateur. |
 | `APP_URL` | Recommandée | Adresse publique de l'application, pour des liens corrects dans les emails. |
-| `BREVO_API_KEY` + `EMAIL_FROM` | Non | Envoi d'email via Brevo (recommandé). |
+| `BREVO_API_KEY` + `EMAIL_FROM` | Non | Envoi automatique d'email via Brevo (recommandé, voir étapes ci-dessus). |
+| `EMAIL_FROM_NAME` | Non | Nom d'expéditeur affiché (défaut : Comité des Habitants de Beaulieu (CHB)). |
 | `RESEND_API_KEY` + `EMAIL_FROM` | Non | Envoi d'email via Resend (alternative). |
+| `KEEP_ALIVE` | Non | `0` désactive le réveil anti-endormissement (actif par défaut si `APP_URL` est renseignée). |
 | `CONTACT_EMAIL` | Non | Adresse de contact affichée (défaut : comitehabitantsbeaulieu@outlook.fr). |
 | `FACEBOOK_URL` | Non | URL exacte de la page Facebook (défaut : lien de recherche). |
 | `PORT` | Non | Fourni par Render. |
@@ -99,8 +118,9 @@ Aucun secret n'est dans le code : tout passe par ces variables.
 
 ## Limites connues de cette première version
 
-- Render gratuit s'endort après 15 minutes sans visite : le premier accès peut prendre environ une minute. Normal, prévenez les adhérents.
-- Pas de notifications push ni d'email automatique quand une info/proposition est publiée : les adhérents voient les nouveautés en ouvrant l'application. Évolution possible plus tard.
+- Render gratuit s'endort après 15 minutes sans visite : le réveil intégré (voir ci-dessus) limite le problème pour les rappels, sans garantie absolue ; sans réveil, le premier accès peut prendre environ une minute.
+- Les notifications push exigent l'accord de chaque membre et, sur iPhone, l'installation sur l'écran d'accueil ; un rappel programmé peut encore partir en retard si le service gratuit est endormi ou redémarré.
+- Pas d'email automatique quand une info/proposition est publiée : les administrateurs envoient une notification push s'ils le souhaitent.
 - Pas de photos/pièces jointes, pas de paiement d'adhésion en ligne (le suivi des cotisations est statistique, pas comptable).
 - Les données sont stockées dans un document JSON unique en Postgres : parfait pour quelques dizaines/centaines d'adhérents, à faire évoluer si le comité devient très gros.
 - L'icône PWA est extraite de la capture d'écran Facebook du 13/12/2026 (recadrage propre, 512×512) : si vous avez le logo original en haute qualité, remplacez `icon-192.png` et `icon-512.png` par le vôtre.
@@ -111,5 +131,5 @@ Aucun secret n'est dans le code : tout passe par ces variables.
 ```bash
 npm install
 npm start          # http://localhost:3000 (base fichier local data.json)
-npm test           # 43 vérifications automatisées, aucun email envoyé
+npm test           # 88 vérifications automatisées, aucun email envoyé (Brevo simulé)
 ```

@@ -1,5 +1,8 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v1.0.3
+/* Comité de Beaulieu — application collaborative v1.2.0
+   v1.2.0 : notifications push + rappels, email automatique Brevo/Resend,
+   réveil anti-endormissement, fiches modifiables, résidences en liste
+   auto-construite, adhésions famille (référent unique à 20 €).
    Connexion sans mot de passe (lien magique), rôles admin/adhérent.
    Base : Neon Postgres gratuit permanent via DATABASE_URL (recommandé).
    Sans DATABASE_URL : fichier JSON local (développement/tests uniquement,
@@ -8,6 +11,7 @@ const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const webpush = require('web-push');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'xavier.guilloz@gmail.com').toLowerCase();
@@ -19,6 +23,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
+const VERSION = '1.2.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -26,6 +31,28 @@ const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
 const clean = (s, max = 500) => String(s == null ? '' : s).trim().slice(0, max);
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+/* ---------- Résidences : liste auto-construite, sans doublons ---------- */
+// Clé de comparaison : minuscules, sans accents, espaces normalisés.
+const residenceKey = (s) => clean(s, 160).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+// Renvoie la forme déjà citée si la résidence existe (« atala » -> « Atala »),
+// sinon la nouvelle valeur nettoyée, qui sera reproposée ensuite.
+function normalizeResidence(input) {
+  const valeur = clean(input, 160).replace(/\s+/g, ' ');
+  if (!valeur) return '';
+  const cle = residenceKey(valeur);
+  const existante = state.members.map(m => m.residence).find(r => r && residenceKey(r) === cle);
+  return existante || valeur;
+}
+function residencesConnues() {
+  const vues = new Map();
+  state.members.forEach(m => { if (m.residence && !vues.has(residenceKey(m.residence))) vues.set(residenceKey(m.residence), m.residence); });
+  return [...vues.values()].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+/* ---------- Familles : un référent paie 20 €, les rattachés ne paient pas ---------- */
+const estRattache = (m) => !!m.familyHeadId;
+const membresFamille = (headId) => state.members.filter(m => m.familyHeadId === headId);
 
 function seedState() {
   const t = now();
@@ -38,7 +65,7 @@ function seedState() {
       { id: id(), title: 'Fête du quartier', date: '', place: 'Quartier de Beaulieu', description: 'Fête annuelle, petit marché et atelier nettoyage. Date à confirmer.', createdAt: t },
       { id: id(), title: 'Noël des Restos du Cœur — bourse aux jouets', date: '', place: 'Quartier de Beaulieu', description: 'Fin novembre / début décembre : vente, troc et don de jouets au profit des Restos du Cœur.', createdAt: t },
     ],
-    proposals: [], questions: [], polls: [],
+    proposals: [], questions: [], polls: [], pushSubscriptions: [], reminders: [], vapid: null,
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
 }
@@ -63,10 +90,17 @@ async function initDb() {
     console.log('Base : fichier local ' + DATA_FILE + ' (développement uniquement)');
     await persistNow();
   }
+  // Migration douce des anciennes bases + clés VAPID (générées une fois, stockées en base)
+  state.pushSubscriptions = state.pushSubscriptions || [];
+  state.reminders = state.reminders || [];
+  // v1.2.0 : rattachement familial (null = personne seule ou référent famille)
+  state.members.forEach(m => { if (m.familyHeadId === undefined) m.familyHeadId = null; });
+  if (!state.vapid || !state.vapid.publicKey) { state.vapid = webpush.generateVAPIDKeys(); await persistNow(); }
+  webpush.setVapidDetails('mailto:' + CONTACT_EMAIL, state.vapid.publicKey, state.vapid.privateKey);
   // Premier administrateur (créé une seule fois, aucun faux adhérent)
   if (!state.members.some(m => m.email === ADMIN_EMAIL)) {
     const [firstName, ...rest] = ADMIN_NAME.split(' ');
-    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', role: 'admin', active: true, createdAt: now(), lastLoginAt: null });
+    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, role: 'admin', active: true, createdAt: now(), lastLoginAt: null });
     await persistNow();
     console.log('Premier administrateur créé : ' + ADMIN_EMAIL);
   }
@@ -77,27 +111,99 @@ async function persistNow() {
 }
 function save() { saveQueue = saveQueue.then(persistNow).catch(e => console.error('Sauvegarde:', e.message)); return saveQueue; }
 
-/* ---------- Email (API HTTPS, SMTP bloqué sur Render gratuit) ---------- */
+/* ---------- Email automatique (API HTTPS, SMTP bloqué sur Render gratuit) ----------
+   Configuration sur Render uniquement, jamais dans le code ni GitHub :
+   BREVO_API_KEY (clé API Brevo) + EMAIL_FROM (adresse expéditrice validée
+   chez Brevo) ; EMAIL_FROM_NAME optionnel. Alternative : RESEND_API_KEY.
+   Sans configuration, repli copiable : le lien est rendu à l'administrateur
+   (invitations) ou écrit dans les logs Render (connexion). */
+function emailConfig() {
+  const from = clean(process.env.EMAIL_FROM, 200);
+  const provider = process.env.BREVO_API_KEY ? 'brevo' : (process.env.RESEND_API_KEY ? 'resend' : null);
+  return { configured: !!(provider && validEmail(from)), provider, from: from || null,
+    fromName: clean(process.env.EMAIL_FROM_NAME, 120) || 'Comité des Habitants de Beaulieu (CHB)' };
+}
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function sendEmail(to, subject, text) {
-  const from = process.env.EMAIL_FROM;
-  if (!from) return { sent: false, reason: 'EMAIL_FROM non configuré' };
+  const cfg = emailConfig();
+  if (!cfg.from) return { sent: false, reason: 'EMAIL_FROM non configuré sur Render' };
+  if (!validEmail(cfg.from)) return { sent: false, reason: 'EMAIL_FROM invalide : ' + cfg.from };
+  if (!cfg.provider) return { sent: false, reason: 'Aucune clé email configurée (BREVO_API_KEY)' };
+  const html = '<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#17323f">' +
+    escapeHtml(text).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" style="color:#0f4c75;font-weight:bold">$1</a>').replace(/\n/g, '<br>') + '</div>';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
-    if (process.env.BREVO_API_KEY) {
-      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST', headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json' },
-        body: JSON.stringify({ sender: { email: from, name: 'Comité des Habitants de Beaulieu (CHB)' }, to: [{ email: to }], subject, textContent: text }),
+    let r;
+    if (cfg.provider === 'brevo') {
+      r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ sender: { email: cfg.from, name: cfg.fromName }, replyTo: { email: CONTACT_EMAIL },
+          to: [{ email: to }], subject, textContent: text, htmlContent: html }),
       });
-      return { sent: r.ok, reason: r.ok ? '' : 'Brevo HTTP ' + r.status };
-    }
-    if (process.env.RESEND_API_KEY) {
-      const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST', headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: 'Comité des Habitants de Beaulieu (CHB) <' + from + '>', to: [to], subject, text }),
+    } else {
+      r = await fetch('https://api.resend.com/emails', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({ from: cfg.fromName + ' <' + cfg.from + '>', reply_to: CONTACT_EMAIL, to: [to], subject, text, html }),
       });
-      return { sent: r.ok, reason: r.ok ? '' : 'Resend HTTP ' + r.status };
     }
-    return { sent: false, reason: 'Aucune clé email configurée' };
-  } catch (e) { return { sent: false, reason: e.message }; }
+    if (r.ok) return { sent: true, reason: '' };
+    let detail = '';
+    try { const j = await r.json(); detail = clean(j.message || j.code || '', 160); } catch {}
+    return { sent: false, reason: (cfg.provider === 'brevo' ? 'Brevo' : 'Resend') + ' HTTP ' + r.status + (detail ? ' : ' + detail : '') };
+  } catch (e) { return { sent: false, reason: e.name === 'AbortError' ? 'Délai d’envoi email dépassé (10 s)' : e.message }; }
+  finally { clearTimeout(timer); }
+}
+
+
+/* ---------- Notifications push (Web Push, PWA) ---------- */
+async function envoyerPush(title, body, url) {
+  const payload = JSON.stringify({ title: clean(title, 120) || 'Comité de Beaulieu', body: clean(body, 300), url: clean(url, 300) || '/', icon: '/icon-192.png', badge: '/icon-192.png' });
+  let envoyees = 0, echouees = 0;
+  const actifs = new Set(state.members.filter(m => m.active).map(m => m.id));
+  const restantes = [];
+  for (const sub of state.pushSubscriptions) {
+    if (!actifs.has(sub.memberId)) continue;
+    try { await webpush.sendNotification(sub.subscription, payload, { TTL: 86400 }); envoyees++; restantes.push(sub); }
+    catch (e) { echouees++; if (e.statusCode !== 404 && e.statusCode !== 410) restantes.push(sub); }
+  }
+  state.pushSubscriptions = restantes;
+  await save();
+  return { envoyees, echouees, appareils: restantes.length };
+}
+let rappelEnCours = false;
+async function traiterRappels() {
+  if (rappelEnCours || !state) return;
+  rappelEnCours = true;
+  try {
+    const dus = state.reminders.filter(r => !r.sentAt && r.sendAt <= now());
+    for (const r of dus) { await envoyerPush(r.title, r.body, r.url || '/'); r.sentAt = now(); }
+    if (dus.length) await save();
+  } catch (e) { console.error('Rappels:', e.message); }
+  rappelEnCours = false;
+}
+setInterval(traiterRappels, 60000);
+
+/* ---------- Réveil anti-endormissement (Render gratuit) ----------
+   Render gratuit endort le service après ~15 min sans trafic entrant :
+   les rappels programmés partiraient alors en retard, au prochain réveil.
+   Si APP_URL est renseignée, le serveur s'appelle lui-même toutes les
+   10 minutes sur /api/health (qui traite aussi les rappels dus).
+   KEEP_ALIVE=0 désactive. Limites honnêtes du gratuit : cela consomme les
+   heures d'instance gratuites (~750 h/mois partagées entre services
+   gratuits du compte ; un service éveillé en permanence en consomme ~730),
+   et Render peut redémarrer le service à tout moment. La seule garantie
+   de ponctualité reste l'instance payante toujours éveillée (7 $/mois)
+   ou un service de ping externe gratuit (cron-job.org, UptimeRobot)
+   appelant /api/health toutes les 10 minutes. */
+const KEEP_ALIVE_ACTIF = !!APP_URL && process.env.KEEP_ALIVE !== '0';
+if (KEEP_ALIVE_ACTIF) {
+  const ping = () => { fetch(APP_URL + '/api/health').catch(() => {}); };
+  const t = setInterval(ping, 10 * 60000);
+  if (t.unref) t.unref();
+  console.log('Réveil anti-endormissement actif : ping ' + APP_URL + '/api/health toutes les 10 min (KEEP_ALIVE=0 pour désactiver)');
 }
 
 /* ---------- App ---------- */
@@ -107,7 +213,15 @@ app.use(express.json({ limit: '200kb' }));
 app.use(express.static(__dirname, { index: 'index.html', extensions: ['html'] }));
 
 function baseUrl(req) { return APP_URL || (req.protocol + '://' + req.get('host')); }
-function publicMember(m) { return { id: m.id, firstName: m.firstName, lastName: m.lastName, residence: m.residence, phone: m.phone, email: m.email, membership: m.membership, role: m.role, active: m.active, createdAt: m.createdAt, lastLoginAt: m.lastLoginAt }; }
+function publicMember(m) {
+  const rattaches = membresFamille(m.id);
+  const referent = m.familyHeadId ? state.members.find(x => x.id === m.familyHeadId) : null;
+  return { id: m.id, firstName: m.firstName, lastName: m.lastName, residence: m.residence, phone: m.phone, email: m.email,
+    membership: m.membership, familyHeadId: m.familyHeadId || null,
+    familyHeadName: referent ? (referent.firstName + ' ' + referent.lastName).trim() : null,
+    familyMembers: rattaches.map(x => ({ id: x.id, name: (x.firstName + ' ' + x.lastName).trim(), active: x.active })),
+    role: m.role, active: m.active, createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
+}
 function memberName(mid) { const m = state.members.find(x => x.id === mid); return m ? (m.firstName + ' ' + m.lastName).trim() : 'Ancien membre'; }
 
 function parseCookies(req) {
@@ -184,7 +298,7 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
 
 app.get('/api/me', (req, res) => { const m = currentMember(req); res.json({ member: m ? publicMember(m) : null }); });
 app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', city: 'Monteux, France, 84170', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '1.0.3', database: pgPool ? 'postgres' : 'fichier-local' }));
+app.get('/api/health', (req, res) => { traiterRappels(); res.json({ ok: true, version: VERSION, database: pgPool ? 'postgres' : 'fichier-local', notifications: state ? state.pushSubscriptions.length : 0, emailConfigured: emailConfig().configured, keepAlive: KEEP_ALIVE_ACTIF }); });
 
 /* ---------- Contenu partagé ---------- */
 app.get('/api/content', requireAuth, (req, res) => {
@@ -285,26 +399,109 @@ app.delete('/api/polls/:id', requireAuth, async (req, res) => {
   state.polls = state.polls.filter(x => x.id !== p.id); await save(); res.json({ ok: true });
 });
 
+
+/* ---------- Notifications : abonnement des appareils ---------- */
+app.get('/api/push/public-key', requireAuth, (req, res) => res.json({ publicKey: state.vapid.publicKey }));
+app.post('/api/push/subscribe', requireAuth, async (req, res) => {
+  const sub = req.body.subscription;
+  if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return res.status(400).json({ error: 'Abonnement invalide' });
+  state.pushSubscriptions = state.pushSubscriptions.filter(x => x.subscription.endpoint !== sub.endpoint);
+  state.pushSubscriptions.push({ id: id(), memberId: req.member.id, subscription: { endpoint: clean(sub.endpoint, 1000), keys: { p256dh: clean(sub.keys.p256dh, 300), auth: clean(sub.keys.auth, 300) } }, createdAt: now() });
+  await save(); res.json({ ok: true, appareils: state.pushSubscriptions.filter(x => x.memberId === req.member.id).length });
+});
+app.post('/api/push/unsubscribe', requireAuth, async (req, res) => {
+  const ep = clean(req.body.endpoint, 1000);
+  state.pushSubscriptions = state.pushSubscriptions.filter(x => !(x.memberId === req.member.id && x.subscription.endpoint === ep));
+  await save(); res.json({ ok: true });
+});
+app.post('/api/admin/push', requireAuth, requireAdmin, async (req, res) => {
+  const title = clean(req.body.title, 120), body = clean(req.body.body, 300);
+  if (!title) return res.status(400).json({ error: 'Titre obligatoire' });
+  const r = await envoyerPush(title, body, clean(req.body.url, 300) || '/');
+  res.json({ ok: true, ...r });
+});
+app.get('/api/admin/reminders', requireAuth, requireAdmin, (req, res) => {
+  res.json({ reminders: [...state.reminders].sort((a, b) => a.sendAt - b.sendAt), appareilsAbonnes: state.pushSubscriptions.length });
+});
+app.post('/api/admin/reminders', requireAuth, requireAdmin, async (req, res) => {
+  const title = clean(req.body.title, 120), body = clean(req.body.body, 300);
+  const sendAt = Number(req.body.sendAt);
+  if (!title || !sendAt || sendAt < now() - 60000) return res.status(400).json({ error: 'Titre et date future obligatoires' });
+  const r = { id: id(), title, body, url: clean(req.body.url, 300) || '/', sendAt, sentAt: null, createdBy: req.member.id, createdAt: now() };
+  state.reminders.push(r); await save(); res.json({ ok: true, reminder: r });
+});
+app.delete('/api/admin/reminders/:id', requireAuth, requireAdmin, async (req, res) => {
+  state.reminders = state.reminders.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
+});
+
 /* ---------- Administration ---------- */
 app.get('/api/admin/members', requireAuth, requireAdmin, (req, res) => {
-  res.json({ members: state.members.map(publicMember).sort((a, b) => (a.lastName + a.firstName).localeCompare(b.lastName + b.firstName)) });
+  res.json({ members: state.members.map(publicMember).sort((a, b) => (a.lastName + a.firstName).localeCompare(b.lastName + b.firstName, 'fr')),
+    residences: residencesConnues() });
 });
+app.get('/api/admin/residences', requireAuth, requireAdmin, (req, res) => res.json({ residences: residencesConnues() }));
+// État de l'email automatique, sans jamais exposer la clé API
+app.get('/api/admin/email-status', requireAuth, requireAdmin, (req, res) => res.json(emailConfig()));
 app.post('/api/admin/members', requireAuth, requireAdmin, async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase();
   if (!validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
   if (state.members.some(m => m.email === email)) return res.status(409).json({ error: 'Un adhérent avec cet email existe déjà' });
+  if (req.body.membership === 'famille-membre') return res.status(400).json({ error: 'Un membre rattaché s’ajoute depuis la fiche du référent famille' });
   const m = { id: id(), firstName: clean(req.body.firstName, 80), lastName: clean(req.body.lastName, 80),
-    residence: clean(req.body.residence, 160), phone: clean(req.body.phone, 40), email,
-    membership: req.body.membership === 'famille' ? 'famille' : 'personne',
+    residence: normalizeResidence(req.body.residence), phone: clean(req.body.phone, 40), email,
+    membership: req.body.membership === 'famille' ? 'famille' : 'personne', familyHeadId: null,
     role: req.body.role === 'admin' ? 'admin' : 'adherent', active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   state.members.push(m); await save();
   res.json({ ok: true, member: publicMember(m) });
 });
+// Ajouter un membre à la famille d'un référent : même invitation, même
+// interface, aucun paiement supplémentaire (20 € portés par le référent).
+app.post('/api/admin/members/:id/family-members', requireAuth, requireAdmin, async (req, res) => {
+  const head = state.members.find(x => x.id === req.params.id); if (!head) return res.status(404).json({ error: 'Introuvable' });
+  if (estRattache(head)) return res.status(400).json({ error: 'Ce membre est déjà rattaché à une famille : ajoutez le nouveau membre depuis la fiche du référent' });
+  if (head.membership !== 'famille') return res.status(400).json({ error: 'Passez d’abord ce membre en adhésion famille (20 €), puis ajoutez les membres de sa famille' });
+  const email = clean(req.body.email, 200).toLowerCase();
+  if (!validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
+  if (state.members.some(m => m.email === email)) return res.status(409).json({ error: 'Un adhérent avec cet email existe déjà : modifiez sa fiche ou détachez-le plutôt que de créer un doublon' });
+  const m = { id: id(), firstName: clean(req.body.firstName, 80), lastName: clean(req.body.lastName, 80),
+    residence: normalizeResidence(req.body.residence !== undefined && clean(req.body.residence, 160) ? req.body.residence : head.residence),
+    phone: clean(req.body.phone, 40), email,
+    membership: 'famille-membre', familyHeadId: head.id,
+    role: 'adherent', active: true, createdAt: now(), lastLoginAt: null };
+  if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
+  state.members.push(m); await save();
+  const r = await deliverLink(req, m, 'invite');
+  res.json({ ok: true, member: publicMember(m), link: r.link, emailSent: r.emailSent, emailReason: r.emailReason, expiresInDays: INVITE_DAYS });
+});
+// Détacher un membre rattaché : il devient personne seule (15 €)
+app.post('/api/admin/members/:id/detach', requireAuth, requireAdmin, async (req, res) => {
+  const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
+  if (!estRattache(m)) return res.status(400).json({ error: 'Ce membre n’est rattaché à aucune famille' });
+  m.familyHeadId = null; m.membership = 'personne';
+  await save(); res.json({ ok: true, member: publicMember(m) });
+});
+// Transférer le rôle de référent à un membre rattaché (départ d'un conjoint…)
+app.post('/api/admin/members/:id/transfer-head', requireAuth, requireAdmin, async (req, res) => {
+  const head = state.members.find(x => x.id === req.params.id); if (!head) return res.status(404).json({ error: 'Introuvable' });
+  const nouveau = state.members.find(x => x.id === clean(req.body.newHeadId, 80));
+  if (!nouveau || nouveau.familyHeadId !== head.id) return res.status(400).json({ error: 'Le nouveau référent doit être un membre rattaché à cette famille' });
+  membresFamille(head.id).forEach(m => { if (m.id !== nouveau.id) m.familyHeadId = nouveau.id; });
+  nouveau.familyHeadId = null; nouveau.membership = 'famille';
+  head.membership = 'famille-membre'; head.familyHeadId = nouveau.id;
+  await save(); res.json({ ok: true, member: publicMember(nouveau) });
+});
 app.put('/api/admin/members/:id', requireAuth, requireAdmin, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
-  ['firstName', 'lastName', 'residence', 'phone'].forEach(k => { if (req.body[k] !== undefined) m[k] = clean(req.body[k], 160); });
-  if (req.body.membership !== undefined) m.membership = req.body.membership === 'famille' ? 'famille' : 'personne';
+  ['firstName', 'lastName', 'phone'].forEach(k => { if (req.body[k] !== undefined) m[k] = clean(req.body[k], 160); });
+  if (req.body.residence !== undefined) m.residence = normalizeResidence(req.body.residence);
+  if (req.body.membership !== undefined) {
+    const voulu = req.body.membership === 'famille' ? 'famille' : 'personne';
+    if (estRattache(m) && voulu !== m.membership) return res.status(400).json({ error: 'Membre rattaché à une famille : détachez-le d’abord pour changer son type d’adhésion' });
+    if (m.membership === 'famille' && voulu === 'personne' && membresFamille(m.id).length)
+      return res.status(400).json({ error: 'Ce référent a des membres rattachés : détachez-les ou transférez le rôle de référent avant de repasser en personne seule' });
+    if (!estRattache(m)) m.membership = voulu;
+  }
   if (req.body.role !== undefined) {
     if (m.id === req.member.id && req.body.role !== 'admin') return res.status(400).json({ error: 'Vous ne pouvez pas vous rétrograder vous-même' });
     m.role = req.body.role === 'admin' ? 'admin' : 'adherent';
@@ -326,27 +523,47 @@ app.post('/api/admin/members/:id/invite', requireAuth, requireAdmin, async (req,
 app.delete('/api/admin/members/:id', requireAuth, requireAdmin, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
   if (m.id === req.member.id) return res.status(400).json({ error: 'Vous ne pouvez pas vous supprimer vous-même' });
-  state.members = state.members.filter(x => x.id !== m.id);
-  state.sessions = state.sessions.filter(s => s.memberId !== m.id);
-  state.tokens = state.tokens.filter(t => t.memberId !== m.id);
-  await save(); res.json({ ok: true });
+  // Supprimer un référent supprime toute la famille, jamais sans confirmation
+  // explicite listant les membres concernés.
+  const rattaches = membresFamille(m.id);
+  const confirme = req.query.confirmFamily === '1' || (req.body && req.body.confirmFamily === true);
+  if (rattaches.length && !confirme) {
+    return res.status(409).json({ error: 'Ce membre est référent d’une famille : sa suppression supprimera aussi ses membres rattachés. Confirmez explicitement.',
+      familyMembers: rattaches.map(x => ({ id: x.id, name: (x.firstName + ' ' + x.lastName).trim() })) });
+  }
+  if (rattaches.some(x => x.id === req.member.id)) return res.status(400).json({ error: 'Vous faites partie de cette famille : vous ne pouvez pas la supprimer' });
+  const ids = new Set([m.id, ...rattaches.map(x => x.id)]);
+  state.members = state.members.filter(x => !ids.has(x.id));
+  state.sessions = state.sessions.filter(s => !ids.has(s.memberId));
+  state.tokens = state.tokens.filter(t => !ids.has(t.memberId));
+  state.pushSubscriptions = state.pushSubscriptions.filter(x => !ids.has(x.memberId));
+  await save(); res.json({ ok: true, supprimes: ids.size });
 });
 app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
   const active = state.members.filter(m => m.active);
-  const familles = active.filter(m => m.membership === 'famille').length;
-  const personnes = active.filter(m => m.membership !== 'famille').length;
-  const parResidence = {};
-  active.forEach(m => { const r = m.residence || '(non renseignée)'; parResidence[r] = (parResidence[r] || 0) + 1; });
-  res.json({ total: state.members.length, actifs: active.length, familles, personnes,
+  // Comptage par foyer : 20 € par famille (référent), 15 € par personne
+  // seule, 0 € pour les membres rattachés. Un foyer famille compte dès
+  // qu'au moins un de ses membres (référent ou rattaché) est actif.
+  const familles = state.members.filter(m => m.membership === 'famille' && !estRattache(m) &&
+    (m.active || membresFamille(m.id).some(x => x.active))).length;
+  const personnes = active.filter(m => m.membership === 'personne').length;
+  const membresRattaches = active.filter(m => estRattache(m)).length;
+  // Résidences : personnes actives et foyers, formes fusionnées (casse/accents)
+  const parResidence = {}, parResidenceFoyers = {}, formes = {};
+  const forme = (r) => { const k = residenceKey(r || ''); if (!formes[k]) formes[k] = r || '(non renseignée)'; return formes[k]; };
+  active.forEach(m => { const r = forme(m.residence); parResidence[r] = (parResidence[r] || 0) + 1; });
+  active.filter(m => !estRattache(m)).forEach(m => { const r = forme(m.residence); parResidenceFoyers[r] = (parResidenceFoyers[r] || 0) + 1; });
+  res.json({ total: state.members.length, actifs: active.length, familles, personnes, membresRattaches,
+    foyers: familles + personnes,
     cotisationsAttendues: familles * 20 + personnes * 15,
     administrateurs: active.filter(m => m.role === 'admin').length,
-    parResidence, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length });
+    parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length });
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }));
 
 if (require.main === module) {
-  initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v1.0.3 sur le port ' + PORT)))
+  initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, getState: () => state };
+module.exports = { app, initDb, getState: () => state, sendEmail, emailConfig, normalizeResidence, VERSION };
