@@ -1,6 +1,6 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.1.0
-   v2.1.0 : onglet Sondages ; publication programmée/brouillon (infos,
+/* Comité de Beaulieu — application collaborative v2.1.1
+   v2.1.1 : onglet Sondages ; publication programmée/brouillon (infos,
    calendrier, newsletter/photos, sondages) ; animations date début/fin,
    intéressé/peut-être/pas intéressé + rappel push la veille ; photos
    d'événement envoyées par les adhérents, validées par les admins ;
@@ -44,7 +44,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -65,7 +65,7 @@ const EVENT_THEMES = ['petanque','vide-grenier','fete','noel','reunion','sport',
 const cleanTheme = (v) => EVENT_THEMES.includes(clean(v, 40)) ? clean(v, 40) : 'autre';
 // v1.4.0 : icône d'événement choisie dans la bibliothèque (émoji en texte).
 // '' = icône du thème. Tout ce qui n'est pas un émoji est rejeté.
-/* ---------- v2.1.0 : publication programmée / brouillon ----------
+/* ---------- v2.1.1 : publication programmée / brouillon ----------
    publishAt = horodatage ms de publication (null = immédiat), draft = true
    = brouillon sans date. Invisible pour les non-super-admins avant l'heure,
    visible automatiquement ensuite (filtre à la lecture, aucun redémarrage). */
@@ -452,7 +452,7 @@ async function traiterRappels() {
     const dus = state.reminders.filter(r => !r.sentAt && r.sendAt <= now());
     for (const r of dus) { const res = await envoyerPush(r.title, r.body, r.url || '/', r.target); r.sentAt = now(); r.envoyees = res.envoyees; r.destinataires = res.destinataires; }
     if (dus.length) await save();
-    // v2.1.0 : rappel automatique la veille des animations (17 h UTC,
+    // v2.1.1 : rappel automatique la veille des animations (17 h UTC,
     // soit 18 h/19 h à Monteux selon la saison) aux intéressés, peut-être
     // et sans réponse — pas aux « pas intéressé ».
     let rappelEv=false;
