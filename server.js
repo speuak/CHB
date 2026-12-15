@@ -1,5 +1,12 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.2.1
+/* Comité de Beaulieu — application collaborative v2.3.0
+   v2.3.0 : onglet Newsletter uniquement (plus de photo d'événement
+   publiable depuis cet onglet, les photos se mettent dans les
+   événements) ; encart « Voir les photos de l'événement (nombre) »
+   dans la liste et la vue détaillée, galerie en miniatures,
+   agrandissement plein écran défilable (précédente/suivante, flèches,
+   balayage). Aucun média supprimé : les photos rattachées à un
+   événement restent dans l'événement, validation admin inchangée.
    v2.2.1 : correction envoi Questions/signalements avec photo
    (bouton capturé via currentTarget, plus de variable partagée b
    réassignée à btn-poll/null en vue adhérent) ; même protection
@@ -52,7 +59,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.2.1';
+const VERSION = '2.3.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -716,7 +723,7 @@ app.delete('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => 
   state.news = state.news.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
 });
 
-/* ---------- Newsletter & photos (v2.0.0) ---------- */
+/* ---------- Newsletter (v2.0.0, onglet newsletter seul depuis v2.3.0) ---------- */
 app.get('/api/media', requireAuth, (req, res) => {
   res.json({ media: mediaItems.filter(m=>(m.visibility||'public')==='public' && canSeeMedia(req.member,m)).map(publicMedia), limits: MEDIA_LIMITS, bytes: mediaUsage() });
 });
