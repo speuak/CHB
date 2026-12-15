@@ -16,8 +16,10 @@ Connexion **sans mot de passe**, par lien magique envoyé par email. Invitation 
 - **Adhérents** (administrateurs) : créer un adhérent (nom, prénom, résidence, téléphone, email, adhésion personne 15 € / famille 20 €), bouton « Envoyer l'invitation » (renvoyable si la personne a perdu le lien), **modifier la fiche** (prénom, nom, résidence, téléphone, type d'adhésion, rôle, actif/inactif), promouvoir/rétrograder administrateur, désactiver/réactiver, supprimer.
 - **Résidences** : liste déroulante auto-construite des résidences déjà citées (ex. Les Jardins d'Atala, Patio du Lac) plus « Ajouter une nouvelle résidence… » ; la nouvelle est reproposée ensuite. Les variantes de casse/accents/espaces sont fusionnées (« atala » rejoint « Atala ») pour des statistiques propres.
 - **Adhésion famille** : le référent paie 20 € pour tout le foyer. Depuis sa fiche, « Ajouter un membre à la famille » (email, résidence pré-remplie) : même invitation, même application, **aucun paiement supplémentaire**, la cotisation reste visiblement portée par le référent. Détachement possible (devient personne seule 15 €), transfert du rôle de référent, et suppression du référent = suppression de toute la famille, uniquement après confirmation listant les membres concernés.
-- **Notifications push** : bouton « 🔔 Activer les notifications » pour chaque membre (iPhone : installer d'abord l'application sur l'écran d'accueil). Les administrateurs envoient une notification immédiate ou programment des rappels (ex. tournoi de pétanque dans une semaine). Clés VAPID générées automatiquement au premier démarrage et stockées en base, rien à configurer.
-- **Statistiques** (administrateurs) : personnes actives, foyers, familles, personnes seules, membres rattachés, cotisations attendues **par foyer** (20 € par famille quel que soit le nombre de membres, 15 € par personne seule), répartition par résidence en personnes et en foyers.
+- **Notifications push ciblées (v1.3.0)** : bouton « 🔔 Activer les notifications » pour chaque membre (iPhone : installer d'abord l'application sur l'écran d'accueil). Les administrateurs envoient une notification immédiate ou programment des rappels, **à tout le monde, à une résidence, aux administrateurs ou aux adhérents**, en choisissant l'onglet qui s'ouvrira au toucher de la notification. Les notifications envoyées se suppriment de la liste (une par une ou toutes). À l'ouverture, l'application vérifie que le serveur connaît toujours l'appareil et se réabonne silencieusement si besoin. Clés VAPID générées automatiquement au premier démarrage et stockées en base, rien à configurer.
+- **Fiches enrichies (v1.3.0)** : sexe, date de naissance, propriétaire/locataire, tous facultatifs. Un membre rattaché à une famille peut être **sans email ni téléphone** (enfant notamment) : il figure dans les listes et les statistiques, sans compte de connexion ; un email peut lui être ajouté plus tard depuis sa fiche.
+- **Thèmes visuels d'événements (v1.3.0)** : pétanque, vide-grenier, fête, Noël, réunion, sport, musique, nature, enfants, marché, atelier, repas, cinéma, solidarité… bandeau coloré et icône sur chaque carte du calendrier, modifiable par les administrateurs.
+- **Statistiques illustrées (v1.3.0, administrateurs)** : personnes actives, foyers, cotisations attendues **par foyer** (20 € par famille quel que soit le nombre de membres, 15 € par personne seule), et graphiques au choix parmi **3 présentations** : pictogrammes dimensionnés selon le pourcentage (homme bleu, femme rose, maisons, chiffre dedans), camemberts, ou barres. Femmes/hommes, propriétaires/locataires, résidences, foyers, et **pyramide des âges** dès que des dates de naissance sont renseignées.
 - **Aide** : comment ajouter l'icône à l'écran d'accueil (Android, iPhone, PC, Mac).
 - **PWA** : installable comme une vraie application, nom « Comité de Beaulieu », icône = logo du comité, plein écran. À la première connexion, une bulle explique comment l'ajouter à l'écran d'accueil selon l'appareil.
 
@@ -28,7 +30,7 @@ Adhésion : **15 € par personne, 20 € par famille** (couvre l'assurance, les
 - Aucun mot de passe, donc rien à voler ni à réutiliser ailleurs.
 - Les jetons des liens (invitation valable 7 jours, connexion valable 15 minutes, usage unique) et des sessions (6 mois) sont stockés uniquement sous forme d'empreinte hachée SHA-256.
 - Rôles administrateur / adhérent vérifiés côté serveur. Un administrateur peut désactiver (coupe les sessions) ou supprimer un compte.
-- Données minimales : nom, prénom, résidence, téléphone, email, type d'adhésion.
+- Données minimales : nom, prénom, résidence, téléphone, email, type d'adhésion ; sexe, date de naissance et propriétaire/locataire sont facultatifs et ne servent qu'aux statistiques des administrateurs.
 - HTTPS automatique sur Render.
 
 ## Choix d'hébergement et base de données (vérifié en décembre 2026)
@@ -74,7 +76,7 @@ Limites honnêtes du gratuit : ce réveil consomme les heures d'instance gratuit
 
 ### 2. Mettre les fichiers sur GitHub
 1. Créez un nouveau dépôt, par exemple `comite-beaulieu` (public ou privé, au choix ; privé est très bien).
-2. Déposez les fichiers plats à la racine du dépôt : `server.js`, `index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `package.json`, `README.md` (et éventuellement le dossier `test`). Pour la mise à jour v1.2.0 depuis la v1.0.3 en ligne : remplacez `server.js`, `index.html`, `sw.js`, `package.json` et `README.md` ; les données Neon et les comptes sont conservés, la migration est automatique.
+2. Déposez les fichiers plats à la racine du dépôt : `server.js`, `index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `package.json`, `README.md` (et éventuellement le dossier `test`). Pour la mise à jour **v1.3.0** depuis la v1.2.0 en ligne : remplacez `server.js`, `index.html`, `sw.js`, `package.json` et `README.md` ; `manifest.json` et les icônes ne changent pas. Les données Neon et les comptes sont conservés, la migration est automatique (nouveaux champs vides par défaut).
 3. Commit.
 
 ### 3. Créer le service Render
@@ -131,5 +133,5 @@ Aucun secret n'est dans le code : tout passe par ces variables.
 ```bash
 npm install
 npm start          # http://localhost:3000 (base fichier local data.json)
-npm test           # 88 vérifications automatisées, aucun email envoyé (Brevo simulé)
+npm test           # 111 vérifications automatisées, aucun email envoyé (Brevo simulé)
 ```
