@@ -224,7 +224,7 @@ body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.2.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.2.1<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -1871,6 +1871,7 @@ async function majBoutonNotifs(){
   try{
     var reg=await navigator.serviceWorker.ready;
     var sub=await reg.pushManager.getSubscription();
+    b=$('btn-notifs');if(!b)return;
     b.textContent=sub?'🔔 Activées ✓':'🔔 Activer';b.title=sub?'Notifications activées : toucher pour désactiver':'Activer les notifications';
   }catch(e){}
 }
@@ -2362,14 +2363,14 @@ function brancherActions(){
   on('[data-del-prop]',function(el){if(confirm('Supprimer cette proposition ?'))faire(function(){return api('DELETE','/api/proposals/'+el.dataset.delProp)})});
   on('[data-voir-media]',function(el){var m=trouverMedia(el.dataset.voirMedia);if(m)ouvrirVisionneuse(m)});
   on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faire(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
-  b=$('btn-media');if(b)b.onclick=async function(){
+  b=$('btn-media');if(b)b.onclick=async function(ev){var btn=ev&&ev.currentTarget?ev.currentTarget:$('btn-media');
     try{
       var kind=$('media-kind').value,titre=$('media-titre').value.trim(),desc=$('media-desc').value,pub=lirePublication('media'),
           fichiers=Array.prototype.slice.call($('media-fichier').files||[]);
       if(!titre)throw new Error('Titre obligatoire');
       if(!fichiers.length)throw new Error('Choisissez un fichier');
       if(kind==='newsletter'&&fichiers.length>1)throw new Error('Une seule newsletter PDF à la fois');
-      b.disabled=true;b.textContent='Envoi en cours…';
+      if(btn){btn.disabled=true;btn.textContent='Envoi en cours…'}
       for(var i=0;i<fichiers.length;i++){
         var f=fichiers[i],payload;
         if(kind==='newsletter'){
@@ -2383,13 +2384,13 @@ function brancherActions(){
         await api('POST','/api/admin/media',payload);
       }
       await charger();msg(fichiers.length>1?fichiers.length+' photos publiées':'Publié ✓');
-    }catch(e){msg(e.message);b.disabled=false;b.textContent='Publier'}
+    }catch(e){msg(e.message);if(btn){btn.disabled=false;btn.textContent='Publier'}}
   };
-  b=$('btn-q');if(b)b.onclick=async function(){
-    try{b.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
+  b=$('btn-q');if(b)b.onclick=async function(ev){var btn=ev&&ev.currentTarget?ev.currentTarget:$('btn-q');
+    try{if(btn)btn.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
       await api('POST','/api/questions',Object.assign({title:$('q-titre').value,body:$('q-texte').value},photo));
       await charger();msg(photo.imageBase64?'Signalement envoyé au comité, photo jointe ✓':'Message envoyé au comité ✓');
-    }catch(e){msg(e.message);b.disabled=false}
+    }catch(e){msg(e.message);if(btn)btn.disabled=false}
   };
   on('[data-com-q]',function(el){var id=el.dataset.comQ;
     faire(async function(){var photo=await preparerPhotoInput($('com-photo-'+id));

@@ -1,5 +1,9 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.2.0
+/* Comité de Beaulieu — application collaborative v2.2.1
+   v2.2.1 : correction envoi Questions/signalements avec photo
+   (bouton capturé via currentTarget, plus de variable partagée b
+   réassignée à btn-poll/null en vue adhérent) ; même protection
+   sur Publier newsletter/photos et bouton notifications.
    v2.2.0 : événements du Calendrier entièrement modifiables (titre,
    thème, icône, dates début/fin, lieu, description courte et longue
    détaillée longDescription, 8000 caractères max) et vue détaillée
@@ -48,7 +52,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
