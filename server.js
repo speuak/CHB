@@ -1,5 +1,15 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.3.1
+/* Comité de Beaulieu — application collaborative v2.4.0
+   v2.4.0 : préférences de notification par membre (notifPush /
+   notifMail, défaut oui/oui, migration douce) : cases dans la fiche
+   admin à la création et à la modification, et encart « Mes
+   notifications » dans l'Aide où chacun règle les siennes. Les push
+   manuelles ciblées, les rappels programmés et le rappel la veille
+   respectent « recevoir par push » ; les e-mails de notification
+   (alertes Questions/signalements des administrateurs) respectent
+   « recevoir par mail », en plus des cases d'alerte signalement
+   existantes (les deux doivent être cochées). Les e-mails
+   indispensables (lien de connexion, invitation) partent toujours.
    v2.3.1 : envoi de plusieurs photos d'événement d'un coup côté
    interface (sélection multiple, 20 maximum par envoi, progression,
    erreurs par photo) ; l'API photos par événement est inchangée,
@@ -63,7 +73,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.3.1';
+const VERSION = '2.4.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -281,6 +291,20 @@ function normalizeCommissions(input) {
   return out;
 }
 const cleanAlertPref = (v, defaut=true) => v === undefined ? defaut : !!v;
+/* ---------- v2.4.0 : préférences de notification générales ----------
+   notifPush / notifMail par membre, défaut oui (migration douce :
+   undefined vaut oui). Elles s'appliquent aux notifications du comité
+   (push manuelles ciblées, rappels programmés, rappel la veille,
+   e-mails de notification). Les e-mails indispensables (lien de
+   connexion, invitation) ne passent pas par ces préférences.
+   Alertes signalements administrateurs : en plus de ces préférences,
+   les cases alertSignalementPush/Mail existantes doivent aussi être
+   cochées (cohérence : décocher « recevoir par push/mail » arrête
+   aussi les alertes signalements sur ce canal). */
+const veutNotifPush = (m) => !!m && m.notifPush !== false;
+const veutNotifMail = (m) => !!m && m.notifMail !== false;
+const veutAlerteSignalementPush = (m) => veutNotifPush(m) && m.alertSignalementPush !== false;
+const veutAlerteSignalementMail = (m) => veutNotifMail(m) && m.alertSignalementMail !== false;
 /* ---------- Rôles : adhérent / admin / super admin ----------
    - adhérent : consulte, propose, commente, signale (+ photo), répond
      aux sondages (créés par les super admins),
@@ -360,6 +384,9 @@ async function initDb() {
     if (!Array.isArray(m.commissions)) m.commissions = m.commission ? normalizeCommissions(m.commission) : [];
     if (m.alertSignalementMail === undefined) m.alertSignalementMail = true;
     if (m.alertSignalementPush === undefined) m.alertSignalementPush = true;
+    // v2.4.0 : préférences générales, défaut push et mail oui
+    if (m.notifPush === undefined) m.notifPush = true;
+    if (m.notifMail === undefined) m.notifMail = true;
   });
   state.events.forEach(e => { if (!e.theme) e.theme = 'autre'; if (e.icone === undefined) e.icone = '';
     if (e.longDescription === undefined) e.longDescription = ''; // v2.2.0 description longue détaillée
@@ -376,7 +403,7 @@ async function initDb() {
   // Premier administrateur (créé une seule fois, aucun faux adhérent)
   if (!state.members.some(m => m.email === ADMIN_EMAIL)) {
     const [firstName, ...rest] = ADMIN_NAME.split(' ');
-    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, sexe: '', birthDate: '', tenure: '', commissions: [], alertSignalementMail: true, alertSignalementPush: true, role: 'superadmin', active: true, createdAt: now(), lastLoginAt: null });
+    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, sexe: '', birthDate: '', tenure: '', commissions: [], alertSignalementMail: true, alertSignalementPush: true, notifPush: true, notifMail: true, role: 'superadmin', active: true, createdAt: now(), lastLoginAt: null });
     await persistNow();
     console.log('Premier administrateur créé : ' + ADMIN_EMAIL);
   }
@@ -456,6 +483,10 @@ async function envoyerPush(title, body, url, target, options) {
   let envoyees = 0, echouees = 0;
   let cibles = membresCibles(target);
   if (options && Array.isArray(options.memberIds)) { const ids = new Set(options.memberIds); cibles = cibles.filter(m=>ids.has(m.id)); }
+  // v2.4.0 : ne jamais pousser à qui a décoché « recevoir par push »
+  // (push manuelles, rappels programmés, rappel la veille, signalements).
+  const exclusPreferences = cibles.filter(m => !veutNotifPush(m)).length;
+  cibles = cibles.filter(veutNotifPush);
   const actifs = new Set(cibles.map(m => m.id));
   const restantes = [];
   for (const sub of state.pushSubscriptions) {
@@ -465,7 +496,7 @@ async function envoyerPush(title, body, url, target, options) {
   }
   state.pushSubscriptions = restantes;
   await save();
-  return { envoyees, echouees, appareils: restantes.length, destinataires: cibles.length, cible: cleanTarget(target) };
+  return { envoyees, echouees, appareils: restantes.length, destinataires: cibles.length, exclusPreferences, cible: cleanTarget(target) };
 }
 let rappelEnCours = false;
 async function traiterRappels() {
@@ -531,7 +562,7 @@ function publicMember(m) {
   const rattaches = membresFamille(m.id);
   const referent = m.familyHeadId ? state.members.find(x => x.id === m.familyHeadId) : null;
   return { id: m.id, firstName: m.firstName, lastName: m.lastName, residence: m.residence, phone: m.phone, email: m.email,
-    membership: m.membership, familyHeadId: m.familyHeadId || null, sexe: m.sexe || '', birthDate: m.birthDate || '', tenure: m.tenure || '', commissions: m.commissions || [], alertSignalementMail: m.alertSignalementMail !== false, alertSignalementPush: m.alertSignalementPush !== false, sansEmail: !m.email,
+    membership: m.membership, familyHeadId: m.familyHeadId || null, sexe: m.sexe || '', birthDate: m.birthDate || '', tenure: m.tenure || '', commissions: m.commissions || [], alertSignalementMail: m.alertSignalementMail !== false, alertSignalementPush: m.alertSignalementPush !== false, notifPush: m.notifPush !== false, notifMail: m.notifMail !== false, sansEmail: !m.email,
     familyHeadName: referent ? (referent.firstName + ' ' + referent.lastName).trim() : null,
     familyMembers: rattaches.map(x => ({ id: x.id, name: (x.firstName + ' ' + x.lastName).trim(), active: x.active })),
     role: m.role, active: m.active, createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
@@ -612,6 +643,19 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
 });
 
 app.get('/api/me', (req, res) => { const m = currentMember(req); res.json({ member: m ? publicMember(m) : null }); });
+// v2.4.0 : chacun règle ses propres préférences (encart Aide « Mes notifications »)
+app.put('/api/me/notifications', requireAuth, async (req, res) => {
+  const { notifPush, notifMail } = req.body || {};
+  if (notifPush === undefined && notifMail === undefined)
+    return res.status(400).json({ error: 'Aucune préférence à enregistrer' });
+  if ((notifPush !== undefined && typeof notifPush !== 'boolean') ||
+      (notifMail !== undefined && typeof notifMail !== 'boolean'))
+    return res.status(400).json({ error: 'Préférences invalides : cases à cocher attendues' });
+  if (notifPush !== undefined) req.member.notifPush = notifPush;
+  if (notifMail !== undefined) req.member.notifMail = notifMail;
+  await save();
+  res.json({ ok: true, member: publicMember(req.member) });
+});
 app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', city: 'Monteux, France, 84170', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
 app.get('/api/health', (req, res) => { traiterRappels(); res.json({ ok: true, version: VERSION, database: pgPool ? 'postgres' : 'fichier-local', notifications: state ? state.pushSubscriptions.length : 0, emailConfigured: emailConfig().configured, keepAlive: KEEP_ALIVE_ACTIF, media: mediaItems.length, mediaBytes: mediaUsage() }); });
 
@@ -824,7 +868,8 @@ async function joindrePhotoSignalement(req, titre, questionId, commentId) {
 }
 async function prevenirAdminsSignalement(req, { titre, body, photo, reponse }) {
   // Push + mail aux administrateurs uniquement (hors auteur), chacun selon
-  // les cases « recevoir mail / recevoir push » de sa fiche.
+  // ses préférences générales (Aide « Mes notifications ») ET les cases
+  // d'alerte signalement de sa fiche : les deux doivent être cochées.
   const admins = state.members.filter(m=>m.active && estAdminRole(m) && m.id!==req.member.id);
   const auteur = (req.member.firstName + ' ' + req.member.lastName).trim();
   const lien = baseUrl(req) + '/?onglet=questions';
@@ -834,12 +879,12 @@ async function prevenirAdminsSignalement(req, { titre, body, photo, reponse }) {
     (photo ? '\nUne photo est jointe : elle est visible dans l’application par les administrateurs.\n' : '') +
     '\nOuvrir l’application : ' + lien + '\n\nComité des Habitants Monteux le lac';
   let push = { envoyees:0, destinataires:0 }, mailsEnvoyes = 0, mailsEchoues = 0;
-  const pushIds = admins.filter(m=>m.alertSignalementPush !== false).map(m=>m.id);
+  const pushIds = admins.filter(veutAlerteSignalementPush).map(m=>m.id);
   try {
     push = await envoyerPush(sujet, auteur + ' : ' + clean(titre,120), '/?onglet=questions',
       { type:'admins' }, { memberIds:pushIds });
   } catch (e) { console.error('Push signalement:', e.message); }
-  const mailAdmins = emailConfig().configured ? admins.filter(m=>m.alertSignalementMail !== false && m.email) : [];
+  const mailAdmins = emailConfig().configured ? admins.filter(m=>veutAlerteSignalementMail(m) && m.email) : [];
   const resultats = await Promise.all(mailAdmins.map(m=>sendEmail(m.email, sujet, texte).catch(e=>({sent:false,reason:e.message}))));
   resultats.forEach(r=>{ if (r.sent) mailsEnvoyes++; else { mailsEchoues++; console.error('Mail signalement:', r.reason); } });
   return { admins: admins.length, pushDestinataires: push.destinataires, pushEnvoyees: push.envoyees,
@@ -970,6 +1015,7 @@ app.post('/api/admin/members', requireAuth, requireSuperAdmin, async (req, res) 
     sexe: cleanSexe(req.body.sexe), birthDate: cleanBirthDate(req.body.birthDate), tenure: cleanTenure(req.body.tenure),
     commissions: normalizeCommissions(req.body.commissions),
     alertSignalementMail: cleanAlertPref(req.body.alertSignalementMail), alertSignalementPush: cleanAlertPref(req.body.alertSignalementPush),
+    notifPush: cleanAlertPref(req.body.notifPush), notifMail: cleanAlertPref(req.body.notifMail),
     role: cleanRole(req.body.role), active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   state.members.push(m); await save();
@@ -993,6 +1039,7 @@ app.post('/api/admin/members/:id/family-members', requireAuth, requireSuperAdmin
     membership: 'famille-membre', familyHeadId: head.id,
     sexe: cleanSexe(req.body.sexe), birthDate: cleanBirthDate(req.body.birthDate), tenure: cleanTenure(req.body.tenure),
     commissions: normalizeCommissions(req.body.commissions), alertSignalementMail: true, alertSignalementPush: true,
+    notifPush: cleanAlertPref(req.body.notifPush), notifMail: cleanAlertPref(req.body.notifMail),
     role: 'adherent', active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   state.members.push(m); await save();
@@ -1027,6 +1074,8 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
   if (req.body.commissions !== undefined) m.commissions = normalizeCommissions(req.body.commissions);
   if (req.body.alertSignalementMail !== undefined) m.alertSignalementMail = !!req.body.alertSignalementMail;
   if (req.body.alertSignalementPush !== undefined) m.alertSignalementPush = !!req.body.alertSignalementPush;
+  if (req.body.notifPush !== undefined) m.notifPush = !!req.body.notifPush;
+  if (req.body.notifMail !== undefined) m.notifMail = !!req.body.notifMail;
   if (req.body.email !== undefined) {
     const email = clean(req.body.email, 200).toLowerCase();
     if (email && !validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
@@ -1132,4 +1181,4 @@ if (require.main === module) {
   initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
+module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, membresCibles, cleanTarget, veutNotifPush, veutNotifMail, veutAlerteSignalementPush, veutAlerteSignalementMail, envoyerPush, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };

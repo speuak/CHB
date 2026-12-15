@@ -232,7 +232,7 @@ body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.3.1<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -2208,7 +2208,11 @@ function rendreAide(){
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
-  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
+  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver sur cet appareil.</p></div>'+
+  '<div class="carte"><h3>🔔 Mes notifications</h3><p>Choisissez comment le comité peut vous prévenir. Décochez ce que vous ne voulez pas recevoir : on ne vous spammera pas. Le réglage est enregistré tout de suite.</p>'+
+  '<label class="case"><input type="checkbox" id="aide-notif-push"'+(DATA.me.notifPush===false?'':' checked')+'> Recevoir les notifications par push</label>'+
+  '<label class="case"><input type="checkbox" id="aide-notif-mail"'+(DATA.me.notifMail===false?'':' checked')+'> Recevoir les notifications par mail</label>'+
+  '<p class="petit meta">Le push demande aussi le bouton « 🔔 Activer » en haut de la page sur votre téléphone. Les e-mails indispensables partent toujours, même si vous décochez le mail : lien de connexion et invitation. Administrateurs : décocher ici arrête aussi les alertes Questions / signalements sur ce canal, en plus des cases d’alerte de votre fiche.</p></div>'+
 
   '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier, sur l’événement concerné : sélectionnez-en plusieurs d’un coup si vous voulez (20 maximum par envoi), un administrateur les valide avant publication. Le bouton <b>📸 Voir les photos de l’événement</b> ouvre la galerie en miniatures, touchez une photo pour l’agrandir et faites défiler. Les newsletters sont dans l’onglet <b>Newsletter</b>.</p><p>Touchez un événement du Calendrier pour l’<b>ouvrir en grand</b> : description complète et tous les détails (règles, prix, inscriptions…), intérêts et photos.</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
@@ -2255,14 +2259,21 @@ function champsAlertes(prefixe,m){
   return '<fieldset style="border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px"><legend><b>Alertes Questions / signalements (administrateurs)</b></legend>'+
   '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-mail"'+(m.alertSignalementMail===false?'':' checked')+'> Recevoir un mail à chaque message ou photo posté dans Questions / signalements</label>'+
   '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-push"'+(m.alertSignalementPush===false?'':' checked')+'> Recevoir une notification push à chaque message ou photo posté dans Questions / signalements</label>'+
-  '<p class="petit meta">Ne concerne que les administrateurs. Le mail part via Brevo si l’email automatique est configuré.</p></fieldset>';
+  '<p class="petit meta">Ne concerne que les administrateurs, en plus des notifications générales ci-dessus : les deux cases du canal doivent être cochées. Le mail part via Brevo si l’email automatique est configuré.</p></fieldset>';
+}
+function champsNotifications(prefixe,m){
+  m=m||{};
+  return '<fieldset style="border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px"><legend><b>Notifications générales</b></legend>'+
+  '<label class="case"><input type="checkbox" id="'+prefixe+'-notif-push"'+(m.notifPush===false?'':' checked')+'> Recevoir les notifications par push</label>'+
+  '<label class="case"><input type="checkbox" id="'+prefixe+'-notif-mail"'+(m.notifMail===false?'':' checked')+'> Recevoir les notifications par mail</label>'+
+  '<p class="petit meta">La personne peut changer ce réglage elle-même dans l’onglet Aide, encart « Mes notifications ». Les e-mails indispensables (lien de connexion, invitation) partent toujours.</p></fieldset>';
 }
 function champsFiche(prefixe,m){
   m=m||{};
   return '<label>Sexe (facultatif, pour les statistiques)</label><select id="'+prefixe+'-sexe"><option value="">Non renseigné</option><option value="F"'+(m.sexe==='F'?' selected':'')+'>Femme</option><option value="H"'+(m.sexe==='H'?' selected':'')+'>Homme</option></select>'+
   '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="'+prefixe+'-naissance" type="date" value="'+esc(m.birthDate||'')+'">'+
   '<label>Propriétaire ou locataire (facultatif)</label><select id="'+prefixe+'-tenure"><option value="">Non renseigné</option><option value="proprietaire"'+(m.tenure==='proprietaire'?' selected':'')+'>Propriétaire</option><option value="locataire"'+(m.tenure==='locataire'?' selected':'')+'>Locataire</option></select>'+
-  '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[]);
+  '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[])+champsNotifications(prefixe,m);
 }
 function lireFiche(prefixe){
   var out={sexe:$(prefixe+'-sexe').value,birthDate:$(prefixe+'-naissance').value,tenure:$(prefixe+'-tenure').value,
@@ -2270,6 +2281,9 @@ function lireFiche(prefixe){
   var am=$(prefixe+'-alerte-mail'),ap=$(prefixe+'-alerte-push');
   if(am)out.alertSignalementMail=am.checked;
   if(ap)out.alertSignalementPush=ap.checked;
+  var np=$(prefixe+'-notif-push'),nm=$(prefixe+'-notif-mail');
+  if(np)out.notifPush=np.checked;
+  if(nm)out.notifMail=nm.checked;
   return out;
 }
 function ageDe(m){if(!m.birthDate)return null;var n=new Date(m.birthDate+'T00:00:00'),a=new Date();var age=a.getFullYear()-n.getFullYear();if(a<new Date(a.getFullYear(),n.getMonth(),n.getDate()))age--;return age}
@@ -2300,6 +2314,7 @@ async function rendreAdmin(){
     '<div class="carte"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
     '<div class="carte"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
+    '<p class="petit meta">Respecte les préférences de chacun : les personnes ayant décoché « Recevoir les notifications par push » (Aide → Mes notifications) ne recevront ni cette notification ni les rappels programmés.</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Sondages !"></textarea>'+
     '<label>Destinataires</label><select id="push-cible"><option value="tous">Tout le monde</option><option value="residence">Une résidence…</option><option value="commission">Une commission…</option><option value="admins">Admins et super admins</option><option value="superadmins">Super admins seulement</option><option value="adherents">Adhérents seulement (hors admins)</option></select>'+
@@ -2318,14 +2333,14 @@ async function rendreAdmin(){
     '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Admin — reçoit les remontées, lecture seule</option><option value="superadmin">Super admin — peut tout modifier</option></select>'+champsAlertes('m')+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
-    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
+    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon vos préférences Aide → Mes notifications et les cases d’alerte de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3>'+
     '<label>Filtrer par commission</label><select id="filtre-commission"><option value="">Toutes les commissions</option>'+COMMISSIONS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'<option value="__sans__">Sans commission</option></select>'+
     '<p class="petit meta" id="filtre-commission-info"></p>'+
     membres.map(function(m){
       var rattache=!!m.familyHeadId;
       return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
-      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
+      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+'<br><span class="petit meta">Notifications : push '+(m.notifPush===false?'non':'oui')+' · mail '+(m.notifMail===false?'non':'oui')+'</span>'+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       '<div class="actions">'+(m.email?'<button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>':'')+
       '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
       (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
@@ -2466,6 +2481,17 @@ async function rendreStats(){
 }
 function brancherActions(){
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
+  // v2.4.0 : encart Aide « Mes notifications », enregistrement immédiat
+  ['aide-notif-push','aide-notif-mail'].forEach(function(idCase){
+    var c=$(idCase);if(!c)return;
+    c.onchange=async function(){
+      var corps={notifPush:$('aide-notif-push').checked,notifMail:$('aide-notif-mail').checked};
+      try{var r=await api('PUT','/api/me/notifications',corps);
+        if(DATA&&r.member)DATA.me=r.member;
+        msg('Préférences enregistrées : push '+(corps.notifPush?'oui':'non')+', mail '+(corps.notifMail?'oui':'non')+' ✓');
+      }catch(e){c.checked=!c.checked;msg(e.message)}
+    };
+  });
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
   async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
   var b;
@@ -2586,7 +2612,7 @@ function brancherAdmin(membres){
   var bpn=$('btn-push-now');if(bpn)bpn.onclick=async function(){
     if(!confirm('Envoyer cette notification aux destinataires choisis ?'))return;
     try{var r=await api('POST','/api/admin/push',{title:$('push-titre').value,body:$('push-texte').value,url:lireUrlPush(),target:lireCible()});
-      msg('Notification envoyée à '+r.envoyees+' appareil(s), '+r.destinataires+' destinataire(s)'+(r.echouees?', '+r.echouees+' échec(s)':''));chargerRappels();
+      msg('Notification envoyée à '+r.envoyees+' appareil(s), '+r.destinataires+' destinataire(s)'+(r.exclusPreferences?', '+r.exclusPreferences+' personne(s) exclue(s) par leurs préférences':'')+(r.echouees?', '+r.echouees+' échec(s)':''));chargerRappels();
     }catch(e){msg(e.message)}
   };
   var bpr=$('btn-push-rappel');if(bpr)bpr.onclick=async function(){
