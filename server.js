@@ -1,5 +1,9 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.3.0
+/* Comité de Beaulieu — application collaborative v2.3.1
+   v2.3.1 : envoi de plusieurs photos d'événement d'un coup côté
+   interface (sélection multiple, 20 maximum par envoi, progression,
+   erreurs par photo) ; l'API photos par événement est inchangée,
+   une photo par requête, validation admin comme avant.
    v2.3.0 : onglet Newsletter uniquement (plus de photo d'événement
    publiable depuis cet onglet, les photos se mettent dans les
    événements) ; encart « Voir les photos de l'événement (nombre) »
@@ -59,7 +63,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -681,7 +685,9 @@ app.post('/api/events/:id/interest', requireAuth, async (req, res) => {
   await save();
   res.json({ ok: true, interests: e.interests.map(i => ({ ...i, name: memberName(i.memberId) })) });
 });
-// Photo d'événement envoyée par un adhérent : en attente de validation admin
+// Photo d'événement (une par requête ; l'interface en envoie plusieurs
+// à la suite depuis la v2.3.1) : en attente de validation admin,
+// sauf super admin publié directement
 app.post('/api/events/:id/photos', requireAuth, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id);
   if (!e || !estPublie(e)) return res.status(404).json({ error: 'Introuvable' });

@@ -232,7 +232,7 @@ body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.3.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.3.1<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -247,7 +247,8 @@ body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
 var DATA=null, CONFIG=null, installPrompt=null, VUE_ADHERENT=false;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
+var MSG_TIMER=null;
+function msg(t,duree){var m=$('msg');m.textContent=t;m.style.display='block';if(MSG_TIMER)clearTimeout(MSG_TIMER);MSG_TIMER=setTimeout(function(){m.style.display='none'},duree||4500)}
 function dateFr(d){if(!d)return'Date à confirmer';var p=String(d).slice(0,10).split('-');if(p.length!==3)return esc(d);return p[2]+'/'+p[1]+'/'+p[0]}
 async function api(method,url,body){
   var r=await fetch(url,{method:method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -322,8 +323,8 @@ function photosEvenementHtml(e,suffixe){
       ?'<button type="button" class="btn gris btn-photos-ev" data-voir-photos-ev="'+e.id+'">📸 Voir les photos de l’événement ('+total+')</button>'+
        (enAttente.length?'<p class="petit meta" style="margin:6px 0 0">⏳ '+enAttente.length+' photo(s) en attente de validation'+(estAdmin()?' — à valider dans la galerie':' (vos photos, visibles après validation par un administrateur)')+'</p>':'')
       :'<p class="petit meta">📸 Pas encore de photo publiée pour cet événement.</p>')+
-    '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
-    '<input id="'+inputId+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'" data-photo-input="'+inputId+'">Envoyer la photo</button></div>';
+    '<label class="petit">Envoyer des photos de cet événement (validées par un administrateur avant publication) — vous pouvez en sélectionner plusieurs d’un coup, 20 maximum par envoi</label>'+
+    '<input id="'+inputId+'" type="file" accept="image/*" multiple data-photo-ev-input="1"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'" data-photo-input="'+inputId+'">Envoyer les photos</button></div>';
 }
 function galerieEvenementHtml(e){
   var tri=photosVisiblesEvenement(e),approuvees=tri.approuvees,enAttente=tri.enAttente;
@@ -437,12 +438,8 @@ function brancherDetailEvenement(){
   on('[data-voir-photos-ev]',function(el){ouvrirGalerieEvenement(el.dataset.voirPhotosEv)});
   on('[data-valider-photo]',function(el){faireDetail(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
   on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faireDetail(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
-  on('[data-envoyer-photo-ev]',function(el){var id=el.dataset.envoyerPhotoEv;
-    faireDetail(async function(){var photo=await preparerPhotoInput($(el.dataset.photoInput||('photo-ev-detail-'+id)));
-      if(!photo.imageBase64)throw new Error('Choisissez une photo');
-      var r=await api('POST','/api/events/'+id+'/photos',photo);
-      if(r.enAttente)msg('Photo envoyée : elle paraîtra après validation par un administrateur ✓');
-      return r})});
+  on('[data-envoyer-photo-ev]',function(el){envoyerPhotosEvenement(el)});
+  brancherInputsPhotosEv();
   var routesPub={news:'/api/news/',event:'/api/events/',poll:'/api/polls/',media:'/api/admin/media/'};
   on('[data-publier-now]',function(el){var t=el.dataset.publierNow.split(':');faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:null,draft:false})},'Publié maintenant ✓')});
   on('[data-programmer]',function(el){var t=el.dataset.programmer.split(':');
@@ -572,6 +569,59 @@ async function preparerPhotoInput(input){
   var f=input&&input.files&&input.files[0];if(!f)return {};
   var p=await preparerImage(f);
   return {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename};
+}
+
+/* v2.3.1 : envoi de plusieurs photos d'événement d'un coup.
+   Sélection multiple dans le sélecteur de fichiers, envoi une par une
+   (compression automatique de chacune, comme avant) avec progression,
+   20 photos maximum par envoi, erreurs par photo sans perdre les
+   autres. Validation admin inchangée côté serveur : les photos des
+   adhérents et admins partent en attente, celles du super admin sont
+   publiées directement. */
+var MAX_PHOTOS_EV=20;
+function brancherInputsPhotosEv(){
+  document.querySelectorAll('[data-photo-ev-input]').forEach(function(input){
+    input.onchange=function(){
+      var n=input.files?input.files.length:0;
+      var btn=document.querySelector('[data-envoyer-photo-ev][data-photo-input="'+input.id+'"]');
+      if(btn&&!btn.disabled)btn.textContent=n?('Envoyer les photos ('+n+')'):'Envoyer les photos';
+      if(n>MAX_PHOTOS_EV)msg('Trop de photos : '+n+' sélectionnées, '+MAX_PHOTOS_EV+' maximum par envoi. Resélectionnez-en '+MAX_PHOTOS_EV+' ou moins.',9000);
+    };
+  });
+}
+async function envoyerPhotosEvenement(el){
+  var id=el.dataset.envoyerPhotoEv;
+  var input=$(el.dataset.photoInput||('photo-ev-'+id));
+  var fichiers=input&&input.files?Array.prototype.slice.call(input.files):[];
+  if(!fichiers.length){msg('Choisissez au moins une photo');return}
+  if(fichiers.length>MAX_PHOTOS_EV){
+    msg('Trop de photos : '+fichiers.length+' sélectionnées, '+MAX_PHOTOS_EV+' maximum par envoi. Rien n’a été envoyé, resélectionnez-en '+MAX_PHOTOS_EV+' ou moins.',9000);
+    return;
+  }
+  var texteBouton=el.textContent;
+  el.disabled=true;
+  var ok=0,enAttente=false,echecs=[];
+  for(var i=0;i<fichiers.length;i++){
+    var f=fichiers[i];
+    el.textContent='Envoi photo '+(i+1)+'/'+fichiers.length+'…';
+    msg('Envoi des photos : '+(i+1)+' / '+fichiers.length+'…');
+    try{
+      var p=await preparerImage(f);
+      var r=await api('POST','/api/events/'+id+'/photos',
+        {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename});
+      ok++;if(r.enAttente)enAttente=true;
+    }catch(e){echecs.push(f.name+' ('+(e&&e.message?e.message:'erreur')+')')}
+  }
+  try{await charger()}catch(e){}
+  if(el.isConnected){el.disabled=false;el.textContent=texteBouton}
+  if(ok&&!echecs.length){
+    msg((ok===1?'Photo envoyée':ok+' photos envoyées')+' ✓'+
+      (enAttente?(ok===1?' Elle paraîtra après validation par un administrateur.':' Elles paraîtront après validation par un administrateur.'):''),6000);
+  }else if(ok){
+    msg(ok+' photo(s) envoyée(s), '+echecs.length+' en échec : '+echecs.join(' ; ')+'. Resélectionnez les photos en échec pour réessayer.',12000);
+  }else{
+    msg('Aucune photo envoyée : '+echecs.join(' ; '),12000);
+  }
 }
 
 
@@ -2160,7 +2210,7 @@ function rendreAide(){
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
   '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
 
-  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier, sur l’événement concerné : un administrateur les valide avant publication. Le bouton <b>📸 Voir les photos de l’événement</b> ouvre la galerie en miniatures, touchez une photo pour l’agrandir et faites défiler. Les newsletters sont dans l’onglet <b>Newsletter</b>.</p><p>Touchez un événement du Calendrier pour l’<b>ouvrir en grand</b> : description complète et tous les détails (règles, prix, inscriptions…), intérêts et photos.</p></div>'+
+  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier, sur l’événement concerné : sélectionnez-en plusieurs d’un coup si vous voulez (20 maximum par envoi), un administrateur les valide avant publication. Le bouton <b>📸 Voir les photos de l’événement</b> ouvre la galerie en miniatures, touchez une photo pour l’agrandir et faites défiler. Les newsletters sont dans l’onglet <b>Newsletter</b>.</p><p>Touchez un événement du Calendrier pour l’<b>ouvrir en grand</b> : description complète et tous les détails (règles, prix, inscriptions…), intérêts et photos.</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
@@ -2435,12 +2485,8 @@ function brancherActions(){
   on('[data-interet]',function(el){var t=el.dataset.interet.split(':');faire(function(){return api('POST','/api/events/'+t[0]+'/interest',{choice:t[1]})})});
   on('[data-voir-photos-ev]',function(el){ouvrirGalerieEvenement(el.dataset.voirPhotosEv)});
   on('[data-valider-photo]',function(el){faire(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
-  on('[data-envoyer-photo-ev]',function(el){var id=el.dataset.envoyerPhotoEv;
-    faire(async function(){var photo=await preparerPhotoInput($(el.dataset.photoInput||('photo-ev-'+id)));
-      if(!photo.imageBase64)throw new Error('Choisissez une photo');
-      var r=await api('POST','/api/events/'+id+'/photos',photo);
-      if(r.enAttente)msg('Photo envoyée : elle paraîtra après validation par un administrateur ✓');
-      return r})});
+  on('[data-envoyer-photo-ev]',function(el){envoyerPhotosEvenement(el)});
+  brancherInputsPhotosEv();
   on('[data-del-news]',function(el){if(confirm('Supprimer cette info ?'))faire(function(){return api('DELETE','/api/news/'+el.dataset.delNews)})});
   brancherSelecteursDegrades();
   var evIcone='📌';
