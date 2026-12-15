@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Comité de Beaulieu — CHB Monteux</title>
-<meta name="theme-color" content="#1b6ca8">
+<meta name="theme-color" content="#4a2390">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -12,17 +15,31 @@
 <meta name="apple-mobile-web-app-title" content="Comité de Beaulieu">
 <style>
 :root{--bleu:#1b6ca8;--bleu2:#0f4c75;--vert:#2e7d4f;--orange:#f39c2c;--fond:#eef5f8;--carte:#fff;--texte:#17323f;--gris:#5b7280;--rouge:#b3261e}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:17px;line-height:1.45}
-header{background:linear-gradient(135deg,var(--bleu2),var(--bleu) 60%,var(--vert));color:#fff;padding:14px 16px 10px}
+*{box-sizing:border-box}body{margin:0;font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:17px;line-height:1.45}
+/* En-tête + navigation pictos : esprit de la maquette des rôles (v2.0.0) */
+body{background:#f6f4fc}
+header{background:linear-gradient(135deg,#4a2390,#7c4dff 70%,#9333ea);color:#fff;padding:16px 16px 14px}
 .head{display:flex;gap:12px;align-items:center;max-width:900px;margin:auto}
-.head img{width:58px;height:58px;border-radius:50%;background:#fff;flex:0 0 auto}
-h1{font-size:20px;margin:0;line-height:1.2}.devise{opacity:.92;font-size:14px;margin-top:2px}
+.head img{width:60px;height:60px;border-radius:15px;background:#fff;border:1px solid rgba(255,255,255,.5);flex:0 0 auto;object-fit:cover}
+h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:21px;letter-spacing:-.01em;margin:0;line-height:1.15}.devise{opacity:.9;font-size:13px;margin-top:3px;line-height:1.35}
+#barre-moi{max-width:900px;margin:13px auto 0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:9px 12px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+#barre-moi .ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 38px;border:2px solid rgba(255,255,255,.6);font-size:14px;background:linear-gradient(135deg,#178a50,#3cb371)}
+#barre-moi .ava.admin{background:linear-gradient(135deg,#0e7490,#22a3c7)}
+#barre-moi .ava.superadmin{background:linear-gradient(135deg,#5b2ea6,#9333ea)}
+#barre-moi .qui b{display:block;font-size:15px;line-height:1.2}
+#barre-moi .qui span{font-size:12px;opacity:.92}
+#moi-role .badge{background:#fff;color:#4a2390;font-weight:800}
+#barre-moi .actions-moi{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+#barre-moi .actions-moi .btn{min-height:38px;padding:7px 12px;font-size:13px;border-radius:11px}
+#btn-logout{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4)}
 main{max-width:900px;margin:auto;padding:14px}
-nav{position:sticky;top:0;background:#fff;border-bottom:2px solid #d5e2e9;display:flex;flex-wrap:wrap;z-index:10;box-shadow:0 2px 6px rgba(15,76,117,.10)}
-nav button{flex:1 1 25%;border:0;background:none;padding:12px 4px;font-size:15px;color:var(--gris);cursor:pointer;min-height:48px}
-nav button.actif{color:var(--bleu2);font-weight:700;box-shadow:inset 0 -3px 0 var(--orange);background:#eef5f8}
-.carte{background:var(--carte);border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(15,76,117,.12)}
-h2{margin:4px 0 12px;font-size:21px}h3{margin:0 0 6px;font-size:18px}
+nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid #e4def5;box-shadow:0 4px 14px rgba(43,22,96,.10);display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;max-width:900px;margin:auto}
+@media(min-width:760px){nav{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}}
+nav button{border:0;background:none;min-height:54px;border-radius:14px;color:#6b6294;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;line-height:1.15;cursor:pointer;font-family:inherit}
+nav button .tic{font-size:19px;line-height:1}
+nav button.actif{background:#efe9ff;color:#4a2390}
+.carte{background:var(--carte);border:1px solid #e4def5;border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(43,22,96,.06)}
+h2{font-family:"Bricolage Grotesque","Public Sans",sans-serif;margin:4px 0 12px;font-size:22px;letter-spacing:-.01em}h3{margin:0 0 6px;font-size:18px}
 .meta{color:var(--gris);font-size:14px}.petit{font-size:14px}
 button.btn,input,select,textarea{font:inherit}
 .btn{background:var(--bleu);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px}
@@ -51,6 +68,15 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
 #btn-install-header{background:var(--orange);color:#3a2400;border:0;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px;font-size:14px;white-space:nowrap}
 @media(max-width:560px){.head{flex-wrap:wrap}#btn-install-header{margin-left:70px}}
 /* v1.3.0 : thèmes d'événements + statistiques illustrées */
+/* v1.4.0 : bibliothèque d'icônes (émojis en texte, aucune image) */
+.picker{border:1.5px solid #b9cdd8;border-radius:12px;padding:10px;margin:4px 0 12px;background:#f7fbfd}
+.picker .rangee input{flex:2 1 160px;margin:0}.picker .rangee select{flex:1 1 140px;margin:0;width:auto}
+.picker-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:264px;overflow-y:auto;margin-top:10px;padding:2px}
+.picker-grille button{font-size:28px;line-height:1.25;padding:7px 0;border:2px solid transparent;border-radius:10px;background:#fff;cursor:pointer;min-height:52px}
+.picker-grille button:hover{border-color:#b9cdd8}
+.picker-grille button.choisie{border-color:var(--orange);background:#fff7e8}
+.picker-info{font-size:14px;color:var(--gris);margin-top:8px}
+.ev-icone-choisie{font-size:30px;vertical-align:-6px}
 .ev-bandeau{border-radius:12px;padding:18px 16px;color:#fff;margin:-4px -4px 12px;display:flex;gap:14px;align-items:center}
 .ev-bandeau .ev-icone{font-size:44px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .ev-bandeau h3{color:#fff;margin:0}
@@ -72,23 +98,47 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
 .pyra-tranche{text-align:center;font-weight:700;color:var(--gris)}
 .barre-h{margin:8px 0}.barre-h .barre-piste{background:#e3edf2;border-radius:8px;height:24px;overflow:hidden}
 .barre-h .barre-plein{height:100%;border-radius:8px;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;padding:0 8px;white-space:nowrap}
+
+/* v2.0.0 : newsletter, galerie, photos de signalement */
+.galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.media-carte{border:1px solid #d5e2e9;border-radius:12px;overflow:hidden;background:#fff;text-align:left;padding:0;cursor:pointer;font:inherit;color:inherit;width:100%}
+.media-carte img{width:100%;height:130px;object-fit:cover;display:block;background:#e3edf2}
+.media-pdf{height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#fbe9e7,#fff7e8);font-size:52px}
+.media-pdf span{font-size:14px;font-weight:800;color:var(--rouge);letter-spacing:.08em}
+.media-texte{padding:10px}.media-texte b{display:block;line-height:1.25}.media-texte .meta{font-size:13px}
+.photo-jointe{max-width:240px;width:100%;border-radius:12px;display:block;margin:8px 0;cursor:zoom-in;border:1px solid #d5e2e9}
+#visionneuse{position:fixed;inset:0;background:rgba(10,25,35,.94);z-index:100;display:flex;flex-direction:column}
+#visionneuse .barre{display:flex;gap:8px;align-items:center;padding:10px;color:#fff}
+#visionneuse .barre b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visionneuse .contenu{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px 12px}
+#visionneuse img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#visionneuse iframe{width:100%;height:100%;border:0;background:#fff;border-radius:8px}
+input[type=file]{padding:10px;background:#f7fbfd}
+.case{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400}.case input{width:auto;margin:4px 0 0}
 </style>
 </head>
 <body>
 <header><div class="head">
-<img src="/icon-192.png" alt="Logo du Comité des Habitants de Beaulieu">
-<div><h1>Comité des Habitants Monteux le lac</h1>
-<div class="devise">CHB — Comité des habitants de Beaulieu · Monteux 84170<br>« Œuvrer ensemble pour le bien-être de tous »</div></div><button id="btn-install-header" type="button">📲 Ajouter à l’écran d’accueil</button>
+<img src="/icon-192.png" alt="Logo CHB du Comité des Habitants de Beaulieu">
+<div><h1>Comité des Habitants</h1>
+<div class="devise">Beaulieu · Monteux le Lac · 84170<br>« Œuvrer ensemble pour le bien-être de tous »</div></div><button id="btn-install-header" type="button">📲 Ajouter à l’écran d’accueil</button>
+</div>
+<div id="barre-moi" class="cache">
+  <span class="ava" id="moi-initiales" aria-hidden="true"></span>
+  <span class="qui"><b id="moi-nom"></b><span>Bonjour et bienvenue</span></span>
+  <span id="moi-role"></span>
+  <span class="actions-moi"><button class="btn orange" id="btn-notifs">🔔 Notifications</button><button class="btn" id="btn-logout">Se déconnecter</button></span>
 </div></header>
-<nav id="nav" class="cache">
-  <button data-onglet="infos" class="actif">Infos</button>
-  <button data-onglet="calendrier">Calendrier</button>
-  <button data-onglet="propositions">Propositions</button>
-  <button data-onglet="questions">Questions</button>
-  <button data-onglet="sondages">Disponibilités</button>
-  <button data-onglet="admin" id="nav-admin" class="cache">Adhérents</button>
-  <button data-onglet="stats" id="nav-stats" class="cache">Statistiques</button>
-  <button data-onglet="aide">Aide</button>
+<nav id="nav" class="cache" aria-label="Onglets de l’application">
+  <button data-onglet="infos" class="actif"><span class="tic" aria-hidden="true">📰</span>Infos</button>
+  <button data-onglet="calendrier"><span class="tic" aria-hidden="true">🗓️</span>Calendrier</button>
+  <button data-onglet="propositions"><span class="tic" aria-hidden="true">💡</span>Propositions</button>
+  <button data-onglet="galerie"><span class="tic" aria-hidden="true">🖼️</span>Newsletter</button>
+  <button data-onglet="questions"><span class="tic" aria-hidden="true">💬</span>Questions</button>
+  <button data-onglet="sondages"><span class="tic" aria-hidden="true">🙋</span>Disponibilités</button>
+  <button data-onglet="admin" id="nav-admin" class="cache"><span class="tic" aria-hidden="true">👥</span>Adhérents</button>
+  <button data-onglet="stats" id="nav-stats" class="cache"><span class="tic" aria-hidden="true">📊</span>Statistiques</button>
+  <button data-onglet="aide"><span class="tic" aria-hidden="true">❓</span>Aide</button>
 </nav>
 <div id="msg" role="status"></div>
 <main>
@@ -107,14 +157,10 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
   </section>
 
   <section id="vue-app" class="cache">
-    <div class="carte rangee" style="justify-content:space-between">
-      <div>Bonjour <b id="moi-nom"></b> <span id="moi-role"></span></div>
-      <span class="rangee"><button class="btn orange petit" id="btn-notifs">🔔 Activer les notifications</button><button class="btn gris petit" id="btn-logout">Se déconnecter</button></span>
-    </div>
-
     <div id="onglet-infos" class="onglet"></div>
     <div id="onglet-calendrier" class="onglet cache"></div>
     <div id="onglet-propositions" class="onglet cache"></div>
+    <div id="onglet-galerie" class="onglet cache"></div>
     <div id="onglet-questions" class="onglet cache"></div>
     <div id="onglet-sondages" class="onglet cache"></div>
     <div id="onglet-admin" class="onglet cache"></div>
@@ -123,13 +169,14 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v1.3.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.0.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
 </main>
 
 
+<div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
 var DATA=null, CONFIG=null, installPrompt=null;
@@ -143,7 +190,68 @@ async function api(method,url,body){
   if(!r.ok)throw new Error(j.error||'Erreur, réessayez');
   return j;
 }
-function estAdmin(){return DATA&&DATA.me.role==='admin'}
+
+function estAdmin(){return DATA&&(DATA.me.role==='admin'||DATA.me.role==='superadmin')}
+function estSuperAdmin(){return DATA&&DATA.me.role==='superadmin'}
+function libelleRole(r){return r==='superadmin'?'Super admin':r==='admin'?'Admin (lecture seule)':'Adhérent'}
+/* ---------- v2.0.0 : fichiers, vignettes, plein écran ---------- */
+function tailleLisible(n){if(n<1024)return n+' o';if(n<1024*1024)return Math.round(n/1024)+' Ko';return (n/1024/1024).toFixed(1).replace('.',',')+' Mo'}
+function mediaUrl(m,thumb){return '/api/media/'+m.id+(thumb&&m.hasThumb?'/thumb':'/file')}
+function ouvrirVisionneuse(m){
+  var v=$('visionneuse'),url='/api/media/'+m.id+'/file';
+  v.innerHTML='<div class="barre"><b>'+esc(m.title)+'</b>'+
+    '<a class="btn gris petit" href="'+url+'" target="_blank" rel="noopener">Ouvrir / télécharger</a>'+
+    '<button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div>'+
+    '<div class="contenu">'+(m.mime==='application/pdf'
+      ?'<iframe src="'+url+'" title="'+esc(m.title)+'"></iframe>'
+      :'<img src="'+url+'" alt="'+esc(m.title)+'">')+'</div>';
+  v.classList.remove('cache');document.body.style.overflow='hidden';
+  $('vis-fermer').onclick=fermerVisionneuse;
+  v.onclick=function(e){if(e.target===v||e.target.classList.contains('contenu'))fermerVisionneuse()};
+}
+function fermerVisionneuse(){var v=$('visionneuse');v.classList.add('cache');v.innerHTML='';document.body.style.overflow=''}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')fermerVisionneuse()});
+function trouverMedia(id){
+  var tous=(DATA.media||[]).slice();
+  (DATA.questions||[]).forEach(function(q){tous=tous.concat(q.media||[]);(q.comments||[]).forEach(function(c){tous=tous.concat(c.media||[])})});
+  return tous.filter(function(m){return m.id===id})[0];
+}
+function photoJointeHtml(m){
+  return '<img class="photo-jointe" loading="lazy" src="'+mediaUrl(m,true)+'" alt="Photo jointe : '+esc(m.title)+'" data-voir-media="'+m.id+'" title="Toucher pour voir en plein écran">'+
+   '<div class="petit meta">📸 Photo visible par son auteur et les administrateurs · toucher pour plein écran</div>'+
+   ((estSuperAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-del-media="'+m.id+'">Supprimer la photo</button>':'');
+}
+function fichierEnBase64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=rej;r.readAsDataURL(file)})}
+function blobEnBase64(blob){return fichierEnBase64(blob)}
+async function preparerImage(file){
+  // Compression sur le téléphone : max 1920 px, JPEG qualité 0,82 + vignette 480 px.
+  // Évite d'envoyer des photos de 8-15 Mo dans la base gratuite.
+  if(file.type==='image/gif'&&file.size<=5*1024*1024){
+    return {dataBase64:await fichierEnBase64(file),thumbBase64:null,filename:file.name};
+  }
+  var bmp;
+  try{bmp=await createImageBitmap(file)}catch(e){
+    bmp=await new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);
+      img.onload=function(){URL.revokeObjectURL(u);res(img)};img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('Image illisible sur cet appareil (format HEIC ?). Essayez une capture ou un JPEG.'))};img.src=u});
+  }
+  function rendre(maxDim,qualite){
+    var ratio=Math.min(1,maxDim/Math.max(bmp.width,bmp.height));
+    var c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(bmp.width*ratio));c.height=Math.max(1,Math.round(bmp.height*ratio));
+    var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);
+    return new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error('Compression impossible'))},'image/jpeg',qualite)});
+  }
+  var grand=await rendre(1920,.82),petit=await rendre(480,.75);
+  if(grand.size>5*1024*1024)throw new Error('Photo encore trop lourde après compression (maximum 5 Mo).');
+  return {dataBase64:await blobEnBase64(grand),thumbBase64:await blobEnBase64(petit),
+    filename:file.name.replace(/\.[^.]+$/,'')+'.jpg'};
+}
+async function preparerPhotoInput(input){
+  var f=input&&input.files&&input.files[0];if(!f)return {};
+  var p=await preparerImage(f);
+  return {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename};
+}
+
 
 /* ---------- v1.3.0 : thèmes visuels des événements ---------- */
 var THEMES_EV={
@@ -164,6 +272,1298 @@ var THEMES_EV={
  'autre':{icone:'📌',libelle:'Autre',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8 60%,#2e7d4f)'}
 };
 function optionsThemes(sel){return Object.keys(THEMES_EV).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+THEMES_EV[k].icone+' '+THEMES_EV[k].libelle+'</option>'}).join('')}
+
+/* ---------- v1.4.0 : bibliothèque d'icônes du calendrier ----------
+   Plus de 1 200 icônes, ce sont des émojis : du texte dessiné par le
+   téléphone, aucune image à télécharger. Recherche par mot-clé en
+   français (accents ignorés) + menu déroulant par catégorie. */
+var ICONES_CATS=["Fête & célébrations", "Sport & jeux", "Musique & spectacle", "Nature & animaux", "Nourriture & boissons", "Enfants & famille", "Maison & quartier", "Travail & réunion", "Transport & voyage", "Personnes & visages", "Symboles & drapeaux", "Divers"];
+var ICONES_TXT=`😀|visage rieur|9|content dents grand sourire heureux joyeux rire sourire super visage visage très souriant
+😃|visage souriant avec de grands yeux|9|content dents formidable grand sourire heureux sourire super visage très souriant avec la bouche ouverte émoticône
+😄|visage très souriant aux yeux rieurs|9|content grand sourire heureux joyeux lol mdr rire sourire sourire mignon visage
+😁|visage souriant aux yeux rieurs|9|content dents grand sourire heureux sourire sourire de toutes ses dents super visage visage souriant avec yeux souriants yeux souriants
+😆|visage souriant avec yeux plissés|9|ahah bouche content lol mdr rire sourire visage visage souriant avec bouche ouverte et yeux fermés émoticône
+😅|visage souriant avec une goutte de sueur|9|excité froid goutte sourire sourire nerveux stressé sueur sueurs froides émoticône
+🤣|se rouler par terre de rire|9|content drôle hilare joyeux larmes lol mdr pleurer de rire rire rire aux larmes
+😂|visage riant aux larmes|9|content heureux joie larmes lol mdr pleurer de joie pleurer de rire rire aux larmes sourire
+🙂|visage avec un léger sourire|9|content heureux léger sourire sourire visage souriant émoticône
+🙃|tête à l’envers|9|incroyable renversée tête visage émoticône
+🫠|visage qui fond|9|disparaître fondre gêne liquide liquéfié sarcasme se dissoudre
+😉|visage faisant un clin d’œil|9|blague clin d’œil flirter plaisanter sexy visage émoticône
+😊|visage souriant avec yeux rieurs|9|content heureux rougir satisfait sourire visage visage qui rougit visage souriant avec yeux souriants yeux émoticône
+😇|visage souriant avec auréole|9|ange angélique auréole bible béni heureux innocent paix sourire spirituel
+🥰|visage souriant avec cœurs|9|adorer aimer amour amoureuse amoureux béguin coeur coeurs cœurs je t’aime
+😍|visage souriant avec yeux en forme de cœur|9|amour amoureux cœur romantique sourire visage yeux émoticône œil
+🤩|visage avec des étoiles à la place des yeux|9|grand sourire heureux pressé surexcité tête avec étoiles visage wow yeux étoile étoiles dans les yeux
+😘|visage envoyant un bisou|9|amour baiser bise bisou bisou et cœur bonjour bonne nuit cœur embrasser je t’aime
+😗|visage faisant un bisou|9|amour baiser bise bisou embrasser je t’aime petit bisou visage qui fait une bise émoticône
+☺|visage souriant|9|content décontracté détendu heureux sourire visage souriant avec les yeux fermés émoticône
+😚|visage faisant un bisou avec les yeux fermés|9|baiser bise bisou bisou les yeux fermés embrasser rougir visage qui fait une bise avec les yeux fermés visage rougissant yeux fermés émoticône
+😙|visage aux yeux rieurs faisant un bisou|9|amour baiser bise bisou embrasser gros bisou je t’aime sourire visage aux yeux souriants qui fait une bise yeux fermés
+🥲|visage souriant avec une larme|9|fier heureux larme reconnaissant smiley soulagé souriant touché ému
+😋|miam|9|bon content délicieux faim heureux langue manger savourer sourire visage souriant qui tire la langue
+😛|visage qui tire la langue|9|cool génial langue super visage émoticône
+😜|visage qui tire la langue et fait un clin d’œil|9|amusant blague clin d’œil fou langue loufoque marrant rigolo visage émoticône
+🤪|tête de fou|11|grand large oeil petit tête folle yeux yeux fous œil
+😝|visage qui tire la langue les yeux plissés|6|dégoûtant goût horrible langue omd on ne vit qu’une fois peu importe visage visage qui tire la langue et ferme les yeux yeux fermés
+🤑|argent dans les yeux et la bouche|7|argent bouche dollars yeux émoticône
+🤗|visage qui fait un câlin|9|câlin gentil mains visage émoticône
+🤭|visage avec une main sur la bouche|9|malin oops oups rigole secret surprise visage avec main devant la bouche
+🫢|visage avec yeux ouverts et main sur la bouche|9|choqué embarrassé gêné impressionné stupéfait surpris étonné
+🫣|visage qui regarde entre ses doigts|9|captivé effrayé fasciné jeter un coup d’œil regarder fixement se cacher timide
+🤫|visage avec un doigt sur la bouche|9|chut pas un bruit silence tête qui dit chut
+🤔|visage en pleine réflexion|9|hum méditer penser réflexion réfléchir visage émoticône
+🫡|visage qui fait un salut militaire|9|armée bonne chance compris ok oui respect salut
+🤐|visage avec bouche fermeture éclair|9|bouche bouche cousue fermeture éclair motus se taire secret visage visage avec bouche cousue émoticône
+🤨|visage avec les sourcils relevés|9|euh hein incrédule méfiant pas vrai quoi sceptique surprise tête avec sourcil levé
+😐|visage neutre|9|gêné neutre ni chaud ni froid pas drôle peu importe rester de marbre sans commentaires sans rire visage sans expression émoticône
+😑|visage sans expression|6|inexpressif mécontent neutre peu importe sans expression visage émoticône
+😶|visage sans bouche|9|muet ne rien dire neutre sans commentaires sans expression sans voix se taire secret silence sourdine
+🫥|visage en pointillés|9|disparaître déprimé introverti invisible se cacher
+😶‍🌫️|visage dans les nuages|9|brouillard dans les nuages distrait visage dans le brouillard
+😏|visage avec un sourire malin|9|arrogant charmeur malin ricaner rusé sourire sourire suffisant suspicieux séducteur visage avec un sourire suffisant
+😒|visage blasé|6|bizarre blasé fâché jaloux pas content peu importe visage visage qui s’ennuie émoticône énervé
+🙄|visage roulant des yeux|9|agacé excédé incrédulité roulement visage qui lève les yeux au ciel visage qui roule des yeux yeux émoticône
+😬|visage grimaçant|9|dents grimace gêné rien sourire visage émoticône
+😮‍💨|visage expirant|9|chuchoter découragé déçu ennuyé expiration exténué fatigué siffler souffler soulagement
+🤥|visage de menteur|9|mensonge menteur pinocchio visage visage dont le nez s’allonge émoticône
+🫨|visage secoué|9|choc fou omg ouah panique secoué surprenant tremblement tremblement de terre vibration
+🙂‍↔️|tête secouée horizontalement|11|non secouer
+🙂‍↕️|tête secouée verticalement|11|hochement de tête oui
+😌|visage soulagé|9|calme soulagement sérénité visage zen émoticône
+😔|visage pensif|9|abattu déçu horrible mort pensif perdu triste visage émoticône
+😪|visage endormi|9|fatigué larme pleurer sommeil triste visage émoticône
+🤤|visage qui bave|9|baver délicieux mmh visage émoticône
+😴|visage somnolent|9|bonne nuit coucher dormir endormi fatigué sieste sommeil visage zzz émoticône
+🫩|visage avec des valises sous les yeux|8|ensommeilé fatigué sommeil épuisé
+😷|visage avec masque|9|bactéries dentiste docteur germes malade masque masque chirurgical médecin rhume émoticône
+🤒|visage avec thermomètre|9|indisposé malade thermomètre visage
+🤕|visage avec bandage autour de la tête|9|aïe bandage blessure bobo pansement tête tête avec un bandage visage émoticône
+🤢|visage nauséeux|9|dégoûtant malade nausée visage visage vert qui a la nausée vomir écœuré émoticône
+🤮|visage qui vomit|9|gerbe gerber malade tête qui vomit vomi vomissure
+🤧|visage qui éternue|9|atchoum fièvre grippe malade mouchoir rhume se moucher visage à tes souhaits émoticône
+🥵|visage rouge et chaud|9|chaleur chaud coup de chaleur coup de chaud fièvre sue suer toute rouge transpiration trop chaud
+🥶|visage bleu et froid|9|bleu froid gel gelure gelé glacial glacé glaçon visage bleu ça caille
+🥴|visage éméché|9|bouche ondulée bourré bourrée dans les vapes hébété pas clair pompette rond saoul souler
+😵|visage étourdi|9|fatigué malade mort tournis visage visage avec le tournis émoticône
+😵‍💫|visage aux yeux en spirales|9|confusion hagard malade nausée ouh la la tête qui tourne étourdi
+🤯|tête qui explose|11|choc choqué surpris surprise tête choquée
+🤠|visage avec chapeau de cowboy|9|chapeau cowboy visage
+🥳|visage festif|0|anniversaire chapeau chapeau pointu célébration fête heureux hourra joyeux anniversaire sifflet visage de fête
+🥸|visage déguisé|3|déguisement espion faux nez grimer incognito lunettes moustache postiche smiley sourcils ébouriffés
+😎|visage avec lunettes de soleil|3|cool lunettes de soleil posé tranquille
+🤓|visage de geek|9|doué futé geek idiot intelligent lunettes personne premier de la classe ringard surdoué
+🧐|visage avec un monocle|1|classe collet monté fortune monocle riche tête avec monocle vieux jeu
+😕|visage confus|9|confus désolé ennuyé je ne sais pas triste visage émoticône
+🫤|visage avec bouche en diagonale|9|bof confus déçu euh frustration incertain sceptique
+😟|visage inquiet|9|anxieux inquiet préoccupé stressé surpris triste visage émoticône
+🙁|visage légèrement mécontent|9|mécontent triste visage émoticône
+☹|visage mécontent|9|malheureux mécontent triste visage émoticône
+😮|visage avec bouche ouverte|9|bouche bée bouche ouverte choqué incroyable omd oubli surpris visage avec la bouche ouverte visage étonné émoticône
+😯|visage ébahi|9|incroyable omd sans voix stupeur stupéfait surpris visage visage sans voix visage à la bouche ouverte émoticône
+😲|visage stupéfait|9|choc choqué impossible incroyable omd stupéfait visage émoticône étonné
+😳|visage qui rougit|9|chaud comment gêné hébété impressionné incroyable incrédule quoi rouge rougissant
+🥺|visage implorant|3|embarrassé excuse gros yeux pardon pitié supplication supplie s’il te plaît yeux de chiens battus
+🥹|visage retenant ses larmes|9|admiration fierté gratitude larmes de joie pleurs retenir ses larmes triste ému
+😦|visage mécontent avec bouche ouverte|9|bouche déçu effrayé ouverte peur pris au dépourvu surpris visage visage déçu avec bouche ouverte émoticône
+😧|visage angoissé|9|angoisse comment hein mécontent oubli peur quoi stressé surpris terrifié
+😨|visage effrayé|9|anxieux apeuré blême effrayé inquiet peur terrifié visage émoticône
+😰|visage anxieux avec goutte de sueur|9|aah bleu bouche bouche bée effrayé froid mince nerveux peur peur bleue
+😥|visage triste mais soulagé|9|déçu ouf pfiou soulagé sueur triste visage déçu mais soulagé émoticône
+😢|visage qui pleure|9|horrible larme larmes malheureux pleurer triste émoticône
+😭|visage qui pleure à chaudes larmes|9|larme larmes malheureux pleurer pleurs sangloter triste visage émoticône
+😱|visage qui hurle de peur|9|choqué cri effrayé munch omd peur surpris terreur visage
+😖|visage déconcerté|9|confus déconcerté frustré fâché irrité triste visage yeux fermés émoticône
+😣|visage persévérant|9|concentré mal de tête migraine persévérant visage émoticône
+😞|visage déçu|9|abattu affreux découragé déçu malheureux tort triste visage émoticône
+😓|visage démoralisé avec goutte de sueur|9|froide mal de tête migraine mince ouf peur sueur triste visage visage et sueurs froides
+😩|visage épuisé|9|faim fatigué mécontent non pleurer sommeil triste visage visage las échec
+😫|visage fatigué|9|contrarié fatigue mécontent triste visage émoticône
+🥱|visage bâillant|9|bâille bâiller dormir ennui fatigant fatigue sieste émoticône
+😤|visage avec fumée sortant des narines|9|colère fâché mécontent triomphe victoire visage émoticône énervé
+😡|visage boudeur|9|colère exaspéré furieux fâché mécontent rageur rouge rouge de colère sourcils froncés visage
+😠|visage en colère|9|colère exaspéré frustré fâché mécontent rageur sourcils froncés émoticône
+🤬|visage avec des symboles dans la bouche|9|censuré colère gros mots insulter insultes jurer juron tête avec des symboles sur la bouche
+😈|visage souriant avec des cornes|9|cornes fantastique fâché sourire visage émoticône
+👿|visage en colère avec des cornes|9|diable diablotin démon fantastique malicieux mauvais visage émoticône
+💀|crâne|9|corps dead fantastique je suis mort mort squelette tête de mort visage yolo
+☠|tête de mort|11|crâne mort os tête
+💩|tas de crotte|11|bande dessinée bd caca crotte dessin excrément odeur popo puer sentir mauvais
+🤡|visage de clown|0|clown maquillage visage émoticône carnaval déguisement
+👹|ogre|11|créature effrayant fantastique japonais masque monstre
+👺|monstre japonais|11|colère créature fantastique farfadet japonais masque monstre méchant
+👻|fantôme|0|blague bouh créature effrayant fantastique halloween hanter monstre peur visage
+👽|alien|9|créature espace extraterrestre monstre ovni science-fiction visage émoticône
+👾|monstre de l’espace|1|alien créature envahisseur espace extraterrestre fantastique jeu vidéo monstre ovni pixels
+🤖|robot|9|androïde automate machine monstre visage visage de robot
+😺|chat qui sourit|9|animal bouche ouverte chat sourire visage
+😸|chat qui sourit avec des yeux rieurs|9|animal chat chat avec un grand sourire sourire visage yeux rieurs yeux souriants
+😹|chat qui pleure de joie|3|animal chat chat qui rit aux larmes joie larmes lol mdr pleurer de rire rire rire aux larmes
+😻|chat souriant aux yeux en cœurs|9|amour amoureux chat chat souriant avec des coeurs dans les yeux coeurs coeurs dans les yeux cœur sourire yeux
+😼|chat avec sourire en coin|9|animal chat ironique narquois sourire en coin sourire narquois tête de chat visage
+😽|chat qui fait un bisou|3|animal baiser bise bisou chat chat qui embrasse chat qui fait une bise avec les yeux fermés embrasser tête de chat
+🙀|chat fatigué|3|animal chat fatigue inquiet oh surpris tête de chat avec la bouche ouverte visage
+😿|chat qui pleure|3|animal chat larme pleurer triste tête de chat visage
+😾|chat qui boude|3|animal bouder chat chat en colère colère désaccord ennui tête de chat visage
+🙈|singe ne rien voir|3|animal caché effrayé embarras geste gêne interdit ne pas voir non omd
+🙉|singe ne rien entendre|3|animal geste interdit ne pas entendre non oreilles rien vu rien entendu secret singe sourd
+🙊|singe ne rien dire|3|animal bouche cousue chut geste interdit motus muet non parler se taire
+💌|lettre d’amour|9|amour cœur lettre saint-valentin
+💘|cœur et flèche|9|amour coeur transpercé cupidon cœur flèche sentiment
+💝|cœur avec ruban|9|amour anniversaire cœur ruban saint-valentin sentiment
+💖|cœur étincelant|9|amour cœur sentiment étincelles
+💗|cœur grandissant|9|amour cœur cœur battant cœur qui bat pulsations sentiment
+💓|cœur battant|9|amour cardio cœur cœur qui bat pulsations sentiment
+💞|cœurs qui tournent|9|amour anniversaire cœurs deux cœurs sentiment tourbillon
+💕|deux cœurs|9|amour anniversaire cœurs deux cœurs roses petits cœurs rendez-vous sentiment
+💟|décoration avec cœur|9|amour cœur cœur blanc cœur décoré cœur violet sentiment
+❣|cœur point d’exclamation|9|amour cœur exclamation ponctuation
+💔|cœur brisé|9|amour cœur malheureux sentiment séparé triste
+❤️‍🔥|cœur enflammé|9|amour désir feu passion
+❤️‍🩹|cœur avec bandages|9|réconforter réparer soigner
+❤|cœur rouge|9|amour cœur sentiment solidarité entraide bénévoles don volontaires aide
+🩷|cœur rose|9|143 adorable aimer amour cœur jtm mignon rose émotion
+🧡|cœur orange|9|coeur orange orange
+💛|cœur jaune|9|amour cœur sentiment
+💚|cœur vert|9|amour cœur sentiment vert
+💙|cœur bleu|9|amour cœur sentiment
+🩵|cœur bleu clair|9|143 aimer amour bleu ciel bleu clair bleu sarcelle cyan cœur jtm mignon
+💜|cœur violet|9|amour cœur sentiment violet
+🤎|cœur marron|9|brun cœur marron
+🖤|cœur noir|9|cœur noir
+🩶|cœur gris|9|143 amour ardoise argent argenté cœur gris jtm spécial émotion
+🤍|cœur blanc|9|blanc cœur
+💋|trace de rouge à lèvres|11|baiser bise bisou bouche embrasser lèvres rendez-vous rouge sexy
+💯|cent points|11|100 cent score
+💢|symbole de colère|10|bande dessinée bd colère dessin furieux
+💥|explosion|11|bande dessinée bd bombe boum collision détonation étincelles
+💫|étourdissement|3|bande dessinée bd tournis voir des étoiles étincelles étoile étoile filante
+💦|gouttes de sueur|11|bande dessinée bd eau effort entraînement gouttes sueur éclabousser éclaboussures
+💨|décamper|11|bande dessinée bd déguerpir détaler filer fumée nuage partir en courant pet vent
+🕳|trou|11|
+💬|bulle de parole|9|bande dessinée bd bulle dialogue message sms écrire
+🗨|bulle de parole gauche|11|bulle bulle à gauche dialogue gauche
+🗯|bulle colère droite|11|bande dessinée bd bulle colère crier droite hurler
+💭|bulle de pensée|11|bande dessinée bd bulle idée imaginer inventer invention penser pensée rêve
+💤|endormi|11|bande dessinée bd bonne nuit dormir fatigué ronfler zzz
+🦾|bras mécanique|11|accessibilité bras bras robot handicap prothèse prothèse de bras
+🦿|jambe mécanique|11|accessibilité handicap jambe artificielle jambe robot prothèse prothèse de jambe
+🧠|cerveau|11|intelligent intelligente
+🫀|cœur|9|anatomie battement de coeur battements cardiologie organe pouls pulsation
+🫁|poumons|11|anatomie expiration inspiration organe respiration respirer souffle
+🦷|dent|11|carie dentiste émail diamant
+👀|yeux|9|chercher corps coup d’œil regarder visage voir œil
+👅|langue|11|corps lécher
+👄|bouche|11|baiser beauté bise bisou corps embrasser lèvres rouge à lèvres
+🫦|lèvres qui se mordent|11|anxieux flirt inquiet lèvre mordue mal à l’aise nerveux
+♂️|homme barbu|9|barbe
+♀️|femme barbue|9|barbe
+⚕️|professionnel de la santé|9|docteur homme homme profession médicale infirmier médecin métier profession médicale santé
+🎓|étudiant|9|diplômé homme
+🏫|personnel enseignant|9|enseignant enseignante formateur formatrice professeur
+⚖️|juge|11|balance
+🌾|fermier|6|agriculteur homme jardinier métier
+🍳|cuisinier|9|chef homme métier
+🔧|mécanicien|9|homme mécanique métier ouvrier plombier électricien atelier bricolage réparation
+🏭|ouvrier|9|assemblage homme industrie montage métier usine
+💼|employé de bureau|7|affaires architecte bureau cadre directeur homme métier
+🔬|scientifique|11|chimiste
+💻|informaticien|9|codeur développeur homme inventeur logiciels métier technologie
+🎤|chanteur|0|acteur artiste homme métier rock rockeur star fête quartier célébration
+🎨|artiste|11|palette atelier bricolage réparation
+✈️|pilote|8|avion
+🚀|astronaute|11|fusée
+🚒|pompier|11|camion de pompiers
+🍼|femme allaitant un bébé|5|allaitement biberon bébé femme maman mère nounou nouveau-né personne
+🎄|santa|5|joyeux noël noël papa noël personne père noël saint-nicolas solidarité jouets restos
+🧞|génie|6|aladin djinn homme génie lampe magique magie personnage souhait voeu vœu
+🧞‍♂️|génie homme|9|djinn
+🧞‍♀️|génie femme|9|djinn
+🧟|zombie|0|effrayant flippant halloween horreur mort vivant mort-vivant personnage peur
+🧟‍♂️|zombie homme|9|mort-vivant
+🧟‍♀️|zombie femme|9|morte-vivante
+🧌|troll|11|conte de fées légende monstre mythe troller
+➡️|personne qui marche vers la droite|9|balade en route flâner homme marche marcher nonchalant personne personne qui marche piéton
+♀️‍➡️|femme qui marche vers la droite|9|femme femme qui marche marche marcher piétonne randonneuse
+♂️‍➡️|homme qui marche vers la droite|9|homme homme qui marche marche piéton
+🦯|personne avec une canne blanche|9|accessibilité aveugle
+🦯‍➡️|personne avec une canne blanche vers la droite|9|accessibilité aveugle personne avec une canne blanche
+🦼|personne en fauteuil motorisé|9|accessibilité fauteuil roulant
+🦼‍➡️|personne en fauteuil motorisé vers la droite|9|accessibilité fauteuil roulant personne en fauteuil motorisé
+🦽|personne en fauteuil roulant manuel|9|accessibilité fauteuil roulant
+🦽‍➡️|personne en fauteuil roulant manuel vers la droite|9|accessibilité fauteuil roulant personne en fauteuil roulant manuel
+👯|personnes avec des oreilles de lapin|0|amies bunny danseuse double déguisement femme femmes fille filles fête
+👯‍♂️|hommes avec des oreilles de lapin|0|amis danseur faire la fête fête homme oreilles de lapin
+👯‍♀️|femmes avec des oreilles de lapin|0|danseuse femme fête oreilles de lapin
+🤺|escrimeur|1|escrime escrimeuse personne sport épée
+⛷|skieur|1|neige ski sport
+🤼|personnes faisant de la lutte|1|bataille lutte lutteur lutteurs personnes sport
+🤼‍♂️|lutteurs|9|athlètes bataille force hommes lutte personne personnes sport sur le ring
+🤼‍♀️|lutteuses|9|bataille combat duel femmes lutte lutteuse personne personnes sport
+🗣|tête qui parle|7|parler silhouette réunion assemblée générale bureau
+👤|silhouette de buste|8|buste mystère ombre
+👥|silhouettes de bustes|8|amis bff bustes gens meilleur ami meilleure amie meilleures amies meilleurs amis personnes silhouettes
+🫂|étreinte|3|accolade amitié au revoir bonjour câlin embrassades gratitude merci personne solidarité
+👪|famille|5|enfant
+👣|traces de pas|11|empreintes pied pieds pieds nus
+🫆|empreinte digitale|11|dermatoglyphe données biométriques identité sécurité
+🦰|cheveux roux|11|rouquin rouquine
+🦱|cheveux bouclés|11|afro boucles bouclés
+🦳|cheveux blancs|11|blancs cheveux gris vieux
+🦲|chauve|11|chimiothérapie imberbe rasé sans cheveux
+🐵|tête de singe|9|animal georges le petit curieux singe sourire visage
+🐒|singe|3|animal primate
+🦍|gorille|3|animal primate
+🦧|orang-outan|3|animal primate singe
+🐶|tête de chien|3|animal animal domestique chien chiot visage
+🐕|chien|3|aboyer animal animal domestique
+🦮|chien guide|3|accessibilité animal aveugle guide malvoyant non-voyant
+🐕‍🦺|chien d’assistance|3|accessibilité aide animal assistance chien-guide handicap
+🐩|caniche|3|animal chien
+🐺|loup|3|animal louve tête tête de loup
+🦊|renard|3|animal nature tête visage
+🦝|raton laveur|3|animal curieux sournois
+🐱|tête de chat|3|animal chat chaton miaou minou
+🐈|chat|3|animal animal domestique chaton miaou miauler
+🦁|tête de lion|3|animal astrologie crinière fort horoscope lion roi rugissement safari savane
+🐯|tête de tigre|3|animal félin prédateur tigre visage
+🐅|tigre|3|animal félin prédateur tigresse zoo
+🐆|léopard|3|animal félin prédateur zoo
+🐴|tête de cheval|3|animal cheval dressage ferme jument équitation
+🫎|élan|3|animal bois cervidé mammifère orignal ramure
+🫏|âne|3|animal bourricot mammifère mule têtu
+🐎|cheval|1|animal course hippique hippodrome tiercé
+🦄|licorne|3|animal licrone tête tête de licorne
+🦓|zèbre|3|animal noir et blanc rayure rayures zébrure
+🦌|cerf|0|animal bois noël solidarité jouets restos
+🦬|bison|3|animal buffle cornes herbivore nature troupeau
+🐮|tête de vache|3|animal lait meuh vache visage
+🐂|bœuf|3|animal astrologie ferme horoscope taureau zodiaque
+🐃|buffle|3|animal corne zoo
+🐄|vache|3|animal ferme lait meuh
+🐷|tête de cochon|3|animal cochon ferme porc visage
+🐖|cochon|3|animal ferme gros jambon porc truie
+🐗|sanglier|3|animal game of thrones
+🐽|groin|3|animal cochon ferme flair museau porc sentir tête de cochon
+🐏|bélier|3|animal astrologie corne ferme horoscope mouton zodiaque
+🐑|mouton|3|animal brebis bêler doux ferme laine lait
+🐐|chèvre|3|animal astrologie capricorne ferme fromage horoscope lait zodiaque
+🐪|dromadaire|3|animal bosse désert une bosse
+🐫|chameau|3|animal bosse chameau à deux bosses deux bosses désert
+🦙|lama|3|alpaca alpaga animal guanaco laine llama pérou
+🦒|girafe|3|animal cou taches
+🐘|éléphant|3|animal pachyderme trompe
+🦣|mammouth|3|animal défenses extinction grand géant laineux
+🦏|rhinocéros|3|animal corne
+🦛|hippopotame|3|animal hippo
+🐭|tête de souris|3|animal souris visage
+🐁|souris|3|animal
+🐀|rat|3|animal
+🐹|hamster|3|animal animal domestique tête tête de hamster visage
+🐰|tête de lapin|0|animal animal domestique dents lapin pâques chasse œufs
+🐇|lapin|3|animal animal domestique
+🐿|écureuil|3|animal noisettes
+🦫|castor|3|animal barrage dents rongeur
+🦔|hérisson|3|animal piquant porc-épic épines épineux
+🦇|chauve-souris|0|animal vampire halloween
+🐻|ours|3|animal miel nounours ours brun teddy tête visage
+🐻‍❄️|ours polaire|11|arctique blanc ours
+🐨|koala|3|animal australie
+🐼|panda|3|animal tête tête de panda visage
+🦥|paresseux|3|animal aï endormi lent
+🦦|loutre|1|animal joueur mignon pêcheur
+🦨|mouffette|3|animal odeur puer putois
+🦘|kangourou|11|austalie joey kangoo marsupial marsupiaux saut
+🦡|blaireau|3|animal ratel
+🐾|empreintes d’animaux|11|empreintes empreintes de pattes pattes
+🦃|dindon|3|action de grâces animal dinde oiseau thanksgiving volaille
+🐔|poule|3|animal coq ferme oiseau poulet volaille
+🐓|coq|3|animal oiseau volaille
+🐣|poussin qui éclôt|3|animal bébé naissance naître nouveau-né oiseau poussin éclosion œuf pâques
+🐤|poussin|3|animal oiseau tête de poussin
+🐥|poussin de face|3|animal bébé nouveau-né oiseau poussin
+🐦|oiseau|3|animal ornithologie
+🐧|pingouin|3|animal antarctique banquise manchot oiseau
+🕊|colombe|3|animal oiseau paix rameau voler
+🦅|aigle|3|animal oiseau rapace
+🦆|canard|3|animal coin-coin oiseau nature lac promenade
+🦢|cygne|3|animal jeune cygne oiseau vilain petit canard nature lac promenade
+🦉|chouette|3|animal hibou oiseau sage
+🦤|dodo|3|animal dronte espèce éteinte extinction grand maurice oiseau
+🪶|plume|3|léger oiseau plumage voler écrire écrivain
+🦩|flamant|3|animal oiseau rose tropical
+🦚|paon|3|animal bel oiseau coloré fier fière oiseau paonne prétentieux
+🦜|perroquet|3|animal oiseau parle pirate répète
+🪽|aile|3|angélique aviation céleste mythologie oiseau s’envoler s’élever voler
+🪿|oie|3|animal bête cacarder canard jars oiseau troupeau volaille volée
+🐦‍🔥|phénix|0|ailes cendres feu gloire immortel mythologie oiseau renaissance renaître revivre
+🐸|grenouille|3|animal crapaud tête tête de grenouille
+🐊|crocodile|3|alligator animal caïman reptile zoo
+🐢|tortue|3|animal carapace lentement reptile
+🦎|lézard|3|animal reptile
+🐍|serpent|3|animal reptile serpent à sonnette venin
+🐲|tête de dragon|3|animal dragon mythe tradition
+🐉|dragon|3|animal chine chinois game of thrones mythe tradition
+🦕|sauropode|3|animal brachiosaure brontosaure dinosaure diplodocus
+🐳|baleine soufflant par son évent|3|animal baleine baleine avec évent mer océan plage souffle
+🐋|baleine|3|animal mer océan plage
+🐬|dauphin|3|animal flipper mer océan plage
+🦭|phoque|3|animal lion de mer océan otarie
+🐟|poisson|3|alimentation animal astrologie horoscope manger nourriture poissons repas zodiaque
+🐠|poisson tropical|3|animal poisson
+🐡|poisson-lune|3|animal poisson
+🦈|requin|3|animal dents de la mer poisson
+🐙|pieuvre|3|animal créature mer mollusque océan poulpe
+🐚|coquille en spirale|3|animal conque coquillage coquille mer plage spirale
+🪸|corail|11|océan réchauffement climatique récif
+🪼|méduse|3|animal aquarium aïe brûlure gélatineux invertébré marin mer mou océan
+🦀|crabe|3|animal astrologie cancer horoscope mer pinces plage zodiaque
+🦞|homard|3|animal bisque fruit de mer fruits de mer pinces
+🦐|crevette|4|aliment crustacé fruits de mer nourriture
+🦑|calamar|3|aliment animal encornet mollusque nourriture
+🦪|huître|11|coquillage coquille mollusque perle
+🐌|escargot|3|animal jardin lentement nature
+🦋|papillon|3|animal insecte mignon printemps
+🐛|chenille|3|animal insecte jardin
+🐜|fourmi|3|animal insecte jardin
+🐝|abeille|3|animal bourdon guêpe insecte miel nature printemps
+🪲|scarabée|3|animal insecte
+🐞|coccinelle|3|animal bête insecte jardin nature
+🦗|criquet|3|animal insecte sauterelle
+🪳|cafard|3|animal blatte coquerelle insecte nuisible
+🕷|araignée|0|animal insecte halloween
+🕸|toile d’araignée|11|araignée toile
+🦂|scorpion|3|animal astrologie désert horoscope zodiaque
+🦟|moustique|11|fièvre infection insecte maladie malaria piqûre virus
+🪰|mouche|3|animal asticot insecte maladie nuisible pourrissement puanteur putréfaction tsé-tsé
+🪱|lombric|3|animal annélide insecte parasite ver ver de terre
+🦠|microbe|2|amibe bactérie biologie microorganisme phagocytose pseudopode science virus
+💐|bouquet|3|amoureux anniversaire fleur fleurs plante rendez-vous roses
+🌸|fleur de cerisier|3|bourgeon fleur plante printemps
+💮|fleur blanche|3|fleur
+🪷|lotus|3|beauté bouddhisme calme fleur hindouisme pureté sérénité
+🏵|rosette|3|plante
+🌹|rose|3|amour beauté fleur plante rouge saint-valentin
+🥀|fleur fanée|3|fanée fleur mort rose
+🌺|hibiscus|3|fleur plante
+🌻|tournesol|3|champs fleur plante soleil marché producteurs local légumes nature lac
+🌼|bourgeon|3|bouton d’or dent-de-lion fleur pissenlit plante printemps pâques chasse œufs
+🌷|tulipe|3|bourgeon fleur plante printemps pâques chasse œufs
+🪻|jacinthe|3|fleur fleurir indigo lavande lilas lupin mauve muflier plante printemps
+🌱|jeune pousse|1|germe jeune plant plante plantule pousser printemps semis nettoyage environnement propreté
+🪴|plante en pot|3|décoration ennuyeux faire pousser intérieur nature plante pousser prendre soin
+🌲|conifère|0|arbre feuilles persistantes forêt pin plante sapin sapin de noël
+🌳|arbre à feuilles caduques|3|arbre feuilles caduques feuillu forêt nature plante pétanque boules concours tournoi
+🌴|palmier|3|arbre cocotier plage plante tropical tropiques
+🌵|cactus|3|désert nature piquant plante sécheresse épines
+🌿|feuille|3|arbre feuilles plante nature lac promenade
+☘|trèfle|3|irlande plante
+🍀|trèfle à quatre feuilles|1|loto tombola jeux hasard
+🍁|feuille d’érable|0|automne feuille feuille morte tomber érable
+🍂|feuille morte|0|automne feuille feuilles mortes tomber
+🍃|feuille virevoltante|0|bourrasque feuille souffle tourbillon de feuilles vent virevolter
+🪹|nid vide|6|branches faire son nid maison nid
+🪺|nid avec œufs|3|branches faire son nid nid oiseau
+🍄|champignon|3|champignon vénéneux mario plante
+🪾|arbre sans feuille|0|aride hiver sécheresse
+🍇|raisin|4|fruit nourriture
+🍈|melon|4|fruit
+🍉|pastèque|4|fruit
+🍊|mandarine|4|agrume clémentine fruit nourriture orange vitamine c
+🍋|citron|4|acide agrume fruit nourriture zeste
+🍋‍🟩|citron vert|4|acide agrume citron fruit lime mojito tropical vert zeste
+🍌|banane|4|fruit nourriture potassium
+🍍|ananas|4|fruit nourriture tropical
+🥭|mangue|4|fruit nourriture tropical tropique
+🍎|pomme rouge|4|fruit nourriture pomme marché producteurs local légumes
+🍏|pomme verte|4|fruit nourriture pomme
+🍐|poire|4|fruit nourriture marché producteurs local légumes
+🍑|pêche|4|fruit nourriture
+🍒|cerises|4|cerise fruit nourriture
+🍓|fraise|4|fruit nourriture
+🫐|myrtilles|4|airelles baies bleu bleuets fruit nourriture violet
+🥝|kiwi|4|fruit nourriture
+🍅|tomate|4|fruit légume nourriture plante marché producteurs local légumes
+🫒|olive|4|aliment apéritif apéro nourriture olivier rameau
+🥥|noix de coco|4|coco fruit nourriture palmier
+🥑|avocat|4|fruit nourriture
+🍆|aubergine|4|légume nourriture
+🥔|pomme de terre|4|légume nourriture patate purée
+🥕|carotte|4|légume nourriture marché producteurs local légumes
+🌽|épi de maïs|4|ferme maïs nourriture épi
+🌶|piment rouge|4|nourriture piment piquant
+🫑|poivron|4|légume piment poivron rouge poivron vert
+🥒|concombre|4|cornichon légume nourriture
+🥬|légume à feuilles vertes|0|bok choy chou chou chinois chou frisé chou pommé kale laitue salade marché producteurs
+🥦|brocoli|4|broccoli chou chou sauvage légume
+🧄|ail|4|aromate assaisonnement condiment légume vampire
+🧅|oignon|4|assaisonnement condiment légume ognon
+🥜|cacahuètes|4|arachide cacahuète noisette nourriture
+🫘|haricots|4|haricot rouge légume légumineuse nourriture petit rognon
+🌰|châtaigne|3|marron nourriture plante
+🫚|racine de gingembre|3|bière gingembre naturel racine santé épice
+🫛|cosse de petits pois|4|cosse edamame fève haricot légume légumineuse pois soja
+🍄‍🟫|champignon marron|3|automne brun champignon cèpe fongus marron nature nourriture
+🫜|légume-racine|4|betterave jardin légume navet racine
+🍞|pain|4|miche nourriture pain de mie
+🥐|croissant|4|nourriture pain petit-déjeuner viennoiserie
+🥖|baguette|4|nourriture pain marché producteurs local légumes repas partagé buvette apéro
+🫓|galette|4|arepa gordita lavash naan nourriture pain plat pita
+🥨|bretzel|4|nourriture torsade
+🥯|bagel|11|boulangerie petit-déjeuner sandwich schmear
+🥞|pancakes|4|crêpe goûter nourriture pancake petit-déjeuner
+🧇|gaufre|11|brunch gourmandise goûter moule petit déjeuner petit-déjeuner pâtisserie
+🧀|part de fromage|4|fromage nourriture marché producteurs local légumes repas partagé buvette apéro
+🍖|viande sur un os|4|nourriture os viande
+🍗|cuisse de poulet|4|cuisse dinde nourriture os poulet volaille
+🥩|morceau de viande|4|côtelette côtelette de porc côtelette d’agneau nourriture steak viande viande rouge
+🥓|lard|4|bacon nourriture porc viande
+🍔|hamburger|4|burger cheeseburger fast food nourriture
+🍟|frites|11|fast food potatoes potatœs
+🍕|pizza|4|fromage nourriture part pepperoni tranche
+🌭|hot dog|4|nourriture saucisse saucisse de francfort
+🥪|sandwich|4|nourriture pain pain de mie pique-nique
+🌮|taco|4|mexicain nourriture
+🌯|burrito|11|kebab mexicain wrap
+🫔|tamal|4|mexicain nourriture pamonha papillote
+🥙|kebab|4|falafel nourriture pain pita
+🧆|falafels|11|boulette boulettes falafel pois chiches seitan soja viande
+🥘|plat mitonné|11|casserole espagne paella plat poêle riz
+🍲|marmite|4|nourriture ragoût repas partagé buvette apéro
+🫕|fondue|1|bourguignonne chocolat fromage plat poêlon savoyarde ski suisse
+🥣|bol avec cuillère|11|bol avec une cuillère congee céréales déjeuner petit déjeuner soupe
+🥗|salade verte|4|nourriture salade verte repas partagé buvette apéro
+🍿|pop-corn|2|cinéma nourriture plein air film projection
+🧈|beurre|11|gras produit laitier
+🧂|sel|11|condiment salière salé saveur
+🥫|aliments en conserve|4|boîte de conserve conserve nourriture
+🍱|boîte déjeuner|4|bento boîte déjeuner nourriture
+🍘|galette de riz|4|cracker nourriture riz
+🍙|boulette de riz|4|japonais nourriture onigiri plat riz
+🍚|bol de riz|4|nourriture riz
+🍛|riz au curry|4|curry nourriture riz
+🍜|bol fumant|4|bol nouilles nourriture ramen vapeur
+🍝|spaghetti|4|italien nourriture pâtes restaurant sauce bolognaise
+🍠|patate douce|4|nourriture patate patate douce au four
+🍢|brochette de poisson|4|brochette fruits de mer nourriture restaurant
+🍣|sushi|3|japonais nourriture poisson riz
+🍤|beignet de crevette|11|crevette
+🍥|croquette de poisson|4|gâteau narutomaki nourriture poisson restaurant surimi
+🥮|gâteau de lune|3|automne festival moon cake
+🍡|brochette de bonbons|4|bonbons dango dessert japonais nourriture
+🥟|boulette de pâte|11|dumpling empanada gyoza
+🥠|biscuit chinois|4|nourriture prophétie
+🥡|boîte à emporter|4|baguettes carton chinois nourriture à emporter
+🍦|glace italienne|4|cornet de glace dessert glace nourriture sucré
+🍧|granité|4|coupe de glace crème glacée dessert glace nourriture restaurant sucré
+🍨|glace|4|coupe de glace crème crème glacée dessert nourriture restaurant sucré
+🍩|doughnut|4|dessert donut goûter nourriture sucrerie sucré
+🍪|cookie|4|biscuit dessert goûter gâteau nourriture pépites de chocolat sucré
+🎂|gâteau d’anniversaire|0|anniversaire bougies dessert fête goûter gâteau joyeux anniversaire nourriture pâtisserie quartier
+🍰|gâteau sablé|4|dessert goûter gâteau nourriture pâtisserie sucré repas partagé buvette apéro
+🧁|cupcake|11|dessert muffin pâtisserie sucre sucrerie
+🥧|tarte|4|décoration garniture gâteau nourriture pâte à tarte pâtisserie tarte aux fruits tourte vœux nouvelle
+🍫|barre chocolatée|0|barre chocolat dessert goûter nourriture sucré pâques chasse œufs
+🍬|bonbon|5|dessert goûter nourriture sucrerie sucré enfants famille kermesse école halloween
+🍭|sucette|5|dessert goûter nourriture sucrerie sucré enfants famille kermesse école
+🍮|crème renversée|4|dessert flan nourriture pudding sucré
+🍯|pot de miel|4|miel nourriture ours pot sucré marché producteurs local légumes
+🥛|verre de lait|4|boisson lait verre
+☕|boisson chaude|4|boisson café caféine matin thé repas partagé buvette apéro
+🫖|théière|4|boisson boisson chaude infusion thé
+🍵|tasse|4|boisson tasse de thé sans anse thé
+🍶|saké|4|boisson bouteille bouteille et verre restaurant verre
+🍾|bouteille de champagne|0|alcool boisson bouchon bouteille champagne félicitations fête pop quartier célébration
+🍷|verre de vin|4|alcool bar boisson club restaurant verre verre à vin vin repas partagé
+🍸|cocktail|4|alcool bar boisson club martini verre verre à cocktail verre à pied
+🍹|cocktail tropical|0|alcool bar boîte cocktail fête tequila sunrise verre
+🍺|chope|4|alcool bar bière boisson chope de bière oktoberfest picoler pinte santé
+🍻|chopes de bière|4|alcool bière boisson santé tchin trinquer pétanque boules concours tournoi
+🥂|trinquer|0|alcool champagne célébrer fêter santé tchin verre verres pétanque boules
+🥃|verre tumbler|11|alcool liqueur tumbler verre whisky
+🫗|verser un liquide|4|accident boisson eau oups renverser verre verser vider
+🥤|gobelet avec paille|4|boisson eau jus de fruit jus de fruits soda verre avec une paille
+🧋|thé aux perles|4|boba boisson bubble tea bulle lait paille perle thé aux bulles thé froid zenzou
+🧃|briquette de jus|4|boisson carton jus jus de fruits paille
+🧉|maté|4|boisson
+🧊|glaçon|11|cube froid glace iceberg
+🥢|baguettes|11|hashi
+🍽|fourchette et couteau avec assiette|4|assiette assiette et couverts couteau cuisine fourchette restaurant table repas partagé buvette
+🍴|fourchette et couteau|4|couteau et fourchette couverts faim manger nourriture repas restaurant
+🥄|cuillère|11|couvert manger
+🔪|couteau de cuisine|4|arme chef couteau cuisine outil
+🫙|bocal|11|condiments conserver pot rien récipient sauce vide
+🏺|amphore|4|astrologie cuisine grec grèce horoscope vase verseau zodiaque
+🌐|globe avec méridiens|3|globe terrestre internet monde méridiens net toile
+🗺|carte du monde|8|carte monde planisphère voyage
+🧭|boussole|11|compas direction magnétique navigation orientation
+🏔|montagne enneigée|3|froid montagne neige sommet voyage
+⛰|montagne|3|nature sommet voyage
+🌋|volcan|3|lave nature éruption
+🏕|camping|3|nature tente avec un sapin voyage
+🏖|plage avec parasol|8|parasol plage voyage
+🏜|désert|8|voyage
+🏝|île déserte|8|cocotier palmier voyage île
+🏞|parc national|3|nature voyage
+🏟|stade|11|
+🏛|monument classique|8|colonnes monument voyage
+🏗|construction d’un bâtiment|11|chantier construction grue
+🧱|brique|11|argile briques mortier mur mur de briques the wall
+🪨|rocher|11|caillou dur lourd pierre roc roche solide
+🪵|bois|3|arbre bûche bûcheron rondins tronc
+🛖|hutte|6|abri case maison maisonnette yourte
+🏘|maisons|6|bâtiment bâtiments maison pavillons
+🏚|maison abandonnée|6|maison
+🏠|maison|7|bâtiment foyer maison simple pavillon résidentiel réunion assemblée générale bureau
+🏡|maison avec jardin|6|foyer jardin maison pavillon résidentiel
+🏢|immeuble de bureaux|6|bureaux immeuble ville
+🏣|bureau de poste japonais|7|bâtiment japon poste poste japonaise voyage
+🏤|bureau de poste|7|bâtiment européen poste
+🏥|hôpital|11|bâtiment docteur médecin urgences
+🏦|banque|7|bâtiment
+🏨|hôtel|8|bâtiment voyage
+🏩|love hotel|9|amour bâtiment cœur hôtel voyage
+🏪|supérette|11|
+🏬|grand magasin|11|bâtiment centre commercial magasin
+🏯|château japonais|3|bâtiment château japonais voyage
+🏰|château|3|bâtiment européen voyage
+💒|mariage|9|amour chapelle cœur église
+⛪|église|8|bâtiment chapelle chrétien croix religion voyage
+🕌|mosquée|8|islam musulman musulmane religion voyage
+🛕|temple hindou|11|bouddhisme hindou pagode religion
+🕍|synagogue|8|judaïsme juif juive religion temple voyage
+⛩|sanctuaire shinto|8|religion shinto voyage
+🕋|kaaba|8|islam musulman musulmane religion voyage
+⛲|fontaine|11|eau
+⛺|tente|3|camping nature voyage
+🌁|brume|8|brouillard voyage
+🌃|nuit étoilée|3|nuit ville voyage étoiles
+🏙|ville|8|bâtiment voyage
+🌄|soleil levant derrière les montagnes|3|lever de soleil matin nature soleil voyage
+🌅|soleil levant|3|lever de soleil matin nature soleil voyage
+🌆|ville au crépuscule|3|coucher de soleil crépuscule immeubles soir soleil tombée de la nuit ville voyage
+🌇|coucher de soleil|3|coucher de soleil en ville crépuscule soir soleil tombée de la nuit ville voyage
+🌉|pont de nuit|11|nuit pont
+♨|sources chaudes|11|chaud source vapeur
+🎠|cheval de manège|5|cheval manège enfants famille kermesse école
+🛝|toboggan|5|aire de jeu glissade jouer enfants famille kermesse école
+🎡|grande roue|5|attractions parc d’attractions roue enfants famille kermesse école
+🎢|montagnes russes|3|attractions montagnes parc d’attractions russes
+💈|enseigne de barbier|11|barbier coiffeur coiffure enseigne salon
+🎪|chapiteau|0|cirque carnaval déguisement
+🚂|locomotive|8|chemin de fer machine à vapeur moyen de transport rail tchou tchou train vapeur voyage
+🚃|wagon|8|chemin de fer moyen de transport rail train tram tramway voiture voyage
+🚅|train à grande vitesse|8|chemin de fer moyen de transport rail rapide tgv train voyage
+🚆|train|8|arrivée chemin de fer moyen de transport rail voyage
+🚇|métro|1|moyen de transport
+🚈|métro léger|1|monorail moyen de transport métro rail rer
+🚉|gare|1|chemin de fer moyen de transport rail rer train
+🚊|tramway|1|moyen de transport rer tram transport trolley trolleybus
+🚝|monorail|1|moyen de transport véhicule
+🚞|train de montagne|8|chemin de fer moyen de transport rail train voyage wagon
+🚋|wagon de tramway|8|moyen de transport tram trolleybus voiture voyage
+🚌|bus|1|moyen de transport véhicule école
+🚍|bus de face|1|bus bus qui arrive car moyen de transport
+🚎|trolleybus|1|bus moyen de transport tram tramway trolley
+🚐|minibus|1|bus moyen de transport navette véhicule
+🚑|ambulance|11|urgences véhicule
+🚓|voiture de police|8|flic patrouille police véhicule
+🚔|voiture de police de face|8|police voiture de police qui arrive véhicule
+🚕|taxi|1|moyen de transport taxi jaune uber véhicule
+🚖|taxi de face|8|joe le taxi new york taxi taxi jaune uber voiture
+🚗|voiture|8|automobile conduire moyen de transport voyage véhicule
+🚘|voiture de face|8|automobile conduire moyen de transport voiture voiture qui arrive voyage véhicule
+🚙|véhicule utilitaire sport|8|automobile conduire loisirs moyen de transport voiture voyage véhicule de loisirs
+🛻|pick-up|11|auto camion benne camionnette pickup plateau poids lourd transports véhicule
+🚚|camion de livraison|1|camion camionnette moyen de transport véhicule
+🚛|semi-remorque|1|camion moyen de transport poids lourd semi véhicule
+🚜|tracteur|1|moyen de transport véhicule
+🏎|voiture de course|1|course course automobile formule 1 voiture
+🏍|moto|1|course
+🛵|scooter|11|
+🛺|tuk tuk|6|rickshaw taxi thaï tricycle
+🚲|vélo|1|bicyclette cyclisme moyen de transport voyage
+🛴|trottinette|11|
+🛹|planche à roulettes|11|glisse longboard roulettes skate skateboard
+🛼|patin à roulettes|1|derby roller roulette roulettes sport
+🚏|arrêt de bus|8|bus
+🛣|autoroute|8|route voyage
+🛤|voie ferrée|8|chemin de fer rail train voyage
+🛢|baril de pétrole|11|baril pétrole
+⛽|pompe à essence|11|diesel essence gazole station
+🛞|roue|6|cercle pneu tourner voiture véhicule
+🚨|gyrophare|8|alarme alerte lumière police sirène urgences voiture
+🚥|feu tricolore horizontal|0|carrefour croisement feu feu de circulation tricolore
+🚦|feu tricolore vertical|0|carrefour croisement feu feu de circulation tricolore
+🛑|stop|10|octogonal panneau signe
+🚧|travaux|11|barrière
+⚓|ancre|8|bateau outil voyage
+🛟|bouée de sauvetage|11|flotter sauver sauveteur secours sécurité
+⛵|voilier|8|bateau mer moyen de transport plaisance voyage yacht
+🛶|canoë|3|bateau rame ramer
+🚤|hors-bord|8|bateau luxe moyen de transport vedette voyage été
+🛳|paquebot|8|bateau croisière voyage
+⛴|ferry|8|bateau moyen de transport voyage
+🛥|bateau à moteur|8|bateau
+🚢|navire|8|bateau croisière moyen de transport paquebot titanic voyage
+✈|avion|8|avion en vol jet moyen de transport vol voyage véhicule
+🛩|petit avion|8|avion moyen de transport voyage
+🛫|avion au décollage|8|avion décollage départ moyen de transport voyage
+🛬|avion à l’atterrissage|8|arrivée atterrissage avion moyen de transport voyage
+🪂|parachute|11|chute libre parachute ascensionnel parapente sensations fortes
+💺|siège|6|chaise fauteuil place
+🚁|hélicoptère|1|hélico moyen de transport véhicule
+🚟|train suspendu|8|moyen de transport train voyage
+🚠|téléphérique|1|montagne moyen de transport ski télécabine
+🚡|tramway aérien|1|moyen de transport tramway télécabine
+🛰|satellite|11|espace
+🛸|soucoupe volante|11|alien extraterrestre ovni
+🛎|cloche de comptoir|11|cloche clochette hôtel réception sonnette
+🧳|bagage|8|valise voyage
+⌛|sablier|11|chronomètre minuteur sable temps
+⏳|sablier avec sable qui coule|11|attendre chronomètre minuteur sable sablier temps
+⌚|montre|11|heure
+⏰|réveil|11|alarme attendre dring heure matin retard sonnerie
+⏱|chronomètre|11|heure temps
+⏲|horloge|11|heure minuteur temps
+🕰|pendule|11|horloge horloge posée
+🕐|une heure|11|1 h 13 h heure horloge treize heures
+🕜|une heure et demie|11|1 h 30 13 h 30 heure horloge treize heures trente
+🕑|deux heures|11|14 h 2 h heure horloge quatorze heures
+🕝|deux heures et demie|11|14 h 30 2 h 30 heure horloge quatorze heures trente
+🕒|trois heures|11|15 h 3 h heure horloge quinze heures
+🕞|trois heures et demie|11|15 h 30 3 h 30 heure horloge quinze heures trente
+🕓|quatre heures|11|16 h 4 h seize heures
+🕟|quatre heures et demie|11|16 h 30 4 h 30 heure horloge seize heures trente
+🕔|cinq heures|11|17 h 5 h dix-sept heures heure horloge
+🕠|cinq heures et demie|11|17 h 30 5 h 30 dix-sept heures trente heure horloge
+🕕|six heures|11|18 h 6 h dix-huit heures heure horloge
+🕡|six heures et demie|11|18 h 30 6 h 30 dix-huit heures trente heure horloge
+🕖|sept heures|11|19 h 7 h dix-neuf heures heure horloge
+🕢|sept heures et demie|11|19 h 30 7 h 30 dix-neuf heures trente heure horloge
+🕗|huit heures|4|20 h 8 h heure horloge vingt heures
+🕣|huit heures et demie|4|20 h 30 8 h 30 heure horloge vingt heures trente
+🕘|neuf heures|11|21 h 9 h
+🕤|neuf heures et demie|4|21 h 30 9 h 30 heure horloge vingt et une heures trente
+🕙|dix heures|4|10 h 22 h heure horloge vingt-deux heures
+🕥|dix heures et demie|4|10 h 30 22 h 30 heure horloge vingt-deux heures trente
+🕚|onze heures|4|11 h 23 h heure horloge vingt-trois heures
+🕦|onze heures et demie|4|11 h 30 23 h 30 heure horloge vingt-trois heures trente
+🌑|nouvelle lune|3|espace lune sombre
+🌒|lune croissante|3|espace lune nuit
+🌓|premier quartier de lune|3|espace lune nuit premier quartier quartier
+🌔|lune gibbeuse croissante|3|croissant espace gibbeux lune nuit
+🌕|pleine lune|3|espace lune nuit
+🌖|lune gibbeuse décroissante|3|décroissant espace gibbeux lune nuit
+🌗|dernier quartier de lune|3|dernier quartier espace lune quartier
+🌘|lune décroissante|3|croissant croissant de lune espace lune lune descendante nuit
+🌙|croissant de lune|2|croissant espace lune nuit ramadan cinéma plein air film projection
+🌚|nouvelle lune avec visage|3|espace lune nouvelle lune à visage nuit visage
+🌛|premier quartier de lune avec visage|3|croissant de lune espace lune lune à visage nuit premier quartier de lune quartier visage
+🌜|dernier quartier de lune avec visage|3|croissant de lune dernier quartier de lune lune lune à visage nuit quartier visage
+🌡|thermomètre|11|météo
+☀|soleil|1|beau temps brillant espace grand soleil météo rayons pétanque boules concours tournoi
+🌝|pleine lune avec visage|9|lune lune à visage nuit pleine lune sourire visage
+🌞|soleil avec visage|3|chaleur chaud ensoleillé jour lumière météo plage rayon de soleil soleil soleil à visage
+🪐|planète à anneaux|11|anneaux saturne saturnien saturnienne
+🌟|étoile brillante|3|nuit nuit étoilée succès éclat étincelant étincelle étoile
+🌠|étoile filante|3|espace nuit étoile
+🌌|voie lactée|3|espace
+☁|nuage|11|gris météo
+⛅|soleil derrière les nuages|3|caché météo nuage nuageux soleil soleil derrière nuages
+⛈|nuage avec éclair et pluie|3|météo nuage orage pluie éclair
+🌤|soleil derrière un petit nuage|3|caché météo nuage soleil soleil derrière petit nuage
+🌥|soleil derrière un gros nuage|3|caché météo nuage soleil soleil derrière gros nuage
+🌦|soleil derrière un nuage de pluie|3|caché gouttes météo nuage pluie soleil soleil derrière un nuage
+🌧|nuage avec pluie|3|averse gouttes mauvais temps météo nuage nuage de pluie pluie
+🌨|nuage avec neige|3|flocons froid hiver météo neige nuage nuage de neige
+🌩|nuage avec éclair|11|nuage nuage avec un éclair orage orageux temps éclair
+🌪|tornade|11|cyclone météo nuage tourbillon
+🌫|brouillard|11|brume fog météo nuage
+🌬|vent avec visage|9|météo nuage souffle vent visage visage du vent
+🌀|cyclone|11|spirale tourbillon typhon vertige
+🌈|arc-en-ciel|11|bisexuel bisexuelle gay gay pride homosexuel homosexuelle lesbienne lgbt lgbtq lgbtqia
+🌂|parapluie fermé|3|météo parapluie pluie
+☂|parapluie ouvert|3|parapluie pluie
+☔|parapluie avec gouttes de pluie|3|gouttes météo parapluie parapluie avec gouttes pluie
+⛱|parasol sur le sol|3|météo parapluie parapluie au sol parasol plage pluie soleil voyage
+⚡|haute tension|3|courant danger nature orage symbole haute tension tension vitesse éclair électricité
+❄|flocon|0|flocon de neige froid météo neige noël solidarité jouets restos
+☃|bonhomme de neige|0|bonhomme de neige avec flocons flocons neige noël solidarité jouets restos
+⛄|bonhomme de neige sans neige|0|bonhomme de neige bonhomme de neige sans flocons froid neige noël solidarité jouets restos
+☄|comète|11|espace météore
+🔥|feu|0|allumer brûler chaud flamme fournaise incendie
+💧|goutte d’eau|3|bande dessinée bd eau froid goutte larme météo nature pluie sueur
+🌊|vague|3|eau kanagawa lame large marée mer nature océan remous rouleau
+🎃|citrouille|0|halloween lanterne
+🎆|feu d’artifice|0|14 juillet artifice fête quartier célébration soirée vœux nouvelle année galette
+🎇|cierge magique|0|14 juillet artifice feu d’artifice fête étincelle étincelles quartier célébration soirée
+🧨|pétard|0|dynamite explosif explosive feu d’artifice tnt étincelle
+✨|étincelles|11|vœux nouvelle année galette
+🎈|ballon gonflable|0|anniversaire ballon ballon de baudruche fête quartier célébration soirée enfants famille kermesse
+🎉|cotillons|0|anniversaire fête super quartier célébration soirée vœux nouvelle année galette
+🎊|confettis|0|anniversaire fête quartier célébration soirée carnaval déguisement
+🎋|arbre à vœux|0|arbre fête japon prières tanabata vœux
+🎍|bambou décoratif|0|bambou fête japonais plante
+🎎|poupées japonaises|11|festival japon poupées
+🎏|koinobori|0|carpe fête
+🎐|carillon éolien|0|carillon clochette fête vent
+🎑|cérémonie de la lune|3|cérémonie lune
+🧧|enveloppe rouge|0|argent bonne chance cadeau
+🎀|ruban|0|fête nœud ruban rose
+🎁|cadeau|0|anniversaire cadeau emballé fête noël nœud surprise solidarité jouets restos entraide
+🎗|ruban de mémoire|11|mémoire ruban souvenir
+🎟|billet d’entrée|1|place spectacle loto tombola jeux hasard
+🎫|billet|2|place spectacle
+🎖|médaille militaire|1|médaille pétanque boules concours tournoi doublette triplette
+🏆|trophée|1|champion championne coupe gagner prix victoire pétanque boules concours tournoi
+🏅|médaille sportive|1|champion championne médaille médaille d’or sport vainqueur victoire pétanque boules concours
+🥇|médaille d’or|1|1er médaille or premier pétanque boules concours tournoi doublette triplette
+🥈|médaille d’argent|1|2e argent deuxième médaille pétanque boules concours tournoi doublette triplette
+🥉|médaille de bronze|1|3e bronze médaille troisième pétanque boules concours tournoi doublette triplette
+⚽|ballon de football|1|balle ballon football sport tournoi compétition
+⚾|baseball|1|balle balle de baseball sport
+🥎|softball|1|balle gant sports
+🏀|basket|1|ballon basket-ball panier sport tournoi compétition
+🏐|volley-ball|1|ballon jeu match sport volley tournoi compétition
+🏈|football américain|1|ballon sport super bowl
+🏉|rugby|1|ballon sport
+🎾|tennis|1|balle balle de tennis sport tournoi compétition
+🥏|disque volant|1|discoplane disque disque-volant frisbee sport ultimate ultime-passe
+🎳|bowling|1|boule jeu partie quilles sport strike
+🏏|cricket|1|balle balle de cricket batte jeu match sport
+🏑|hockey sur gazon|1|balle crosse hockey sport
+🏒|hockey sur glace|1|crosse hockey palet sport
+🥍|crosse|1|balle but lacrosse raquette sport
+🏓|ping-pong|1|balle jeu partie raquette sport tennis de table tournoi compétition
+🏸|badminton|1|jeu match raquette sport volant tournoi compétition
+🥊|gant de boxe|1|boxe gant sport
+🥋|tenue d’arts martiaux|1|arts martiaux judo karaté kimono sport taekwondo tenue
+🥅|cage|1|but filet sport tournoi compétition
+⛳|drapeau de golf|1|golf sport trou
+⛸|patin à glace|1|glace patin patiner patinoire sport
+🎣|pêche à la ligne|1|canne à pêche pêche sport
+🤿|masque de plongée|11|apnée masque masque et tuba plonger plongée snorkeling tuba
+🎽|maillot de course|1|athlétisme course à pied jogging running sport tee-shirt de course
+🎿|ski|1|neige sport
+🛷|luge|3|glisser neige traîneau
+🥌|pierre de curling|1|curling granit jeu match partie pierre sport
+🎯|dans le mille|1|cible fléchettes jeu pétanque boules concours tournoi doublette triplette
+🪀|yoyo|5|descendre jouet monter osciller
+🪁|cerf-volant|11|planer voler
+🔫|pistolet à eau|0|arme arme à feu flingue pistolet revolver
+🎱|boule de billard|11|
+🔮|boule de cristal|11|avenir cristal magie voyant voyante
+🪄|baguette magique|11|abracadabra magicien magie sorcier sorcière sort tour de magie
+🎮|jeu vidéo|1|joystick manette playstation xbox
+🕹|manette de jeu|1|jeu jeu vidéo joystick
+🎰|machine à sous|1|casino jeu
+🎲|dés|1|dé hasard jeu loto tombola jeux
+🧩|pièce de puzzle|11|assemblage indice interloqué pièce manquante puzzle énigme
+🧸|ours en peluche|0|jeu jouet nounours ours peluche vide-grenier brocante occasion emplacements noël
+🪩|boule à facettes|0|briller danse disco fête soirée quartier célébration
+🪆|poupées russes|5|emboîté empiler jouet matriochka poupée gigogne poupée russe russe russie
+♠|pique|1|carte couleur jeu
+♥|cœur cartes|1|cartes à jouer couleur cœur jeu rouge
+♦|carreau|1|carreaux carte couleur jeu
+♣|trèfle cartes|1|cartes à jouer couleur jeu noir trèfle
+♟|pion d’échec|11|duper sacrifiable échec
+🀄|dragon rouge mahjong|1|jeu mah-jong mahjong rouge
+🎴|jeu des fleurs|1|carte carte à jouer fleur fleurs japonais jeu
+🎭|spectacle vivant|0|acteur actrice art masque spectacle théâtre carnaval déguisement
+🖼|cadre avec image|11|art image musée peinture tableau tableau encadré
+🧵|bobine de fil|11|aiguille bobine coudre couture ficelle fil atelier bricolage réparation
+🪡|aiguille à coudre|11|broderie coudre couture fil à coudre points suture tailleur atelier bricolage réparation
+🧶|fil|11|boule crochet laine pelote tricot
+🪢|nœud|11|attacher corde entrelacer lien noué tordre
+👓|lunettes de vue|3|accessoire lunettes vêtements yeux œil
+🕶|lunettes de soleil|3|lunettes lunettes noires soleil
+🥽|lunettes|1|lunettes de chimiste lunettes de labo lunettes de piscine lunettes de protection lunettes de soudage lunettes de soudure masque natation protection des yeux soudage
+🥼|blouse blanche|11|blouse docteur expérience expérimentation labo laboratoire manteau blanc médecin scientifique vêtements
+🦺|gilet de sécurité|11|chantier fluo gilet jaune gilet orange sécurité sûreté visibilité
+👔|cravate|7|chemise travail vêtements
+👖|jean|1|bleu courses denim pantalon shopping vêtements week-end
+🧣|foulard|11|cou froid glagla vêtements écharpe
+🧤|gants|9|gant main vêtements nettoyage environnement propreté
+🧥|manteau|11|froid glagla veste vêtements
+🧦|chaussettes|11|pieds vêtements
+👗|robe|1|courses jolie shopping vêtements élégante vide-grenier brocante occasion emplacements
+👘|kimono|11|vêtements
+🥻|sari|11|inde mode robe traditionnel vêtement
+🩱|maillot de bain une pièce|11|maillot maillot de bain maillot une pièce
+🩲|slip|11|maillot de bain slip de bain sous-vêtement une pièce
+🩳|short|11|baignade caleçon maillot de bain piscine plage short de bain sous-vêtement
+👙|bikini|11|maillot de bain nager piscine plage vêtements
+👚|vêtements de femme|1|chemise chemisier courses femme shopping vêtements
+🪭|éventail|2|agiter chaleur charmer chaud danse danser rafraîchir timide éventer
+👛|porte-monnaie|1|accessoire courses monnaie sac à main shopping vêtements
+👜|sac à main|1|accessoire courses sac shopping vêtements
+👝|pochette|9|accessoire sac sac à main trousse vêtements
+🛍|sacs de shopping|1|achats courses sac sacs shopping vide-grenier brocante occasion emplacements
+🎒|cartable|5|sac sac à dos école
+🩴|tong|3|claquettes mer plage sandales sandales de plage tatanes tongs été
+👞|chaussure d’homme|1|accessoire chaussure coup de pied courses homme marron pied shopping vêtements
+👟|chaussure de sport|1|accessoire athlétisme basket chaussure coup de pied courir courses shopping tennis vite
+🥾|chaussure de randonnée|3|camping chaussure chaussure de marche chaussures de chantier chaussures de montagne chaussures de sécurité chaussures marron marche rando randonnée
+🥿|chaussure plate|3|ballerine chaussure sans lacets chaussures plates mule vêtements
+👠|chaussure à talon haut|1|accessoire chaussure chaussure de femme chaussure à talon courses mode shopping stilletto talon aiguille talon haut
+👡|sandale de femme|9|chaussure chaussure de femme chaussure à talon femme sandale talon haut vêtements
+🩰|chaussons de danse|2|ballerines ballet chaussures classique danse
+👢|botte de femme|1|accessoire botte chaussure courses femme shopping vêtements
+🪮|peigne afro|11|afro cheveux démêler démêloir peigne peigner
+👑|couronne|5|accessoire famille royale monarchie monarque reine roi royauté succès vêtements vœux
+👒|chapeau de femme|9|chapeau femme vêtements
+🎩|haut de forme|11|accessoire chapeau haut-de-forme magie vêtements élégant
+🧢|casquette américaine|11|baseball cap casquette casquette de baseball chapeau vêtements
+🪖|casque militaire|11|armée casque guerre guerrier militaire protection soldat équipement
+⛑|casque de secouriste|11|assistance casque casque croix blanche casque de sauveteur croix secours
+📿|chapelet|11|accessoire collier perles prière religion vêtements
+💄|rouge à lèvres|11|cosmétiques maquillage rendez-vous
+💍|bague|0|alliance amour brillant diamant fiançailles mariage solitaire étincelant
+💎|pierre précieuse|0|argent bijou diamant fiançailles joyau mariage romantique
+🔇|muet|11|chut enceinte haut-parleur barré haut-parleur d’enceinte silence son sourdine
+🔈|volume des enceintes faible|11|enceinte haut-parleur haut-parleur d’enceinte son volume bas
+🔉|volume des enceintes moyen|11|enceinte haut-parleur haut-parleur d’enceinte son volume moyen
+🔊|volume des enceintes élevé|2|enceinte fort haut-parleur haut-parleur d’enceinte musique son volume élevé
+📢|haut-parleur|11|communication fort message mégaphone son
+📣|porte-voix|7|encourager hourra manifestation mégaphone réunion assemblée générale bureau
+📯|cor postal|11|cor de facteur facteur poste
+🔔|cloche|11|clochette sonner
+🔕|alarme désactivée|11|barrée cloche silence
+🎼|partition|2|musique note
+🎵|note de musique|2|musique note fête quartier célébration soirée concert chorale
+🎶|notes de musique|2|musique note notes partition fête quartier célébration soirée concert chorale
+🎙|micro de studio|2|chant enregistrement micro microphone musique studio
+🎚|curseur de niveau|2|curseur musique niveau
+🎛|boutons de réglage|2|boutons boutons de commande boutons de contrôle commande musique réglages
+🎧|casque|2|musique son écouteur écouteurs concert chorale
+📻|radio|2|actualités communication loisirs musique vidéo
+🎷|saxophone|2|instrument musique concert chorale
+🪗|accordéon|2|bandonéon concert concertina instrument musique mélodie piano à bretelles
+🎸|guitare|2|guitare électrique instrument musique concert chorale
+🎹|piano|2|clavier instrument musique touches concert chorale
+🎺|trompette|2|instrument musique concert chorale
+🎻|violon|2|instrument musique concert chorale
+🪕|banjo|2|cordes instrument instrument à cordes musique
+🥁|batterie|2|baguette baguettes musique tambour concert chorale
+🪘|djembé|2|battement conga instrument musique percussions rythme tambour
+🪇|maracas|2|cha cha cha danse danser fête hochet instrument musique percussion secouer
+🪈|flûte|2|bois fanfare fifre flûte à bec flûtiste instrument musique orchestre piccolo
+🪉|harpe|2|amour cupidon instrument musique orchestre
+📱|téléphone portable|7|communication smartphone téléphone
+📲|appel entrant|7|appel communication recevoir un appel smartphone téléphone portable avec une flèche
+☎|téléphone|7|téléphone rouge
+📞|combiné téléphonique|7|communication téléphone
+📟|bipeur|11|bip communication pager
+📠|fax|11|communication télécopieur
+🔋|pile|11|
+🪫|pile faible|11|batterie batterie faible déchargé électronique énergie faible
+🔌|câble avec fiche électrique|11|branché prise prise électrique électricité
+🖥|ordinateur de bureau|7|moniteur ordinateur
+🖨|imprimante|3|imprimer ordinateur
+⌨|clavier|7|informatique ordinateur
+🖱|souris d’ordinateur|7|informatique souris
+🖲|boule de commande|7|informatique ordinateur souris à boule trackball
+💽|disque d’ordinateur|7|disque minidisc
+💾|disquette|7|disque informatique ordinateur
+🧮|abaque|11|boulier calcul calculation math mathématiques
+🎥|caméra|2|cinéma film filmer réalisateur réalisatrice vidéo plein air projection
+🎞|pellicule|2|bande cinéma film plein air projection
+📽|projecteur cinématographique|2|cinéma film projecteur vidéo plein air projection
+🎬|clap|2|action film ça tourne cinéma plein air projection
+📺|téléviseur|11|petit écran tv télé télévision
+📷|appareil photo|11|photo selfie vidéo
+📸|appareil photo avec flash|11|appareil photo flash
+📹|caméscope|2|caméra filmer vidéo
+📼|cassette vidéo|4|magnétoscope vhs vidéocassette vintage
+🔍|loupe orientée à gauche|11|agrandir chercher détective loupe loupe gauche recherche
+🔎|loupe orientée à droite|11|agrandir chercher détective loupe loupe droite recherche
+🕯|bougie|0|chandelle lumière noël solidarité jouets restos
+💡|ampoule|3|allumer bande dessinée bd dessin idée lampe lumière
+🔦|torche|6|lampe torche lampe électrique lumière outil
+🏮|lampion rouge|4|japonais lanterne lumière restaurant rouge
+🪔|diya|0|diwali fête inde huile lampe lampe inde lampe à beurre
+📔|carnet avec couverture|5|cahier carnet livre école écrire
+📕|livre fermé|5|apprendre enseignement lire littérature livre livre rouge manuel scolaire savoir école
+📖|livre ouvert|6|apprendre bibliothèque enseignement lecture lire littérature livre manuel scolaire roman savoir
+📗|livre vert|5|apprendre bibliothèque enseignement lecture lire littérature livre manuel scolaire savoir école
+📘|livre bleu|5|apprendre lecture lire littérature livre manuel scolaire roman école éducation
+📙|livre orange|5|apprendre lecture lire littérature livre manuel scolaire roman école éducation
+📚|livres|6|apprendre bibliothèque enseignement lecture lire littérature livre manuels scolaires roman savoir
+📓|carnet|9|cahier écrire
+📒|carnet de compte|11|cahier classeur grand livre
+📃|page enroulée|7|document page
+📜|parchemin|11|papier
+📄|page|7|document
+📰|journal|11|actualités communication gros titres presse une
+🗞|journal roulé|11|actualités journal presse
+📑|signets|10|marque marqueur onglets signet
+🔖|marque-page|10|marqueur signet
+🏷|étiquette|11|vide-grenier brocante occasion emplacements
+💰|sac plein d’argent|7|argent avare banque dollar parier payer sac sac d’argent
+🪙|pièce|7|argent euro fortune métal or pièce de monnaie riche sou trésor
+💴|billet en yens|7|argent billet billet de banque payer yens
+💵|billet en dollars|7|argent billet billet de banque dollar payer
+💶|billet en euros|7|argent billet billet de banque euros payer vide-grenier brocante occasion emplacements adhésion
+💷|billet en livres|7|argent billet billet de banque livres payer
+💸|billet avec des ailes|7|ailes argent billet billet de banque dollars payer
+💳|carte bancaire|7|argent bancaire banque carte carte de crédit payer
+🧾|reçu|11|compta comptabilité comptable facture faire les comptes justificatif preuve ticket de caisse
+💹|courbe avec yen en hausse|7|banque croissance devise graphique hausse marché monnaie tendance yen
+✉|enveloppe|7|courrier électronique e-mail lettre message
+📧|e-mail|7|courriel courrier électronique lettre message
+📨|message reçu|7|courriel courrier courrier électronique e-mail enveloppe envoyer lettre message message électronique recevoir
+📩|enveloppe avec flèche|10|communication courriel courrier électronique e-mail enveloppe envoi envoyer flèche message message envoyé
+📤|boîte d’envoi|10|courriel courrier électronique e-mail envoyer flèche lettre message message électronique
+📥|boîte de réception|10|courriel courrier électronique e-mail flèche lettre message message électronique recevoir
+📦|colis|11|boîte livraison paquet
+📫|boîte aux lettres fermée drapeau levé|10|boîte aux lettres courrier
+📪|boîte aux lettres fermée drapeau baissé|10|boîte aux lettres courrier
+📬|boîte aux lettres ouverte drapeau levé|10|boîte aux lettres courrier
+📭|boîte aux lettres ouverte drapeau baissé|10|boîte aux lettres courrier
+📮|boîte aux lettres|7|courrier poste
+🗳|urne électorale|7|a voté bulletin de vote urne urne électorale avec un bulletin voter réunion assemblée générale bureau
+✏|crayon|11|crayon à papier gomme mine
+✒|stylo plume noir|9|stylo écrire
+🖋|stylo plume|9|stylo écrire
+🖊|stylo|9|stylo bille stylo-bille écrire
+🖌|pinceau|11|peinture
+🖍|crayon pastel|11|pastel rouge
+📝|mémo|7|bloc-notes crayon écrire réunion assemblée générale bureau adhésion cotisation inscription
+📁|dossier|11|fichier répertoire
+📂|dossier ouvert|11|dossier ouvrir ouvrir le dossier répertoire
+🗂|intercalaires|11|classement classeur index intercalaire
+📅|calendrier|7|date réunion assemblée générale bureau
+📆|éphéméride|7|agenda calendrier date planning
+🗒|bloc-notes à spirale|11|bloc-notes à spirales cahier notes
+🗓|calendrier à spirale|7|bloc-notes calendrier calendrier à spirales
+📇|carnet d’adresses|4|carte fiche index rolodex vintage
+📈|graphique en hausse|11|croissance données graphique hausse haut tendance
+📉|graphique en baisse|11|baisse bas chute données graphique négatif tendance
+📊|graphiques à barres|11|données graphique
+📋|porte-bloc|7|fournitures liste presse-papiers réunion assemblée générale bureau adhésion cotisation inscription
+📌|punaise|11|fournitures
+📍|épingle|8|carte emplacement fournitures punaise ronde
+📎|trombone|11|fournitures
+🖇|trombones|11|fournitures
+📏|règle|11|fournitures mathématiques règle plate
+📐|équerre|11|fournitures mathématiques
+✂|ciseaux|11|couper découper fournitures papier atelier bricolage réparation
+🗃|boîte à dossiers|11|classeur dossier
+🗄|meuble à dossiers|11|classement classer classeur dossier meuble
+🗑|corbeille à papiers|11|corbeille poubelle nettoyage environnement propreté
+🔒|cadenas fermé|11|cadenas privé verrouiller verrouillé
+🔓|cadenas ouvert|11|cadenas déverrouiller ouvert ouvrir
+🔏|cadenas fermé avec stylo|11|cadenas avec un stylo plume confidentiel privé stylo plume verrouillé
+🔐|cadenas fermé avec clé|6|cadenas cadenas avec une clé clé fermé privé sécurisé verrouillé
+🔑|clé|6|mot de passe ouvrir serrure
+🗝|clé ancienne|3|clé fermer indice serrure verrouiller
+🔨|marteau|7|outil réparer travaux atelier bricolage réparation
+🪓|hache|11|bois bûcheron fendre hachette
+⛏|pioche|7|mine outil
+⚒|marteau et pioche|7|burin marteau marteau et burin outil outils pioche
+🛠|marteau et clé à molette|7|clé clé à molette marteau outil outils atelier bricolage réparation
+🗡|dague|11|arme couteau poignard
+⚔|épées croisées|11|arme armes croisées épées
+💣|bombe|11|bande dessinée bd boum danger dessin explosion
+🪃|boomerang|1|aborigène australie jeu outil retour répercussion
+🏹|arc et flèche|1|arc archer astrologie flèche horoscope sagittaire sport tir à l’arc zodiaque
+🛡|bouclier|11|arme
+🪚|scie|7|bois outil scie à bois scie égoïne scier atelier bricolage réparation
+🪛|tournevis|7|outil outillage vis atelier bricolage réparation
+🔩|vis et écrou|7|boulon outil travaux vis écrou
+⚙|roue dentée|7|engrenage outil
+🗜|serre-joint|3|compresser comprimer outil serre-joints
+⚖|balance à poids|11|astrologie balance horoscope justice poids zodiaque
+🔗|chaînons|11|chaîne maillons mousqueton
+⛓️‍💥|chaîne brisée|11|chaîne chaîne cassée chaîne rompue liberté
+⛓|chaînes|11|chaîne
+🪝|crochet|11|accrocher appâter attraper capitaine ferrer hameçon hameçonner
+🧰|boîte à outils|7|caisse à outils coffre mécanique mécano outil outils
+🧲|aimant|11|aimanter attirer attraction fer à cheval magnet magnétique positif négatif
+🪜|échelle|11|ascension barreau escabeau grimper monter échelon
+🪏|pelle|11|bêche creuser trou
+⚗|alambic|7|chimie outil
+🧪|tube à essai|11|chimie chimiste expérience expérimentation labo laboratoire réaction science sciences
+🧫|boîte de pétri|2|bactérie bactériologie biologie biologiste boîte de petri culture labo laboratoire micro-organismes microbiologie
+🧬|adn|11|biologie biologiste gène génétique science vie évolution
+🔭|télescope|7|astronomie espace outil planètes science
+📡|antenne satellite|11|antenne antenne parabolique parabole satellite science
+💉|seringue|11|aiguille docteur malade médecine piqûre vaccin vaccination
+🩸|goutte de sang|11|don du sang menstruation menstruations médecine règles sang
+💊|pilule|11|docteur gélule malade médecine médicament vitamines
+🩹|sparadrap|11|bandage bobo médecine pansement premiers secours
+🩼|béquille|11|accident aide blessé boiter canne handicap
+🩺|stéthoscope|9|cœur diagnostic docteur médecin médecine poumons
+🩻|radiographie|11|cage thoracique docteur médical os rayons x squelette
+🚪|porte|6|placard porte d’entrée
+🛗|ascenseur|11|accessibilité descente monte-charge monte-personnes montée
+🪞|miroir|11|beauté glace image maquillage psyché reflet
+🪟|fenêtre|6|air frais cadre carreaux ouverture transparent vitre vue
+🛏|lit|6|dormir hôtel
+🛋|canapé et lampe|6|canapé canapé avec une lampe lampe vide-grenier brocante occasion emplacements
+🪑|chaise|7|assis siège vide-grenier brocante occasion emplacements réunion assemblée générale bureau
+🚽|toilettes|11|cabinets wc
+🪠|ventouse|7|bouché déboucheur dégorgement outil plombier succion toilettes
+🚿|douche|11|eau pommeau de douche
+🛁|baignoire|11|bain mousse
+🪤|tapette à souris|4|appât apât fromage leurre piège piège à souris rat tapette
+🪒|rasoir|11|coupant lame raser tranchant
+🧴|bouteille de lotion|11|après-shampoing crème hydratante crème pour le corps crème solaire flacon hydratant lotion shampoing shampooing
+🧷|épingle de sûreté|11|couche imperdable lange punk rock épingle de nourrice épingle à nourrice
+🧹|balai|11|balais balayage ménage nettoie nettoyage nettoyer nettoyé sorcière environnement propreté
+🧺|panier|11|agriculture cueillette lessive linge pique-nique vide-grenier brocante occasion emplacements marché
+🧻|rouleau de papier|11|essuie-tout papier hygiénique papier toilette rouleau de pq
+🪣|seau|11|conteneur plage
+🧼|savon|4|bain bulles lavage laver me lave me laver mousse pain de savon porte-savon se lave
+🫧|bulles|11|bulle propre savon sous l’eau
+🪥|brosse à dents|11|brosse brosser les dents dentaire dents hygiène laver laver les dents salle de bain
+🧽|éponge|11|absorbante absorbe laver nettoyage nettoyer poreuse savonner
+🧯|extincteur|0|chaud feu fire incendie éteindre
+🛒|chariot|1|caddie courses panier shopping supermarché marché producteurs local légumes
+🚬|cigarette|3|cigarette allumée fumer fumeur signe fumeur
+⚰|cercueil|11|enterrement mort obsèques vampire
+🪦|pierre tombale|11|cimetière enterrement funérailles mort mémorial rip stèle sépulture tombe
+⚱|urne funéraire|11|cendres mort obsèques urne
+🧿|mauvais œil|11|amulette l’oeil bleu mauvais oeil nazar nazar boncuk nazarboncuk perle superstition talisman talisman turc
+🗿|moai|0|moaï monolithe statue voyage île de pâques
+🪧|pancarte|8|affiche grève manifestation panneau protestation signe écriteau
+🪪|carte d’identité|8|justificatif papiers permis de conduire pièce d’identité sécurité adhésion cotisation inscription
+🏧|distributeur de billets|7|argent banque dab distributeur distributeur automatiques de billets guichet automatique retrait
+🚰|eau potable|11|eau eau du robinet robinet
+🛂|contrôle des passeports|11|contrôle passeport
+🛃|douane|11|douanes
+🛄|retrait des bagages|8|arrivée avion aéroport bagages valise voyage
+🛅|consigne|6|bagages casier clé valise
+⚠|symbole d’avertissement|10|attention avertissement
+🚸|traversée d’enfants|5|circulation enfants piétons école
+⛔|sens interdit|11|circulation entrée interdite interdiction interdit non panneau
+🚫|symbole d’interdiction|10|entrée interdite interdiction interdit
+🚳|vélos interdits|1|bicyclette interdiction interdit vélo
+🚭|interdiction de fumer|3|cigarette barrée fumer interdiction interdit interdit de fumer
+🚯|dépôt d’ordures interdit|11|déchets interdiction interdit ne pas jeter
+🚱|eau non potable|11|eau imbuvable interdiction interdit ne pas boire
+🚷|interdit aux piétons|11|interdiction interdit
+📵|téléphones portables interdits|7|interdiction interdit portable téléphone
+☢|radioactif|10|radioactivité symbole
+☣|danger biologique|10|danger symbole
+↗|flèche haut droite|10|direction flèche nord-est sens
+➡|flèche droite|10|direction droite est flèche sens
+↘|flèche bas droite|10|direction flèche sens sud-est
+↙|flèche bas gauche|10|direction flèche sens sud-ouest
+↖|flèche haut gauche|10|direction flèche nord-ouest sens
+↕|flèche haut bas|10|flèche flèche dans les deux sens
+↔|flèche gauche droite|10|flèche
+↩|flèche courbe gauche|10|flèche
+↪|flèche courbe droite|10|flèche
+⤴|flèche courbe haut|10|flèche flèche courbe vers la droite et le haut
+⤵|flèche courbe bas|10|bas flèche
+🔃|flèches dans le sens horaire|10|actualiser flèche sens des aiguilles d’une montre sens horaire symbole recharger
+🔄|flèches dans le sens antihoraire|10|actualiser flèche flèches retour sens antihoraire sens contraire des aiguilles d’une montre sens horaire inverse sens inverse des aiguilles d’une montre
+🛐|lieu de culte|11|culte prier religion
+⚛|symbole de l’atome|10|athée atome
+☯|yin yang|11|complémentaire religion tao taoïsme yang yin
+✝|croix latine|11|chrétien chrétienne croix religion
+☦|croix orthodoxe|11|chrétien chrétienne croix religion
+☪|lune et étoile|3|islam lune musulman musulmane ramadan religion étoile
+☮|symbole de paix|9|paix paix et amour peace and love
+🕎|chandelier à sept branches|11|candélabre chandelier hanoucca hanoukka judaïsme juif juive menora menorah religion
+🔯|étoile à 6 branches|3|chance judaïsme juif juive étoile
+🪯|khanda|11|deg tegh fateh foi khalsa religion sikh sikhisme
+♈|bélier zodiaque|11|astrologie bélier horoscope zodiaque
+♉|taureau|11|astrologie horoscope zodiaque
+♊|gémeaux|11|astrologie horoscope zodiaque
+♋|cancer|11|astrologie crabe horoscope zodiaque
+♌|lion|11|astrologie horoscope zodiaque
+♍|vierge|11|astrologie horoscope zodiaque
+♎|balance|11|astrologie horoscope justice zodiaque
+♏|scorpion zodiaque|11|astrologie horoscope scorpion zodiaque
+♐|sagittaire|11|astrologie horoscope zodiaque
+♑|capricorne|11|astrologie chèvre horoscope zodiaque
+♒|verseau|11|astrologie eau horoscope zodiaque
+♓|poissons|3|astrologie horoscope zodiaque
+⛎|serpentaire|11|ophiuchus serpent zodiaque
+🔀|bouton lecture aléatoire|10|flèche flèches croisées lecture aléatoire
+🔁|bouton répétition|10|bouton répéter flèche flèches en cercle répéter sens des aiguilles d’une montre sens horaire
+🔂|bouton répétition de la piste|10|flèche
+▶|bouton lecture|10|droite flèche lecture lire triangle
+⏩|bouton avance rapide|10|avance avance rapide bouton double flèche flèche avance rapide
+⏭|bouton piste suivante|10|bouton suivant double flèche piste suivante scène suivante suivant triangle
+◀|bouton retour|10|flèche gauche retour triangle
+⏪|bouton retour rapide|10|bouton double flèche flèche flèche retour rapide retour retour rapide
+⏮|bouton piste précédente|10|bouton précédent flèche piste précédente précédent scène précédente triangle
+🔼|petit triangle haut|10|bouton haut flèche haut
+⏫|double flèche vers le haut|10|flèche double flèche vers le haut haut rapide
+🔽|petit triangle bas|10|bas bouton bas flèche
+⏬|double flèche vers le bas|10|bas flèche double flèche vers le bas rapide
+⏸|bouton pause|11|pause
+⏹|bouton stop|10|carré stop
+⏺|bouton enregistrer|6|cercle enregistrement enregistrer point blanc
+⏏|bouton éjecter|11|éjecter
+🎦|cinéma|2|caméra film
+🔅|luminosité faible|3|brillance luminosité lumière soleil
+🔆|luminosité élevée|3|brillance luminosité lumière soleil
+📶|barres de réseau|7|communication couverture portable réception réseau téléphone
+🛜|sans fil|7|connexion haut débit hotspot internet ordinateur routeur réseau smartphone wi-fi wifi
+📳|mode vibreur|7|communication portable téléphone vibreur
+📴|téléphone éteint|7|portable téléphone éteindre
+♀|symbole de la femme|9|femme
+♂|symbole de l’homme|9|homme
+⚧|symbole de la communauté transgenre|10|transgenre
+✖|signe multiplier|10|
+➕|plus|11|
+➖|moins|11|
+➗|signe diviser|10|algèbre diviser division math mathématique mathématiques signe
+🟰|signe égal gras|10|mathématiques réponse égal égalité
+♾|infini|11|illimité universel éternité
+‼|double point d’exclamation|11|
+⁉|points d’exclamation et d’interrogation|11|
+❓|point d’interrogation rouge|11|
+❔|point d’interrogation blanc|11|
+❕|point d’exclamation blanc|11|
+❗|point d’exclamation rouge|11|
+〰|ligne ondulée|11|ponctuation tiret trait d’union ondulé vague
+💱|conversion de devise|7|argent banque change conversion devise
+💲|symbole dollar|7|argent devise dollar espèces payer
+⚕|caducée|9|docteur esculape médecine personnel
+⚜|fleur de lys|3|blason fleur de lis reine roi royauté française
+🔱|trident|3|ancre bateau fourche mer poséidon
+📛|badge nominatif|11|badge nom
+🔰|symbole japonais de débutant|10|chevron chevron jaune et vert débutant symbole japonais
+✅|bouton coché|10|carré coche coche blanche marque ok oui sélection terminé voilà adhésion
+☑|case cochée|10|bouton carré coche ok oui sélection terminé voilà
+✔|coche|11|coche noire ok oui sélection terminé voilà
+❌|croix|11|annuler croix rouge multiplication multiplier
+❎|bouton croix|11|croix multiplier vert
+➰|boucle|6|bouclette
+➿|double boucle|6|boucle
+〽|alternance|10|symbole
+✳|astérisque huit branches|11|
+✴|étoile huit branches|3|
+❇|éclat|11|
+©|symbole copyright|10|
+®|marque déposée|11|marque commerciale
+™|marque commerciale déposée|11|marque déposée tm
+🫟|éclaboussure|11|holi peinture tache
+🔠|majuscules|7|abcd alphabet latin lettres lettres latines saisie saisie en lettres majuscules
+🔡|minuscules|7|abcd alphabet latin lettre lettres lettres latines saisie saisie de lettres minuscules
+🔢|saisie de chiffres|11|1234 chiffres saisie
+🔣|saisie de symboles|10|saisie symboles
+🔤|alphabet latin|7|abc alphabet lettres saisie saisie de lettres
+ℹ|source d’informations|11|guichet d’informations
+🈁|bouton ici en japonais|11|ici idéogramme idéogramme katakana ici japonais
+🈂|bouton frais de service en japonais|11|frais de service idéogramme katakana japonais
+🈷|bouton montant mensuel en japonais|11|idéogramme japonais montant mensuel
+🈶|bouton pas gratuit en japonais|11|idéogramme japonais pas gratuit payant
+🈯|bouton réservé en japonais|11|idéogramme japonais réservé
+🉐|bouton bonne affaire en japonais|11|bonne affaire idéogramme idéogramme avantage japonais
+🈹|bouton réduction en japonais|11|idéogramme japonais rabais réduction
+🈚|bouton gratuit en japonais|11|gratuit idéogramme japonais
+🈲|bouton interdit en japonais|11|idéogramme idéogramme interdit japonais
+🉑|bouton accepter en japonais|11|acceptable accepter idéogramme japonais
+🈸|bouton application en japonais|11|application idéogramme idéogramme appliquer japonais
+🈴|bouton note pour réussir en japonais|11|idéogramme japonais note de passage note pour réussir
+🈳|bouton chambres disponibles en japonais|11|chambres disponibles idéogramme idéogramme vide japonais
+㊗|bouton félicitations en japonais|11|félicitations idéogramme japonais
+㊙|bouton secret en japonais|11|idéogramme japonais secret
+🈺|bouton ouvert pour affaires en japonais|11|idéogramme japonais ouvert ouvert pour affaires
+🈵|bouton complet en japonais|11|complet idéogramme idéogramme plénitude japonais
+🔴|disque rouge|6|cercle forme géométrique géométrie rond rouge
+🟠|disque orange|6|cercle forme géométrique géométrie orange rond
+🟡|disque jaune|6|cercle forme géométrique géométrie jaune rond
+🟢|disque vert|6|cercle forme géométrique géométrie rond vert
+🔵|disque bleu|6|bleu cercle forme géométrique géométrie rond
+🟣|disque violet|6|cercle forme géométrique géométrie rond violet
+🟤|disque marron|6|brun cercle disque brun forme géométrique géométrie marron rond
+⚫|disque noir|6|cercle forme géométrique géométrie noir rond
+⚪|disque blanc|6|blanc cercle forme géométrique géométrie rond
+🟥|carré rouge|10|carré forme géométrique géométrie rouge
+🟧|carré orange|10|carré forme géométrique géométrie orange
+🟨|carré jaune|10|carré forme géométrique géométrie jaune
+🟩|carré vert|10|carré forme géométrique géométrie vert
+🟦|carré bleu|10|bleu carré forme géométrique géométrie
+🟪|carré violet|10|carré forme géométrique géométrie violet
+🟫|carré marron|10|carré carré brun forme géométrique géométrie marron
+◼|carré moyen noir|10|carré forme forme géométrique géométrie
+◻|carré moyen blanc|10|carré forme forme géométrique géométrie
+◾|carré petit moyen noir|10|carré forme géométrie
+◽|carré petit moyen blanc|10|carré forme géométrie
+▪|petit carré noir|10|carré forme forme géométrique géométrie
+▫|petit carré blanc|10|carré forme forme géométrique géométrie
+🔶|grand losange orange|11|forme géométrique géométrie losange
+🔷|grand losange bleu|11|forme géométrique grand losange orange géométrie losange
+🔸|petit losange orange|11|forme géométrique géométrie losange
+🔹|petit losange bleu|11|forme géométrique géométrie losange
+🔺|triangle rouge pointant vers le haut|10|flèche forme géométrique géométrie rouge triangle haut triangle rouge pointé vers le haut
+🔻|triangle rouge pointant vers le bas|10|bas flèche forme géométrie rouge triangle bas triangle rouge pointé vers le bas
+💠|diamant avec un point|11|bande dessinée bd dessin diamant géométrie géométrique intérieur
+🔘|bouton radio|11|bouton forme géométrie géométrique radio rond
+🔳|carré blanc|10|bouton carré forme géométrie
+🔲|carré noir|10|bouton carré forme géométrie
+🏁|drapeau à damier|1|course automobile damier drapeau formule 1 ligne d’arrivée sport automobile vainqueur
+🚩|drapeau triangulaire|1|drapeau drapeau rouge fanion golf
+🎌|drapeaux croisés|10|drapeaux japonais
+🏴|drapeau noir|10|drapeau drapeau qui flotte au vent
+🏳|drapeau blanc|10|drapeau drapeau qui flotte au vent
+🏳️‍🌈|drapeau arc-en-ciel|10|arc-en-ciel drapeau lgbt
+🏳️‍⚧️|drapeau transgenre|10|blanc bleu clair rose transgenre
+🏴‍☠️|drapeau de pirate|10|pillage piller pirate trésor
+🧒|enfant|5|famille gamin petit enfants kermesse école
+🤝|poignée de main|9|solidarité accord entraide bénévoles partenariat don volontaires aide
+♻️|recyclage|11|tri nettoyage environnement déchets propreté
+🥚|œuf|4|pâques cuisine repas chasse œufs
+💃|danseuse|0|danse fête bal soirée quartier célébration
+🕺|danseur|0|danse fête bal soirée quartier célébration
+⭐|étoile|0|fête noël récompense solidarité jouets restos cinéma plein air film
+🎅|père Noël|0|noël père noël fête cadeaux solidarité jouets restos
+🤶|mère Noël|0|noël fête cadeaux solidarité jouets restos
+🧑‍🤝‍🧑|deux personnes|1|habitants voisins ensemble solidarité bénévoles pétanque boules concours tournoi doublette
+👨‍👩‍👧‍👦|famille|5|enfants parents kermesse école
+🏘️|quartier|6|maisons habitants voisinage beaulieu
+🃏|carte joker|1|jeux cartes belote tarot soirée jeux loto tombola hasard
+♟️|échecs|1|jeux stratégie`;
+var ICONES=null;
+function iconesToutes(){
+  if(ICONES)return ICONES;
+  ICONES=ICONES_TXT.split('\n').map(function(l){var p=l.split('|');return{emoji:p[0],nom:p[1],cat:+p[2],mots:p[3]||''}});
+  return ICONES;
+}
+function normTxt(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function chercherIcones(q,cat){
+  var motsQ=normTxt(q).split(/[^a-z0-9]+/).filter(Boolean);
+  return iconesToutes().filter(function(ic){
+    if(cat!==''&&cat!=null&&ic.cat!==+cat)return false;
+    if(!motsQ.length)return true;
+    var mots=normTxt(ic.nom+' '+ic.mots).split(/[^a-z0-9]+/).filter(Boolean);
+    return motsQ.every(function(mq){return mots.some(function(m){return m.indexOf(mq)===0})});
+  });
+}
+/* Sélecteur : champ de recherche + catégories + grille. onChoisir(emoji),
+   onChoisir('') = revenir à l'icône du thème. */
+function monterPicker(zone,iconeActuelle,onChoisir){
+  zone.innerHTML='<div class="picker"><div class="rangee">'+
+    '<input type="search" placeholder="🔎 Rechercher : pétanque, fête, marché…" aria-label="Rechercher une icône">'+
+    '<select aria-label="Catégorie d’icônes"><option value="">Toutes les catégories</option>'+
+    ICONES_CATS.map(function(c,i){return '<option value="'+i+'">'+esc(c)+'</option>'}).join('')+'</select></div>'+
+    '<div class="picker-grille"></div><div class="picker-info"></div>'+
+    '<button type="button" class="btn gris petit" data-picker-theme>Icône du thème (par défaut)</button></div>';
+  var champ=zone.querySelector('input'),sel=zone.querySelector('select'),
+      grille=zone.querySelector('.picker-grille'),info=zone.querySelector('.picker-info');
+  function dessiner(){
+    var res=chercherIcones(champ.value,sel.value),aff=res.slice(0,300);
+    grille.innerHTML=aff.map(function(ic){
+      return '<button type="button" title="'+esc(ic.nom)+'" aria-label="'+esc(ic.nom)+'" data-emoji="'+esc(ic.emoji)+'"'+(ic.emoji===iconeActuelle?' class="choisie"':'')+'>'+ic.emoji+'</button>';
+    }).join('')||'<p class="meta">Aucune icône pour ce mot. Essayez un mot plus court, par exemple « fête » ou « sport ».</p>';
+    info.textContent=res.length+' icône(s)'+(res.length>aff.length?' — '+aff.length+' affichées, affinez la recherche':'')+' · touchez une icône pour la choisir';
+    grille.querySelectorAll('button[data-emoji]').forEach(function(b){
+      b.onclick=function(){iconeActuelle=b.dataset.emoji;dessiner();onChoisir(b.dataset.emoji)};
+    });
+  }
+  champ.oninput=dessiner;sel.onchange=dessiner;
+  zone.querySelector('[data-picker-theme]').onclick=function(){iconeActuelle='';dessiner();onChoisir('')};
+  dessiner();
+}
+
 
 /* ---------- v1.3.0 : ouverture au bon onglet (lien ?onglet=…) ---------- */
 function ouvrirOnglet(nom){
@@ -225,7 +1625,7 @@ async function majBoutonNotifs(){
   try{
     var reg=await navigator.serviceWorker.ready;
     var sub=await reg.pushManager.getSubscription();
-    b.textContent=sub?'🔔 Notifications activées ✓ (toucher pour désactiver)':'🔔 Activer les notifications';
+    b.textContent=sub?'🔔 Activées ✓':'🔔 Activer';b.title=sub?'Notifications activées : toucher pour désactiver':'Activer les notifications';
   }catch(e){}
 }
 /* v1.3.0 : à l'ouverture, si cet appareil croit être abonné mais que le
@@ -277,25 +1677,52 @@ document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(
 
 /* ---------- Rendu ---------- */
 function commentairesHtml(x){
-  return (x.comments||[]).map(function(c){return '<div class="commentaire"><b>'+esc(c.authorName)+'</b> <span class="meta">'+new Date(c.createdAt).toLocaleDateString('fr-FR')+'</span><br>'+esc(c.body)+'</div>'}).join('');
+  return (x.comments||[]).map(function(c){return '<div class="commentaire"><b>'+esc(c.authorName)+'</b> <span class="meta">'+new Date(c.createdAt).toLocaleDateString('fr-FR')+'</span><br>'+esc(c.body)+
+    (c.media||[]).map(photoJointeHtml).join('')+'</div>'}).join('');
+}
+function rendreGalerie(){
+  var medias=DATA.media||[],news=medias.filter(function(m){return m.kind==='newsletter'}),
+      photos=medias.filter(function(m){return m.kind==='image'});
+  function carte(m){
+    return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'">'+
+      (m.kind==='newsletter'
+        ?'<div class="media-pdf">📰<span>PDF</span></div>'
+        :'<img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'">')+
+      '<div class="media-texte"><b>'+esc(m.title)+'</b>'+
+      (m.description?'<span class="petit">'+esc(m.description)+'</span><br>':'')+
+      '<span class="meta">'+new Date(m.createdAt).toLocaleDateString('fr-FR')+' · '+tailleLisible(m.size)+' · toucher pour ouvrir en grand</span></div></button>'+
+      (estSuperAdmin()?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>';
+  }
+  $('onglet-galerie').innerHTML='<h2>Newsletter & photos</h2>'+
+    '<p class="meta">La newsletter du comité et les photos des événements, en petites vignettes : touchez pour lire ou voir en plein écran.</p>'+
+    (estSuperAdmin()?'<div class="carte"><h3>Publier (super administrateurs)</h3>'+
+      '<label>Type</label><select id="media-kind"><option value="newsletter">📰 Newsletter (PDF, 8 Mo maximum)</option><option value="image">🖼️ Photo d’événement (compressée automatiquement)</option></select>'+
+      '<label>Titre</label><input id="media-titre" placeholder="Ex. : Newsletter janvier 2026 / Fête du quartier">'+
+      '<label>Description (facultative)</label><textarea id="media-desc" rows="2"></textarea>'+
+      '<label>Fichier</label><input id="media-fichier" type="file" accept="application/pdf,image/*" multiple>'+
+      '<p class="petit meta">Newsletter : un PDF à la fois, 8 Mo maximum. Photos : plusieurs à la fois possibles, réduites sur le téléphone à 1920 px maximum avant envoi. Stockage total limité à 200 Mo pour protéger la base gratuite'+(DATA.mediaBytes?' (actuellement '+tailleLisible(DATA.mediaBytes)+')':'')+'.</p>'+
+      '<button class="btn" id="btn-media">Publier</button></div>':'')+
+    '<h3>📰 Newsletters</h3>'+(news.length?'<div class="galerie">'+news.map(carte).join('')+'</div>':'<div class="carte">Aucune newsletter publiée pour le moment.</div>')+
+    '<h3 style="margin-top:18px">🖼️ Photos des événements</h3>'+(photos.length?'<div class="galerie">'+photos.map(carte).join('')+'</div>':'<div class="carte">Aucune photo publiée pour le moment.</div>');
 }
 function rendre(){
   $('moi-nom').textContent=(DATA.me.firstName+' '+DATA.me.lastName).trim();
-  $('moi-role').innerHTML=estAdmin()?'<span class="badge admin">Administrateur</span>':'<span class="badge">Adhérent</span>';
+  var ava=$('moi-initiales');ava.textContent=((DATA.me.firstName||' ')[0]+(DATA.me.lastName||' ')[0]).toUpperCase();ava.className='ava '+DATA.me.role;
+  $('moi-role').innerHTML='<span class="badge'+(estAdmin()?' admin':'')+'">'+libelleRole(DATA.me.role)+'</span>';
   $('nav-admin').classList.toggle('cache',!estAdmin());
   $('nav-stats').classList.toggle('cache',!estAdmin());
 
   // Infos
   $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+
-    (estAdmin()?'<div class="carte"><h3>Publier une info (administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea><button class="btn" id="btn-news">Publier</button></div>':'')+
-    DATA.news.map(function(n){return '<div class="carte"><h3>'+esc(n.title)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+(estAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('');
+    (estSuperAdmin()?'<div class="carte"><h3>Publier une info (super administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea><button class="btn" id="btn-news">Publier</button></div>':'')+
+    DATA.news.map(function(n){return '<div class="carte"><h3>'+esc(n.title)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+(estSuperAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('');
 
   // Calendrier
   $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
-    (estAdmin()?'<div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Date</label><input id="ev-date" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea><button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
+    (estSuperAdmin()?'<div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date</label><input id="ev-date" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea><button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
     DATA.events.map(function(e){var th=THEMES_EV[e.theme]||THEMES_EV.autre;
-      return '<div class="carte"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+th.icone+'</div><div><h3>'+esc(e.title)+'</h3><div class="meta">📅 '+dateFr(e.date)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div><p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
-      (estAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier la date</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel">'+optionsThemes(e.theme||'autre')+'</select><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div>':'')+'</div>'}).join('');
+      return '<div class="carte"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+'</h3><div class="meta">📅 '+dateFr(e.date)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div><p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
+      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier la date</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+'</div>'}).join('');
 
   // Propositions
   $('onglet-propositions').innerHTML='<h2>Propositions d’événements</h2>'+
@@ -303,30 +1730,39 @@ function rendre(){
     DATA.proposals.map(function(p){var soutenu=p.supports.indexOf(DATA.me.id)>=0;
       return '<div class="carte"><h3>'+esc(p.title)+'</h3><div class="meta">Proposé par '+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(p.body).replace(/\n/g,'<br>')+'</p>'+
       '<div class="rangee"><button class="btn '+(soutenu?'vert':'gris')+' petit" data-support="'+p.id+'">'+(soutenu?'✓ Je soutiens':'Soutenir')+' ('+p.supports.length+')</button>'+
-      ((p.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-prop="'+p.id+'">Supprimer</button>':'')+'</div>'+
+      ((p.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-prop="'+p.id+'">Supprimer</button>':'')+'</div>'+
       commentairesHtml(p)+
       '<div class="rangee" style="margin-top:10px"><input id="com-prop-'+p.id+'" placeholder="Votre commentaire" style="flex:1;margin:0"><button class="btn petit" data-com-prop="'+p.id+'">Commenter</button></div></div>'}).join('');
 
-  // Questions
-  $('onglet-questions').innerHTML='<h2>Questions</h2>'+
-    '<div class="carte"><h3>Poser une question au comité</h3><label>Votre question</label><input id="q-titre"><label>Détails (facultatif)</label><textarea id="q-texte" rows="2"></textarea><button class="btn vert" id="btn-q">Envoyer la question</button></div>'+
-    DATA.questions.map(function(q){return '<div class="carte"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body)+'</p>':'')+
+  // Questions / signalements
+  $('onglet-questions').innerHTML='<h2>Questions / signalements</h2>'+
+    '<div class="carte"><h3>Écrire au comité</h3>'+
+    '<p>Une question, ou <b>un problème dans le quartier à faire remonter</b> : éclairage en panne, dépôt sauvage, voirie, propreté, sécurité… Décrivez-le ici, <b>avec une photo si possible</b> : les administrateurs du comité la recevront et pourront la voir en plein écran. La photo n’est visible que par vous et les administrateurs.</p>'+
+    '<label>Sujet</label><input id="q-titre" placeholder="Ex. : Lampadaire en panne rue… / Question sur…">'+
+    '<label>Détails (lieu précis, depuis quand…)</label><textarea id="q-texte" rows="3"></textarea>'+
+    '<label>📸 Photo du problème (facultative)</label><input id="q-photo" type="file" accept="image/*">'+
+    '<p class="petit meta">La photo est réduite automatiquement avant envoi. Une notification prévient les administrateurs.</p>'+
+    '<button class="btn vert" id="btn-q">Envoyer au comité</button></div>'+
+    DATA.questions.map(function(q){return '<div class="carte"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body).replace(/\n/g,'<br>')+'</p>':'')+
+      (q.media||[]).map(photoJointeHtml).join('')+
       commentairesHtml(q)+
       '<div class="rangee" style="margin-top:10px"><input id="com-q-'+q.id+'" placeholder="Votre réponse" style="flex:1;margin:0"><button class="btn petit" data-com-q="'+q.id+'">Répondre</button>'+
-      ((q.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-q="'+q.id+'">Supprimer</button>':'')+'</div></div>'}).join('');
+      ((q.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-q="'+q.id+'">Supprimer</button>':'')+'</div>'+
+      '<label class="petit">📸 Joindre une photo à la réponse (visible par son auteur et les administrateurs)</label><input id="com-photo-'+q.id+'" type="file" accept="image/*"></div>'}).join('');
 
   // Sondages
   $('onglet-sondages').innerHTML='<h2>Disponibilités</h2><p class="meta">Êtes-vous disponible pour tel événement ? Répondez oui ou non, pour savoir sur qui compter.</p>'+
-    '<div class="carte"><h3>Créer un sondage</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea><button class="btn vert" id="btn-poll">Créer le sondage</button></div>'+
+    (estSuperAdmin()?'<div class="carte"><h3>Créer un sondage (super administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea><button class="btn vert" id="btn-poll">Créer le sondage</button></div>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les super administrateurs créent les sondages de disponibilité.</p></div>')+
     DATA.polls.map(function(p){var oui=p.votes.filter(function(v){return v.choice==='oui'}),non=p.votes.filter(function(v){return v.choice==='non'});
       var mon=p.votes.filter(function(v){return v.memberId===DATA.me.id})[0];
       return '<div class="carte"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
       '<div class="rangee"><button class="btn '+(mon&&mon.choice==='oui'?'vert':'gris')+'" data-vote-oui="'+p.id+'">Oui, je suis disponible ('+oui.length+')</button>'+
       '<button class="btn '+(mon&&mon.choice==='non'?'orange':'gris')+'" data-vote-non="'+p.id+'">Non ('+non.length+')</button>'+
-      ((p.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
+      ((p.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
       (oui.length?'<p class="petit"><b>Disponibles :</b> '+oui.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+
       (non.length?'<p class="petit"><b>Non disponibles :</b> '+non.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+'</div>'}).join('');
 
+  rendreGalerie();
   rendreAide();
   brancherActions();
   if(estAdmin()){rendreAdmin();rendreStats()}
@@ -340,12 +1776,13 @@ function rendreAide(){
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
-  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer les notifications » en haut de la page : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
+  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
+  '<div class="carte"><h3>Les rôles</h3><p><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Disponibilités et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages de disponibilité (il ne les crée pas). Il ne voit ni Adhérents ni Statistiques.<br><b>Admin</b> : voit en plus Adhérents et Statistiques, en lecture seule, et reçoit les questions, signalements et photos (push et/ou mail selon les cases de sa fiche). Il ne poste ni infos ni calendrier ; sur Propositions, Questions et Disponibilités, il agit comme un adhérent.<br><b>Super admin</b> : peut tout faire (fiches et rôles, invitations, notifications, infos, calendrier, newsletter/photos, sondages, modération et suppressions).</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
 
-var RESIDENCES=[];
+var RESIDENCES=[],COMMISSIONS=[];
 function champResidence(prefixe,valeur){
   var options='<option value="">(non renseignée)</option>'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'"'+(r===valeur?' selected':'')+'>'+esc(r)+'</option>'}).join('')+
     '<option value="__nouvelle__">➕ Ajouter une nouvelle résidence…</option>';
@@ -362,13 +1799,46 @@ function brancherResidences(){
     s.onchange=function(){var n=$(s.dataset.residenceSelect+'-residence-nouvelle');if(n)n.classList.toggle('cache',s.value!=='__nouvelle__');if(s.value==='__nouvelle__'&&n)n.focus()};
   });
 }
+function champCommissions(prefixe,valeurs){
+  valeurs=valeurs||[];
+  var toutes=COMMISSIONS.slice();
+  valeurs.forEach(function(c){if(toutes.indexOf(c)<0)toutes.push(c)});
+  return '<div id="'+prefixe+'-commissions-zone">'+
+    (toutes.length?toutes.map(function(c){
+      return '<label class="case"><input type="checkbox" data-commission-'+prefixe+' value="'+esc(c)+'"'+(valeurs.indexOf(c)>=0?' checked':'')+'> '+esc(c)+'</label>';
+    }).join(''):'<p class="petit meta">Aucune commission connue pour le moment : ajoutez la première ci-dessous, elle sera reproposée ensuite.</p>')+
+    '<input id="'+prefixe+'-commissions-nouvelles" placeholder="Nouvelle(s) commission(s), séparées par des virgules (ex. : Environnement, Festivités)">'+
+    '<p class="petit meta">Plusieurs commissions possibles par personne. Les variantes de casse et d’accents sont fusionnées.</p></div>';
+}
+function lireCommissions(prefixe){
+  var out=[];
+  document.querySelectorAll('[data-commission-'+prefixe+']:checked').forEach(function(c){out.push(c.value)});
+  var n=$(prefixe+'-commissions-nouvelles');
+  if(n&&n.value.trim())n.value.split(/[,;]/).forEach(function(c){if(c.trim())out.push(c.trim())});
+  return out;
+}
+function champsAlertes(prefixe,m){
+  m=m||{};
+  return '<fieldset style="border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px"><legend><b>Alertes Questions / signalements (administrateurs)</b></legend>'+
+  '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-mail"'+(m.alertSignalementMail===false?'':' checked')+'> Recevoir un mail à chaque message ou photo posté dans Questions / signalements</label>'+
+  '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-push"'+(m.alertSignalementPush===false?'':' checked')+'> Recevoir une notification push à chaque message ou photo posté dans Questions / signalements</label>'+
+  '<p class="petit meta">Ne concerne que les administrateurs. Le mail part via Brevo si l’email automatique est configuré.</p></fieldset>';
+}
 function champsFiche(prefixe,m){
   m=m||{};
   return '<label>Sexe (facultatif, pour les statistiques)</label><select id="'+prefixe+'-sexe"><option value="">Non renseigné</option><option value="F"'+(m.sexe==='F'?' selected':'')+'>Femme</option><option value="H"'+(m.sexe==='H'?' selected':'')+'>Homme</option></select>'+
   '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="'+prefixe+'-naissance" type="date" value="'+esc(m.birthDate||'')+'">'+
-  '<label>Propriétaire ou locataire (facultatif)</label><select id="'+prefixe+'-tenure"><option value="">Non renseigné</option><option value="proprietaire"'+(m.tenure==='proprietaire'?' selected':'')+'>Propriétaire</option><option value="locataire"'+(m.tenure==='locataire'?' selected':'')+'>Locataire</option></select>';
+  '<label>Propriétaire ou locataire (facultatif)</label><select id="'+prefixe+'-tenure"><option value="">Non renseigné</option><option value="proprietaire"'+(m.tenure==='proprietaire'?' selected':'')+'>Propriétaire</option><option value="locataire"'+(m.tenure==='locataire'?' selected':'')+'>Locataire</option></select>'+
+  '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[]);
 }
-function lireFiche(prefixe){return{sexe:$(prefixe+'-sexe').value,birthDate:$(prefixe+'-naissance').value,tenure:$(prefixe+'-tenure').value}}
+function lireFiche(prefixe){
+  var out={sexe:$(prefixe+'-sexe').value,birthDate:$(prefixe+'-naissance').value,tenure:$(prefixe+'-tenure').value,
+    commissions:lireCommissions(prefixe)};
+  var am=$(prefixe+'-alerte-mail'),ap=$(prefixe+'-alerte-push');
+  if(am)out.alertSignalementMail=am.checked;
+  if(ap)out.alertSignalementPush=ap.checked;
+  return out;
+}
 function ageDe(m){if(!m.birthDate)return null;var n=new Date(m.birthDate+'T00:00:00'),a=new Date();var age=a.getFullYear()-n.getFullYear();if(a<new Date(a.getFullYear(),n.getMonth(),n.getDate()))age--;return age}
 function badgeAdhesion(m){
   if(m.familyHeadId)return '<span class="badge">👨‍👩‍👧 Membre de la famille de '+esc(m.familyHeadName||'')+' — cotisation portée par le référent</span>';
@@ -389,17 +1859,20 @@ function trierMembres(membres){
 async function rendreAdmin(){
   try{
     var r=await api('GET','/api/admin/members');
-    RESIDENCES=r.residences||[];
+    RESIDENCES=r.residences||[];COMMISSIONS=r.commissions||[];
     var membres=trierMembres(r.members);
-    $('onglet-admin').innerHTML='<h2>Adhérents (administrateurs)</h2>'+
+    var superAdmin=estSuperAdmin();
+    $('onglet-admin').innerHTML='<h2>Adhérents ('+(superAdmin?'super administrateurs':'admins, lecture seule')+')</h2>'+
+    (superAdmin?
     '<div class="carte"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
-    '<div class="carte"><h3>🔔 Envoyer une notification (administrateurs)</h3>'+
+    '<div class="carte"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Disponibilités !"></textarea>'+
-    '<label>Destinataires</label><select id="push-cible"><option value="tous">Tout le monde</option><option value="residence">Une résidence…</option><option value="admins">Administrateurs seulement</option><option value="adherents">Adhérents seulement (hors admins)</option></select>'+
+    '<label>Destinataires</label><select id="push-cible"><option value="tous">Tout le monde</option><option value="residence">Une résidence…</option><option value="commission">Une commission…</option><option value="admins">Admins et super admins</option><option value="superadmins">Super admins seulement</option><option value="adherents">Adhérents seulement (hors admins)</option></select>'+
     '<div id="push-residence-zone" class="cache"><label>Résidence destinataire</label><select id="push-residence">'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'">'+esc(r)+'</option>'}).join('')+'</select></div>'+
-    '<label>Au toucher, ouvrir</label><select id="push-onglet"><option value="infos">Infos</option><option value="calendrier">Calendrier</option><option value="propositions">Propositions</option><option value="questions">Questions</option><option value="sondages">Disponibilités</option></select>'+
+    '<div id="push-commission-zone" class="cache"><label>Commission destinataire</label><select id="push-commission">'+COMMISSIONS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select></div>'+
+    '<label>Au toucher, ouvrir</label><select id="push-onglet"><option value="infos">Infos</option><option value="calendrier">Calendrier</option><option value="propositions">Propositions</option><option value="galerie">Newsletter & photos</option><option value="questions">Questions / signalements</option><option value="sondages">Disponibilités</option></select>'+
     '<div class="rangee"><button class="btn orange" id="btn-push-now">Envoyer maintenant</button></div>'+
     '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
     '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
@@ -409,19 +1882,21 @@ async function rendreAdmin(){
     '<label>Résidence</label>'+champResidence('m','')+
     '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+champsFiche('m')+
     '<label>Type d’adhésion</label><select id="m-type"><option value="personne">Personne — 15 €</option><option value="famille">Famille — 20 € (référent, membres ajoutés ensuite depuis sa fiche)</option></select>'+
-    '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Administrateur</option></select>'+
+    '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Admin — reçoit les remontées, lecture seule</option><option value="superadmin">Super admin — peut tout modifier</option></select>'+champsAlertes('m')+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
-    '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'+
+    '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
+    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3>'+
+    '<label>Filtrer par commission</label><select id="filtre-commission"><option value="">Toutes les commissions</option>'+COMMISSIONS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'<option value="__sans__">Sans commission</option></select>'+
+    '<p class="petit meta" id="filtre-commission-info"></p>'+
     membres.map(function(m){
       var rattache=!!m.familyHeadId;
-      return '<div class="membre"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role==='admin'?' <span class="badge admin">Admin</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
-      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
+      return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
+      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       '<div class="actions">'+(m.email?'<button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>':'')+
       '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
       (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
       (rattache?'<button class="btn gris petit" data-detacher="'+m.id+'">Détacher (personne 15 €)</button><button class="btn gris petit" data-referent="'+m.id+'" data-head="'+m.familyHeadId+'">Devenir référent</button>':'')+
-      '<button class="btn gris petit" data-role="'+m.id+'" data-valeur="'+(m.role==='admin'?'adherent':'admin')+'">'+(m.role==='admin'?'Rétrograder':'Promouvoir admin')+'</button>'+
       '<button class="btn gris petit" data-actif="'+m.id+'" data-valeur="'+(m.active?'0':'1')+'">'+(m.active?'Désactiver':'Réactiver')+'</button>'+
       '<button class="btn rouge petit" data-del-membre="'+m.id+'">Supprimer</button></div>'+
       '<div id="lien-'+m.id+'"></div>'+
@@ -434,7 +1909,8 @@ async function rendreAdmin(){
         '<label>Email'+(rattache?' (facultatif : vide = sans compte)':'')+'</label><input id="e-'+m.id+'-email" type="email" value="'+esc(m.email||'')+'">'+champsFiche('e-'+m.id,m)+
         (rattache?'<p class="petit meta">Type d’adhésion : membre rattaché à la famille de '+esc(m.familyHeadName||'')+' (détachez-le pour changer).</p>'
           :'<label>Type d’adhésion</label><select id="e-'+m.id+'-type"><option value="personne"'+(m.membership==='personne'?' selected':'')+'>Personne — 15 €</option><option value="famille"'+(m.membership==='famille'?' selected':'')+'>Famille — 20 € (référent)</option></select>')+
-        '<label>Rôle</label><select id="e-'+m.id+'-role"><option value="adherent"'+(m.role==='adherent'?' selected':'')+'>Adhérent</option><option value="admin"'+(m.role==='admin'?' selected':'')+'>Administrateur</option></select>'+
+        '<label>Rôle</label><select id="e-'+m.id+'-role"><option value="adherent"'+(m.role==='adherent'?' selected':'')+'>Adhérent</option><option value="admin"'+(m.role==='admin'?' selected':'')+'>Admin — reçoit les remontées, lecture seule</option><option value="superadmin"'+(m.role==='superadmin'?' selected':'')+'>Super admin — peut tout modifier</option></select>'+
+        champsAlertes('e-'+m.id,m)+
         '<label><input type="checkbox" id="e-'+m.id+'-actif" style="width:auto"'+(m.active?' checked':'')+'> Compte actif</label><br>'+
         '<div class="rangee" style="margin-top:10px"><button class="btn vert petit" data-enregistrer="'+m.id+'">Enregistrer</button><button class="btn gris petit" data-annuler-edition="'+m.id+'">Annuler</button></div>'+
       '</div>'+
@@ -447,6 +1923,7 @@ async function rendreAdmin(){
         '<div class="rangee"><button class="btn vert petit" data-creer-famille="'+m.id+'">Créer et envoyer l’invitation</button><button class="btn gris petit" data-annuler-famille="'+m.id+'">Annuler</button></div>'+
       '</div>':'')+
       '</div>'}).join('')+'</div>';
+    if(!superAdmin)document.querySelectorAll('#onglet-admin .actions,#onglet-admin [id^="edition-"],#onglet-admin [id^="famille-"]').forEach(function(el){el.remove()});
     brancherResidences();
     brancherAdmin(r.members);
   }catch(e){msg(e.message)}
@@ -517,8 +1994,10 @@ async function rendreStats(){
     var partsTenure=[{libelle:'Propriétaires',n:s.parTenure.proprietaire,couleur:'#2e7d4f'},{libelle:'Locataires',n:s.parTenure.locataire,couleur:'#f39c2c'}];
     if(s.parTenure.nonRenseigne)partsTenure.push({libelle:'Non renseigné',n:s.parTenure.nonRenseigne,couleur:'#90a4ae'});
     var partsResidences=residences.map(function(r,i){return{libelle:r,n:s.parResidence[r],couleur:COULEURS[i%COULEURS.length]}});
+    var commissions=Object.keys(s.parCommission||{}).sort(function(a,b){return a.localeCompare(b,'fr')});
+    var partsCommissions=commissions.map(function(c,i){return{libelle:c,n:s.parCommission[c],couleur:COULEURS[i%COULEURS.length]}});
     var partsFoyers=[{libelle:'Familles 20 €',n:s.familles,couleur:'#2e7d4f'},{libelle:'Personnes 15 €',n:s.personnes,couleur:'#1b6ca8'}];
-    $('onglet-stats').innerHTML='<h2>Statistiques (administrateurs)</h2>'+
+    $('onglet-stats').innerHTML='<h2>Statistiques (admins et super admins)</h2>'+
     '<div class="carte"><h3>Présentation des graphiques — 3 propositions, à vous de choisir</h3><div class="stats-choix">'+
     '<button class="btn '+(style==='pictogrammes'?'vert':'gris')+'" data-stats-style="pictogrammes">🧍 Pictogrammes dimensionnés</button>'+
     '<button class="btn '+(style==='camemberts'?'vert':'gris')+'" data-stats-style="camemberts">🥧 Camemberts</button>'+
@@ -531,7 +2010,8 @@ async function rendreStats(){
     '<span class="stat"><b>'+s.personnes+'</b>personnes seules (15 €)</span>'+
     '<span class="stat"><b>'+s.membresRattaches+'</b>membres rattachés (0 €)</span>'+
     '<span class="stat"><b>'+s.cotisationsAttendues+' €</b>cotisations attendues</span>'+
-    '<span class="stat"><b>'+s.administrateurs+'</b>administrateurs</span>'+
+    '<span class="stat"><b>'+(s.superAdministrateurs||0)+'</b>super admins</span>'+
+    '<span class="stat"><b>'+(s.adminsLectureSeule||0)+'</b>admins lecture seule</span>'+
     (s.sansEmail?'<span class="stat"><b>'+s.sansEmail+'</b>sans email (enfants…)</span>':'')+
     '<span class="stat"><b>'+s.total+'</b>comptes au total</span></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
@@ -543,7 +2023,11 @@ async function rendreStats(){
     '<div class="carte"><h3>🏘️ Répartition par résidence</h3>'+vizSelonStyle(partsResidences,'maison',style)+
     '<table><tr><th>Résidence</th><th>Personnes</th><th>Foyers</th></tr>'+
     residences.map(function(r){return '<tr><td>'+esc(r)+'</td><td><b>'+s.parResidence[r]+'</b></td><td>'+(s.parResidenceFoyers[r]||0)+'</td></tr>'}).join('')+'</table>'+
-    '<p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité, '+(s.appareilsAbonnes||0)+' appareil(s) abonné(s) aux notifications.</p></div>';
+    '<div class="carte"><h3>🧩 Commissions</h3>'+(commissions.length?vizSelonStyle(partsCommissions,'personne',style)+
+    '<table><tr><th>Commission</th><th>Personnes actives</th></tr>'+commissions.map(function(c){return '<tr><td>'+esc(c)+'</td><td><b>'+s.parCommission[c]+'</b></td></tr>'}).join('')+'</table>'+
+    '<p class="petit meta">Une personne peut être dans plusieurs commissions : le total peut dépasser le nombre de personnes actives. '+(s.sansCommission||0)+' personne(s) active(s) sans commission.</p>'
+    :'<p class="meta">Aucune commission renseignée pour le moment. Ajoutez-les dans les fiches des adhérents : elles seront ensuite reproposées automatiquement.</p>')+'</div>'+
+    '<div class="carte"><p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité, '+(s.appareilsAbonnes||0)+' appareil(s) abonné(s) aux notifications.</p></div>';
     document.querySelectorAll('[data-stats-style]').forEach(function(b){b.onclick=function(){localStorage.setItem('chb-stats-style',b.dataset.statsStyle);rendreStats()}});
   }catch(e){msg(e.message)}
 }
@@ -554,16 +2038,58 @@ function brancherActions(){
   var b;
   b=$('btn-news');if(b)b.onclick=function(){faire(function(){return api('POST','/api/news',{title:$('news-titre').value,body:$('news-texte').value})},'Info publiée')};
   on('[data-del-news]',function(el){if(confirm('Supprimer cette info ?'))faire(function(){return api('DELETE','/api/news/'+el.dataset.delNews)})});
-  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){return api('POST','/api/events',{title:$('ev-titre').value,theme:$('ev-theme').value,date:$('ev-date').value,place:$('ev-lieu').value,description:$('ev-desc').value})},'Événement ajouté')};
+  var evIcone='';
+  if($('ev-picker'))monterPicker($('ev-picker'),'',function(emoji){evIcone=emoji;$('ev-icone-apercu').textContent=emoji||THEMES_EV[$('ev-theme').value].icone});
+  if($('ev-theme'))$('ev-theme').onchange=function(){if(!evIcone)$('ev-icone-apercu').textContent=THEMES_EV[$('ev-theme').value].icone};
+  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){return api('POST','/api/events',{title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,place:$('ev-lieu').value,description:$('ev-desc').value})},'Événement ajouté')};
   document.querySelectorAll('[data-theme-ev]').forEach(function(sel){sel.onchange=function(){faire(function(){return api('PUT','/api/events/'+sel.dataset.themeEv,{theme:sel.value})},'Thème mis à jour')}});
+  on('[data-icone-ev]',function(el){
+    var zone=$('picker-'+el.dataset.iconeEv),ev=DATA.events.filter(function(x){return x.id===el.dataset.iconeEv})[0];
+    if(!zone.classList.contains('cache')){zone.classList.add('cache');zone.innerHTML='';return}
+    zone.classList.remove('cache');
+    monterPicker(zone,(ev&&ev.icone)||'',function(emoji){faire(function(){return api('PUT','/api/events/'+el.dataset.iconeEv,{icone:emoji})},emoji?'Icône mise à jour':'Icône du thème rétablie')});
+  });
   on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
   on('[data-edit-ev]',function(el){var d=prompt('Nouvelle date (AAAA-MM-JJ), vide = à confirmer');if(d!==null)faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d})},'Date mise à jour')});
   b=$('btn-prop');if(b)b.onclick=function(){faire(function(){return api('POST','/api/proposals',{title:$('prop-titre').value,body:$('prop-texte').value})},'Proposition envoyée, merci !')};
   on('[data-support]',function(el){faire(function(){return api('POST','/api/proposals/'+el.dataset.support+'/support',{})})});
   on('[data-com-prop]',function(el){var id=el.dataset.comProp;faire(function(){return api('POST','/api/proposals/'+id+'/comments',{body:$('com-prop-'+id).value})})});
   on('[data-del-prop]',function(el){if(confirm('Supprimer cette proposition ?'))faire(function(){return api('DELETE','/api/proposals/'+el.dataset.delProp)})});
-  b=$('btn-q');if(b)b.onclick=function(){faire(function(){return api('POST','/api/questions',{title:$('q-titre').value,body:$('q-texte').value})},'Question envoyée')};
-  on('[data-com-q]',function(el){var id=el.dataset.comQ;faire(function(){return api('POST','/api/questions/'+id+'/comments',{body:$('com-q-'+id).value})})});
+  on('[data-voir-media]',function(el){var m=trouverMedia(el.dataset.voirMedia);if(m)ouvrirVisionneuse(m)});
+  on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faire(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
+  b=$('btn-media');if(b)b.onclick=async function(){
+    try{
+      var kind=$('media-kind').value,titre=$('media-titre').value.trim(),desc=$('media-desc').value,
+          fichiers=Array.prototype.slice.call($('media-fichier').files||[]);
+      if(!titre)throw new Error('Titre obligatoire');
+      if(!fichiers.length)throw new Error('Choisissez un fichier');
+      if(kind==='newsletter'&&fichiers.length>1)throw new Error('Une seule newsletter PDF à la fois');
+      b.disabled=true;b.textContent='Envoi en cours…';
+      for(var i=0;i<fichiers.length;i++){
+        var f=fichiers[i],payload;
+        if(kind==='newsletter'){
+          if(f.size>8*1024*1024)throw new Error('PDF trop lourd : 8 Mo maximum. Compressez-le avant envoi.');
+          payload={kind:kind,title:titre,description:desc,filename:f.name,dataBase64:await fichierEnBase64(f)};
+        }else{
+          var prep=await preparerImage(f);
+          payload={kind:kind,title:fichiers.length>1?titre+' ('+(i+1)+'/'+fichiers.length+')':titre,description:desc,
+            filename:prep.filename,dataBase64:prep.dataBase64,thumbBase64:prep.thumbBase64};
+        }
+        await api('POST','/api/admin/media',payload);
+      }
+      await charger();msg(fichiers.length>1?fichiers.length+' photos publiées':'Publié ✓');
+    }catch(e){msg(e.message);b.disabled=false;b.textContent='Publier'}
+  };
+  b=$('btn-q');if(b)b.onclick=async function(){
+    try{b.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
+      await api('POST','/api/questions',Object.assign({title:$('q-titre').value,body:$('q-texte').value},photo));
+      await charger();msg(photo.imageBase64?'Signalement envoyé au comité, photo jointe ✓':'Message envoyé au comité ✓');
+    }catch(e){msg(e.message);b.disabled=false}
+  };
+  on('[data-com-q]',function(el){var id=el.dataset.comQ;
+    faire(async function(){var photo=await preparerPhotoInput($('com-photo-'+id));
+      return api('POST','/api/questions/'+id+'/comments',Object.assign({body:$('com-q-'+id).value},photo))},
+      'Réponse envoyée')});
   on('[data-del-q]',function(el){if(confirm('Supprimer cette question ?'))faire(function(){return api('DELETE','/api/questions/'+el.dataset.delQ)})});
   b=$('btn-poll');if(b)b.onclick=function(){faire(function(){return api('POST','/api/polls',{title:$('poll-titre').value,description:$('poll-desc').value})},'Sondage créé')};
   on('[data-vote-oui]',function(el){faire(function(){return api('POST','/api/polls/'+el.dataset.voteOui+'/vote',{choice:'oui'})},'Noté : disponible. Merci !')});
@@ -572,6 +2098,16 @@ function brancherActions(){
 }
 function brancherAdmin(membres){
   membres=membres||[];
+  var fc=$('filtre-commission');
+  if(fc)fc.onchange=function(){
+    var v=fc.value,n=0;
+    document.querySelectorAll('.membre[data-commissions]').forEach(function(el){
+      var cs=el.dataset.commissions?el.dataset.commissions.split('|'):[];
+      var visible=!v||(v==='__sans__'?!cs.length:cs.indexOf(v)>=0);
+      el.classList.toggle('cache',!visible);if(visible)n++;
+    });
+    var info=$('filtre-commission-info');if(info)info.textContent=v?n+' personne(s) affichée(s)':'';
+  };
   function parId(id){return membres.filter(function(m){return m.id===id})[0]}
   async function chargerEmailStatut(){
     var z=$('email-statut');if(!z)return;
@@ -585,15 +2121,15 @@ function brancherAdmin(membres){
   async function chargerRappels(){
     try{var rr=await api('GET','/api/admin/reminders');
       var z=$('push-appareils');if(z)z.textContent='Appareils abonnés aux notifications : '+rr.appareilsAbonnes;
-      var libelleCible=function(t){if(!t||t.type==='tous')return'tout le monde';if(t.type==='admins')return'administrateurs';if(t.type==='adherents')return'adhérents';return'résidence '+esc(t.residence||'')};
+      var libelleCible=function(t){if(!t||t.type==='tous')return'tout le monde';if(t.type==='admins')return'admins et super admins';if(t.type==='superadmins')return'super admins';if(t.type==='adherents')return'adhérents';if(t.type==='commission')return'commission '+esc(t.commission||'');return'résidence '+esc(t.residence||'')};
       var liste=$('push-rappels');if(liste)liste.innerHTML=rr.reminders.length?'<h3 style="margin-top:14px">Notifications programmées et envoyées</h3>'+rr.reminders.map(function(x){return '<div class="commentaire"><b>'+esc(x.title)+'</b> — '+esc(x.body)+'<br><span class="meta">'+new Date(x.sendAt).toLocaleString('fr-FR')+' · pour '+libelleCible(x.target)+(x.sentAt?' · envoyé ✓'+(x.destinataires!=null?' ('+x.destinataires+' destinataire(s))':''):' · en attente')+'</span> <button class="btn rouge petit" data-del-rappel="'+x.id+'">'+(x.sentAt?'Supprimer':'Annuler')+'</button></div>'}).join('')+(rr.reminders.some(function(x){return x.sentAt})?'<button class="btn rouge petit" id="btn-del-envoyees" style="margin-top:10px">🗑️ Supprimer toutes les notifications envoyées</button>':''):'';
       var bde=$('btn-del-envoyees');if(bde)bde.onclick=async function(){if(!confirm('Supprimer toutes les notifications déjà envoyées de la liste ?'))return;try{var rd=await api('DELETE','/api/admin/reminders/sent');msg(rd.supprimes+' notification(s) envoyée(s) supprimée(s)');chargerRappels()}catch(e){msg(e.message)}};
       document.querySelectorAll('[data-del-rappel]').forEach(function(el){el.onclick=async function(){try{await api('DELETE','/api/admin/reminders/'+el.dataset.delRappel);chargerRappels()}catch(e){msg(e.message)}}});
     }catch(e){}
   }
   chargerRappels();
-  var pc=$('push-cible');if(pc)pc.onchange=function(){$('push-residence-zone').classList.toggle('cache',pc.value!=='residence')};
-  function lireCible(){return{type:$('push-cible').value,residence:$('push-cible').value==='residence'?$('push-residence').value:''}}
+  var pc=$('push-cible');if(pc)pc.onchange=function(){$('push-residence-zone').classList.toggle('cache',pc.value!=='residence');var z=$('push-commission-zone');if(z)z.classList.toggle('cache',pc.value!=='commission')};
+  function lireCible(){return{type:$('push-cible').value,residence:$('push-cible').value==='residence'?$('push-residence').value:'',commission:$('push-cible').value==='commission'?$('push-commission').value:''}}
   function lireUrlPush(){return '/?onglet='+$('push-onglet').value}
   var bpn=$('btn-push-now');if(bpn)bpn.onclick=async function(){
     if(!confirm('Envoyer cette notification aux destinataires choisis ?'))return;
@@ -613,7 +2149,7 @@ function brancherAdmin(membres){
     zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même (SMS, WhatsApp, email).')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div><button class="btn gris petit" data-copier="1">Copier le lien</button>';
     zone.querySelector('[data-copier]').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);msg('Lien copié')};
   }
-  $('btn-membre').onclick=async function(){
+  var bm=$('btn-membre');if(bm)bm.onclick=async function(){
     try{await api('POST','/api/admin/members',Object.assign({firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:lireResidence('m'),phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value},lireFiche('m')));
       msg('Adhérent créé. Envoyez-lui maintenant son invitation.');await charger();}catch(e){msg(e.message)}
   };
@@ -684,12 +2220,12 @@ async function demarrer(){
   }
   try{
     await charger();
-    $('vue-login').classList.add('cache');$('vue-app').classList.remove('cache');$('nav').classList.remove('cache');
+    $('vue-login').classList.add('cache');$('vue-app').classList.remove('cache');$('nav').classList.remove('cache');$('barre-moi').classList.remove('cache');
     afficherBulleInstall();majBoutonNotifs();verifierAbonnementPush();
     var ongletDemande=new URLSearchParams(location.search).get('onglet');
     if(ongletDemande)ouvrirOnglet(ongletDemande);
   }catch(e){
-    $('vue-login').classList.remove('cache');$('vue-app').classList.add('cache');$('nav').classList.add('cache');
+    $('vue-login').classList.remove('cache');$('vue-app').classList.add('cache');$('nav').classList.add('cache');$('barre-moi').classList.add('cache');
   }
 }
 $('btn-login').onclick=async function(){
