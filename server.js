@@ -1,5 +1,21 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.4.0
+/* Comité de Beaulieu — application collaborative v2.5.0
+   v2.5.0 : notifications de publication et de modération. Admins et
+   super admins prévenus (push/mail selon préférences générales ET cases
+   d'alerte) à chaque question/signalement et à chaque nouvelle photo
+   d'événement en attente de validation (envois groupés d'un même auteur
+   sur un même événement regroupés en une alerte après 20 s) ; photo
+   d'adhérent/admin non publiée avant modération, premier validateur
+   gagnant, validatedBy/validatedAt stockés et affichés aux seuls
+   administrateurs dans la galerie. Tout le monde (adhérent, admin,
+   super admin, auteur exclu) est informé de chaque nouvelle info,
+   newsletter ou événement selon notifPush/notifMail, uniquement quand
+   la publication devient visible (brouillon/programmé : déclenchement
+   à l'heure via traiterRappels, marqueur notifiedAt anti-doublon,
+   anciens contenus migrés comme déjà notifiés). Sondages non notifiés.
+   Défaut de création d'un membre : push oui, mail non (cases
+   modifiables à la création, dans la fiche et dans l'Aide ; membres
+   existants inchangés).
    v2.4.0 : préférences de notification par membre (notifPush /
    notifMail, défaut oui/oui, migration douce) : cases dans la fiche
    admin à la création et à la modification, et encart « Mes
@@ -73,7 +89,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -141,12 +157,19 @@ function decodeBase64(v, maxBytes) {
   const buf = Buffer.from(t, 'base64');
   return (buf.length && buf.length <= maxBytes) ? buf : null;
 }
-function publicMedia(m) {
-  return { id:m.id, kind:m.kind, title:m.title, description:m.description, filename:m.filename,
+function publicMedia(m, viewer) {
+  const out = { id:m.id, kind:m.kind, title:m.title, description:m.description, filename:m.filename,
     mime:m.mime, size:m.size, hasThumb:!!m.hasThumb, createdAt:m.createdAt,
     visibility:m.visibility||'public', questionId:m.questionId||null, commentId:m.commentId||null,
     eventId:m.eventId||null, status:m.status||'published', publishAt:m.publishAt||null, draft:!!m.draft,
     authorId:m.authorId||null, authorName:m.authorId?memberName(m.authorId):undefined };
+  // v2.5.0 : qui a validé la photo, visible des seuls administrateurs
+  if (estAdminRole(viewer) && m.validatedBy) {
+    out.validatedBy = m.validatedBy;
+    out.validatedByName = memberName(m.validatedBy);
+    out.validatedAt = m.validatedAt || null;
+  }
+  return out;
 }
 // Galerie/newsletter : tous les connectés. Photo de signalement : auteur + admins seulement.
 function canSeeMedia(member, m) {
@@ -177,16 +200,28 @@ async function loadMedia() {
     await pgPool.query("ALTER TABLE app_media ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'published'");
     await pgPool.query('ALTER TABLE app_media ADD COLUMN IF NOT EXISTS publish_at BIGINT');
     await pgPool.query('ALTER TABLE app_media ADD COLUMN IF NOT EXISTS draft BOOLEAN NOT NULL DEFAULT FALSE');
-    const r = await pgPool.query('SELECT id,kind,title,description,filename,mime,size,thumb_size,author_id,created_at,visibility,question_id,comment_id,event_id,status,publish_at,draft,(thumb IS NOT NULL) AS has_thumb FROM app_media ORDER BY created_at DESC');
+    // v2.5.0 : validateur des photos + marqueur de notification newsletter.
+    // notified_at NULL = ancien média déjà notifié (pas de renvoi rétroactif),
+    // 0 = notification de publication encore à envoyer.
+    await pgPool.query('ALTER TABLE app_media ADD COLUMN IF NOT EXISTS validated_by TEXT');
+    await pgPool.query('ALTER TABLE app_media ADD COLUMN IF NOT EXISTS validated_at BIGINT');
+    await pgPool.query('ALTER TABLE app_media ADD COLUMN IF NOT EXISTS notified_at BIGINT');
+    const r = await pgPool.query('SELECT id,kind,title,description,filename,mime,size,thumb_size,author_id,created_at,visibility,question_id,comment_id,event_id,status,publish_at,draft,validated_by,validated_at,notified_at,(thumb IS NOT NULL) AS has_thumb FROM app_media ORDER BY created_at DESC');
     mediaItems = r.rows.map(x => ({ id:x.id, kind:x.kind, title:x.title, description:x.description, filename:x.filename,
       mime:x.mime, size:x.size, thumbSize:x.thumb_size, hasThumb:x.has_thumb, authorId:x.author_id, createdAt:Number(x.created_at), visibility:x.visibility||'public', questionId:x.question_id, commentId:x.comment_id,
-      eventId:x.event_id, status:x.status||'published', publishAt:x.publish_at?Number(x.publish_at):null, draft:!!x.draft }));
+      eventId:x.event_id, status:x.status||'published', publishAt:x.publish_at?Number(x.publish_at):null, draft:!!x.draft,
+      validatedBy:x.validated_by||null, validatedAt:x.validated_at?Number(x.validated_at):null,
+      notifiedAt:x.notified_at===null||x.notified_at===undefined?Number(x.created_at):Number(x.notified_at) }));
   } else if (fs.existsSync(MEDIA_FILE)) {
     try {
       const rows = JSON.parse(fs.readFileSync(MEDIA_FILE,'utf8'));
       mediaItems = []; mediaLocal = new Map();
       for (const row of rows) {
         const { data, thumb, ...meta } = row;
+        // v2.5.0 migration douce locale : ancien média = déjà notifié
+        if (meta.notifiedAt === undefined) meta.notifiedAt = meta.createdAt;
+        if (meta.validatedBy === undefined) meta.validatedBy = null;
+        if (meta.validatedAt === undefined) meta.validatedAt = null;
         mediaItems.push(meta);
         mediaLocal.set(meta.id, { data:Buffer.from(data,'base64'), thumb:thumb?Buffer.from(thumb,'base64'):null });
       }
@@ -194,8 +229,8 @@ async function loadMedia() {
   }
 }
 async function insertMedia(meta, data, thumb) {
-  if (pgPool) await pgPool.query('INSERT INTO app_media(id,kind,title,description,filename,mime,size,thumb_size,author_id,created_at,data,thumb,visibility,question_id,comment_id,event_id,status,publish_at,draft) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)',
-    [meta.id,meta.kind,meta.title,meta.description,meta.filename,meta.mime,meta.size,meta.thumbSize,meta.authorId,meta.createdAt,data,thumb,meta.visibility||'public',meta.questionId||null,meta.commentId||null,meta.eventId||null,meta.status||'published',meta.publishAt||null,!!meta.draft]);
+  if (pgPool) await pgPool.query('INSERT INTO app_media(id,kind,title,description,filename,mime,size,thumb_size,author_id,created_at,data,thumb,visibility,question_id,comment_id,event_id,status,publish_at,draft,validated_by,validated_at,notified_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)',
+    [meta.id,meta.kind,meta.title,meta.description,meta.filename,meta.mime,meta.size,meta.thumbSize,meta.authorId,meta.createdAt,data,thumb,meta.visibility||'public',meta.questionId||null,meta.commentId||null,meta.eventId||null,meta.status||'published',meta.publishAt||null,!!meta.draft,meta.validatedBy||null,meta.validatedAt||null,meta.notifiedAt===undefined?meta.createdAt:meta.notifiedAt]);
   else { mediaLocal.set(meta.id,{data,thumb}); }
   mediaItems.unshift(meta);
   await persistMediaLocal();
@@ -208,8 +243,8 @@ async function fetchMediaData(id, thumbWanted) {
   const e = mediaLocal.get(id); return e ? (thumbWanted ? e.thumb : e.data) : null;
 }
 async function updateMediaMeta(meta){
-  if(pgPool)await pgPool.query('UPDATE app_media SET title=$2,description=$3,status=$4,publish_at=$5,draft=$6 WHERE id=$1',
-    [meta.id,meta.title,meta.description,meta.status||'published',meta.publishAt||null,!!meta.draft]);
+  if(pgPool)await pgPool.query('UPDATE app_media SET title=$2,description=$3,status=$4,publish_at=$5,draft=$6,validated_by=$7,validated_at=$8,notified_at=$9 WHERE id=$1',
+    [meta.id,meta.title,meta.description,meta.status||'published',meta.publishAt||null,!!meta.draft,meta.validatedBy||null,meta.validatedAt||null,meta.notifiedAt===undefined?meta.createdAt:meta.notifiedAt]);
   await persistMediaLocal();
 }
 async function deleteMedia(id) {
@@ -221,7 +256,7 @@ async function deleteMedia(id) {
 
 // Validation + insertion communes (galerie admin et photo de signalement).
 // Renvoie {meta} ou {status,error}.
-async function createMedia({ kind, title, description, filename, dataBase64, thumbBase64, authorId, visibility, questionId, commentId, eventId, status, publishAt, draft }) {
+async function createMedia({ kind, title, description, filename, dataBase64, thumbBase64, authorId, visibility, questionId, commentId, eventId, status, publishAt, draft, validatedBy, validatedAt, notifiedAt }) {
   if (mediaItems.length >= MEDIA_LIMITS.countMax) return { status:413, error:'Nombre maximum de fichiers atteint (' + MEDIA_LIMITS.countMax + '). Supprimez d’anciens fichiers.' };
   const max = kind === 'newsletter' ? MEDIA_LIMITS.pdfMax : MEDIA_LIMITS.imageMax;
   const data = decodeBase64(dataBase64, max);
@@ -241,7 +276,10 @@ async function createMedia({ kind, title, description, filename, dataBase64, thu
     filename:clean(filename,180).replace(/[\\/\r\n"]/g,'_'), mime, size:data.length,
     thumbSize:thumb?thumb.length:0, hasThumb:!!thumb, authorId, createdAt:now(),
     visibility:visibility||'public', questionId:questionId||null, commentId:commentId||null,
-    eventId:eventId||null, status:status||'published', publishAt:cleanPublishAt(publishAt), draft:!!draft };
+    eventId:eventId||null, status:status||'published', publishAt:cleanPublishAt(publishAt), draft:!!draft,
+    validatedBy:validatedBy||null, validatedAt:validatedAt||null,
+    // 0 = notification de publication à envoyer (newsletter), sinon déjà traité
+    notifiedAt:notifiedAt===undefined?now():notifiedAt };
   await insertMedia(meta, data, thumb);
   return { meta };
 }
@@ -292,7 +330,7 @@ function normalizeCommissions(input) {
 }
 const cleanAlertPref = (v, defaut=true) => v === undefined ? defaut : !!v;
 /* ---------- v2.4.0 : préférences de notification générales ----------
-   notifPush / notifMail par membre, défaut oui (migration douce :
+   notifPush / notifMail par membre, défaut historique oui/oui (migration douce :
    undefined vaut oui). Elles s'appliquent aux notifications du comité
    (push manuelles ciblées, rappels programmés, rappel la veille,
    e-mails de notification). Les e-mails indispensables (lien de
@@ -339,13 +377,13 @@ function seedState() {
     version: 1, rolesV15: true,
     members: [], tokens: [], sessions: [],
     events: [
-      { id: id(), title: 'Tournoi de pétanque', theme: 'petanque', icone: '🎯', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Animation envisagée en début d’année. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Vide-grenier', theme: 'vide-grenier', icone: '🧺', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Emplacements loués, buvette. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Fête du quartier', theme: 'fete', icone: '🎉', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fête annuelle, petit marché et atelier nettoyage. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Noël des Restos du Cœur — bourse aux jouets', theme: 'noel', icone: '🎄', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fin novembre / début décembre : vente, troc et don de jouets au profit des Restos du Cœur.', createdAt: t },
+      { id: id(), title: 'Tournoi de pétanque', theme: 'petanque', icone: '🎯', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Animation envisagée en début d’année. Date à confirmer.', createdAt: t, authorId: null, notifiedAt: t },
+      { id: id(), title: 'Vide-grenier', theme: 'vide-grenier', icone: '🧺', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Emplacements loués, buvette. Date à confirmer.', createdAt: t, authorId: null, notifiedAt: t },
+      { id: id(), title: 'Fête du quartier', theme: 'fete', icone: '🎉', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fête annuelle, petit marché et atelier nettoyage. Date à confirmer.', createdAt: t, authorId: null, notifiedAt: t },
+      { id: id(), title: 'Noël des Restos du Cœur — bourse aux jouets', theme: 'noel', icone: '🎄', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fin novembre / début décembre : vente, troc et don de jouets au profit des Restos du Cœur.', createdAt: t, authorId: null, notifiedAt: t },
     ],
     proposals: [], questions: [], polls: [], pushSubscriptions: [], reminders: [], vapid: null, urgent: null,
-    news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
+    news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t, authorId: null, notifiedAt: t }],
   };
 }
 
@@ -384,7 +422,7 @@ async function initDb() {
     if (!Array.isArray(m.commissions)) m.commissions = m.commission ? normalizeCommissions(m.commission) : [];
     if (m.alertSignalementMail === undefined) m.alertSignalementMail = true;
     if (m.alertSignalementPush === undefined) m.alertSignalementPush = true;
-    // v2.4.0 : préférences générales, défaut push et mail oui
+    // v2.4.0 : préférences générales des membres existants, défaut push et mail oui (inchangé en v2.5.0)
     if (m.notifPush === undefined) m.notifPush = true;
     if (m.notifMail === undefined) m.notifMail = true;
   });
@@ -392,8 +430,12 @@ async function initDb() {
     if (e.longDescription === undefined) e.longDescription = ''; // v2.2.0 description longue détaillée
     if (e.dateEnd === undefined) e.dateEnd = ''; if (!Array.isArray(e.interests)) e.interests = [];
     if (e.publishAt === undefined) e.publishAt = null; if (e.draft === undefined) e.draft = false;
-    if (e.reminderSentAt === undefined) e.reminderSentAt = null; });
-  (state.news||[]).forEach(n=>{ if(n.publishAt===undefined)n.publishAt=null; if(n.draft===undefined)n.draft=false; });
+    if (e.reminderSentAt === undefined) e.reminderSentAt = null;
+    // v2.5.0 : ancien événement = déjà notifié, pas de renvoi rétroactif
+    if (e.notifiedAt === undefined) e.notifiedAt = e.createdAt || now();
+    if (e.authorId === undefined) e.authorId = null; });
+  (state.news||[]).forEach(n=>{ if(n.publishAt===undefined)n.publishAt=null; if(n.draft===undefined)n.draft=false;
+    if(n.notifiedAt===undefined)n.notifiedAt=n.createdAt||now(); if(n.authorId===undefined)n.authorId=null; });
   (state.polls||[]).forEach(p=>{ if(p.publishAt===undefined)p.publishAt=null; if(p.draft===undefined)p.draft=false; });
   if (state.urgent === undefined) state.urgent = null;
   state.reminders.forEach(r => { if (!r.target) r.target = { type: 'tous', residence: '' }; });
@@ -498,11 +540,123 @@ async function envoyerPush(title, body, url, target, options) {
   await save();
   return { envoyees, echouees, appareils: restantes.length, destinataires: cibles.length, exclusPreferences, cible: cleanTarget(target) };
 }
+
+/* ---------- v2.5.0 : notifications de publication et de modération ----------
+   - Nouvelle info / newsletter / événement visible : tout le monde est
+     informé selon ses préférences (notifPush / notifMail), auteur exclu.
+     Brouillon ou programmé : rien avant l'heure de publication ; le
+     déclenchement se fait à la création/modification si déjà visible,
+     sinon par traiterRappels (toutes les minutes + /api/health).
+     Marqueur notifiedAt posé avant l'envoi : aucun doublon, même en cas
+     de redémarrage ou d'appels concurrents (file sérialisée).
+   - Question/signalement et photo d'événement en attente : admins et
+     super admins prévenus selon préférences générales ET cases d'alerte.
+     Les photos envoyées en lot par un même auteur sur un même événement
+     sont regroupées en une seule alerte après 20 s (pas 20 mails). */
+async function notifierPublication({ sujet, corps, urlPath, authorId, base }) {
+  const membres = state.members.filter(m => m.active && m.id !== authorId);
+  const lien = (base || APP_URL || '') + urlPath;
+  const texte = corps + '\n\nOuvrir l’application : ' + lien + '\n\nComité des Habitants Monteux le lac';
+  let push = { envoyees: 0, destinataires: 0 };
+  const pushIds = membres.filter(veutNotifPush).map(m => m.id);
+  try {
+    push = await envoyerPush(sujet, clean(corps, 220), urlPath, { type: 'tous' }, { memberIds: pushIds });
+  } catch (e) { console.error('Push publication:', e.message); }
+  const mailMembres = emailConfig().configured ? membres.filter(m => veutNotifMail(m) && m.email) : [];
+  const resultats = await Promise.all(mailMembres.map(m =>
+    sendEmail(m.email, sujet + ' — Comité de Beaulieu', texte).catch(e => ({ sent: false, reason: e.message }))));
+  let mailsEnvoyes = 0, mailsEchoues = 0;
+  resultats.forEach(r => { if (r.sent) mailsEnvoyes++; else { mailsEchoues++; console.error('Mail publication:', r.reason); } });
+  return { destinataires: membres.length, pushDestinataires: push.destinataires, pushEnvoyees: push.envoyees,
+    mailDestinataires: mailMembres.length, mailsEnvoyes, mailsEchoues };
+}
+function publicationsDues() {
+  const dues = [];
+  for (const n of state.news || []) if (!n.notifiedAt && estPublie(n)) dues.push({
+    quand: n.publishAt || n.createdAt || 0, marquer: async () => { n.notifiedAt = now(); await save(); },
+    sujet: '📰 Nouvelle info : ' + n.title, corps: n.title + (n.body ? '\n\n' + clean(n.body, 600) : ''),
+    urlPath: '/?onglet=infos', authorId: n.authorId || null });
+  for (const e of state.events || []) if (!e.notifiedAt && estPublie(e)) dues.push({
+    quand: e.publishAt || e.createdAt || 0, marquer: async () => { e.notifiedAt = now(); await save(); },
+    sujet: '🗓️ Nouvel événement : ' + e.title,
+    corps: e.title + (e.date ? '\n📅 ' + e.date + (e.dateEnd && e.dateEnd !== e.date ? ' au ' + e.dateEnd : '') : '') +
+      (e.place ? '\n📍 ' + e.place : '') + (e.description ? '\n\n' + clean(e.description, 600) : ''),
+    urlPath: '/?onglet=calendrier', authorId: e.authorId || null });
+  for (const m of mediaItems) if (m.kind === 'newsletter' && !m.notifiedAt && estPublie(m)) dues.push({
+    quand: m.publishAt || m.createdAt || 0, marquer: async () => { m.notifiedAt = now(); await updateMediaMeta(m); },
+    sujet: '📰 Nouvelle newsletter : ' + m.title,
+    corps: m.title + (m.description ? '\n\n' + clean(m.description, 600) : '') + '\n\nÀ lire dans l’onglet Newsletter.',
+    urlPath: '/?onglet=galerie', authorId: m.authorId || null });
+  return dues.sort((a, b) => a.quand - b.quand);
+}
+let publicationsQueue = Promise.resolve();
+function traiterPublications(base) {
+  publicationsQueue = publicationsQueue.then(async () => {
+    const resultats = [];
+    for (const pub of publicationsDues()) {
+      await pub.marquer(); // anti-doublon avant l'envoi
+      resultats.push(await notifierPublication({ ...pub, base }));
+    }
+    return resultats;
+  }).catch(e => { console.error('Publications:', e.message); return []; });
+  return publicationsQueue;
+}
+async function prevenirAdmins({ authorId, auteur, sujet, texte, pushCorps, urlPath }) {
+  const admins = state.members.filter(m => m.active && estAdminRole(m) && m.id !== authorId);
+  let push = { envoyees: 0, destinataires: 0 }, mailsEnvoyes = 0, mailsEchoues = 0;
+  const pushIds = admins.filter(veutAlerteSignalementPush).map(m => m.id);
+  try {
+    push = await envoyerPush(sujet, pushCorps, urlPath, { type: 'admins' }, { memberIds: pushIds });
+  } catch (e) { console.error('Push admins:', e.message); }
+  const mailAdmins = emailConfig().configured ? admins.filter(m => veutAlerteSignalementMail(m) && m.email) : [];
+  const resultats = await Promise.all(mailAdmins.map(m =>
+    sendEmail(m.email, sujet, texte).catch(e => ({ sent: false, reason: e.message }))));
+  resultats.forEach(r => { if (r.sent) mailsEnvoyes++; else { mailsEchoues++; console.error('Mail admins:', r.reason); } });
+  return { admins: admins.length, pushDestinataires: push.destinataires, pushEnvoyees: push.envoyees,
+    mailDestinataires: mailAdmins.length, mailsEnvoyes, mailsEchoues };
+}
+const alertesPhotosEnAttente = new Map();
+function programmerAlertePhotosEnAttente(req, evenement, meta) {
+  const cle = evenement.id + ':' + req.member.id;
+  const auteur = (req.member.firstName + ' ' + req.member.lastName).trim();
+  let groupe = alertesPhotosEnAttente.get(cle);
+  if (!groupe) {
+    groupe = { ids: [], timer: null, base: baseUrl(req), authorId: req.member.id, auteur,
+      eventId: evenement.id, eventTitle: evenement.title };
+    alertesPhotosEnAttente.set(cle, groupe);
+  }
+  groupe.ids.push(meta.id);
+  if (groupe.timer) clearTimeout(groupe.timer);
+  groupe.timer = setTimeout(async () => {
+    alertesPhotosEnAttente.delete(cle);
+    // Ne prévenir que pour les photos encore en attente (validation rapide possible)
+    const enAttente = groupe.ids.filter(idPhoto => {
+      const m = mediaItems.find(x => x.id === idPhoto);
+      return m && (m.status || 'published') === 'pending';
+    });
+    if (!enAttente.length) return;
+    const n = enAttente.length;
+    const sujet = '📸 ' + n + ' photo' + (n > 1 ? 's' : '') + ' à valider — ' + groupe.eventTitle;
+    await prevenirAdmins({ authorId: groupe.authorId, auteur: groupe.auteur, sujet,
+      texte: groupe.auteur + ' a envoyé ' + n + ' photo' + (n > 1 ? 's' : '') +
+        ' pour l’événement « ' + groupe.eventTitle + ' ».\n\n' +
+        'Elle' + (n > 1 ? 's sont' : ' est') + ' en attente de validation : rien n’est publié avant qu’un administrateur la valide (le premier qui valide la valide).\n\n' +
+        'Valider dans l’application, Calendrier, encart « Voir les photos de l’événement » : ' +
+        groupe.base + '/?onglet=calendrier\n\nComité des Habitants Monteux le lac',
+      pushCorps: groupe.auteur + ' : ' + n + ' photo(s) en attente de validation pour « ' + groupe.eventTitle + ' »',
+      urlPath: '/?onglet=calendrier' });
+  }, 20000);
+  if (groupe.timer.unref) groupe.timer.unref();
+  return { groupee: true, photosEnAttente: groupe.ids.length, delaiSecondes: 20 };
+}
+
 let rappelEnCours = false;
 async function traiterRappels() {
   if (rappelEnCours || !state) return;
   rappelEnCours = true;
   try {
+    // v2.5.0 : publications programmées devenues visibles
+    await traiterPublications(APP_URL);
     const dus = state.reminders.filter(r => !r.sentAt && r.sendAt <= now());
     for (const r of dus) { const res = await envoyerPush(r.title, r.body, r.url || '/', r.target); r.sentAt = now(); r.envoyees = res.envoyees; r.destinataires = res.destinataires; }
     if (dus.length) await save();
@@ -670,14 +824,14 @@ app.get('/api/content', requireAuth, (req, res) => {
     urgent: (state.urgent && state.urgent.expiresAt > now()) ? state.urgent : null,
     events: [...state.events].filter(visible).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
       .map(e => ({ ...e, interests: (e.interests||[]).map(i => ({ ...i, name: memberName(i.memberId) })),
-        photos: mediaItems.filter(m=>m.eventId===e.id && canSeeMedia(req.member,m)).map(publicMedia) })),
+        photos: mediaItems.filter(m=>m.eventId===e.id && canSeeMedia(req.member,m)).map(m=>publicMedia(m, req.member)) })),
     news: [...state.news].filter(visible).sort((a, b) => b.createdAt - a.createdAt),
-    media: mediaItems.filter(m=>(m.visibility||'public')==='public' && !m.eventId && canSeeMedia(req.member,m)).map(publicMedia), mediaLimits: MEDIA_LIMITS, mediaBytes: mediaUsage(),
+    media: mediaItems.filter(m=>(m.visibility||'public')==='public' && !m.eventId && canSeeMedia(req.member,m)).map(m=>publicMedia(m, req.member)), mediaLimits: MEDIA_LIMITS, mediaBytes: mediaUsage(),
     proposals: decorate([...state.proposals].sort((a, b) => b.createdAt - a.createdAt)),
     questions: [...state.questions].sort((a, b) => b.createdAt - a.createdAt).map(q => ({ ...q, authorName: memberName(q.authorId),
-      media: mediaItems.filter(m=>m.questionId===q.id && !m.commentId && canSeeMedia(req.member,m)).map(publicMedia),
+      media: mediaItems.filter(m=>m.questionId===q.id && !m.commentId && canSeeMedia(req.member,m)).map(m=>publicMedia(m, req.member)),
       comments: (q.comments||[]).map(c=>({ ...c, authorName: memberName(c.authorId),
-        media: mediaItems.filter(m=>m.commentId===c.id && canSeeMedia(req.member,m)).map(publicMedia) })) })),
+        media: mediaItems.filter(m=>m.commentId===c.id && canSeeMedia(req.member,m)).map(m=>publicMedia(m, req.member)) })) })),
     polls: state.polls.filter(visible).map(p => ({ ...p, authorName: memberName(p.authorId),
       votes: p.votes.map(v => ({ ...v, name: memberName(v.memberId) })) })).sort((a, b) => b.createdAt - a.createdAt),
   });
@@ -685,10 +839,12 @@ app.get('/api/content', requireAuth, (req, res) => {
 
 // Calendrier + infos : administrateurs uniquement
 app.post('/api/events', requireAuth, requireSuperAdmin, async (req, res) => {
-  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), longDescription: clean(req.body.longDescription, 8000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
+  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), longDescription: clean(req.body.longDescription, 8000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, authorId: req.member.id, notifiedAt: 0, createdAt: now() };
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
   if (!e.title) return res.status(400).json({ error: 'Titre obligatoire' });
-  state.events.push(e); await save(); res.json({ ok: true, event: e });
+  state.events.push(e); await save();
+  const notifications = estPublie(e) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok: true, event: e, notifications });
 });
 app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
@@ -711,7 +867,9 @@ app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   if (req.body.publishAt !== undefined) nouveau.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) nouveau.draft = !!req.body.draft;
   Object.assign(e, nouveau);
-  await save(); res.json({ ok: true, event: e });
+  await save();
+  const notifications = estPublie(e) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok: true, event: e, notifications });
 });
 app.delete('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   state.events = state.events.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
@@ -737,12 +895,17 @@ app.post('/api/events/:id/photos', requireAuth, async (req, res) => {
   if (!e || !estPublie(e)) return res.status(404).json({ error: 'Introuvable' });
   const deja = mediaItems.filter(m=>m.eventId && m.authorId===req.member.id).length;
   if (deja >= 60) return res.status(413).json({ error: 'Vous avez déjà envoyé beaucoup de photos. Demandez à un administrateur de supprimer les anciennes.' });
+  const superAdmin = estSuperAdmin(req.member);
   const r = await createMedia({ kind:'image', title: clean(req.body.title,160) || ('Photo — ' + e.title),
     description: clean(req.body.description,1000), filename: req.body.imageFilename || 'photo-evenement.jpg',
     dataBase64: req.body.imageBase64, thumbBase64: req.body.thumbBase64, authorId: req.member.id,
-    visibility:'public', eventId: e.id, status: estSuperAdmin(req.member) ? 'published' : 'pending' });
+    visibility:'public', eventId: e.id, status: superAdmin ? 'published' : 'pending',
+    // Super admin : publiée directement, il est le validateur tracé.
+    // Adhérent/admin : en attente, rien n'est publié avant modération.
+    validatedBy: superAdmin ? req.member.id : null, validatedAt: superAdmin ? now() : null });
   if (r.error) return res.status(r.status).json({ error: r.error });
-  res.json({ ok: true, media: publicMedia(r.meta), enAttente: r.meta.status === 'pending' });
+  const alertes = r.meta.status === 'pending' ? programmerAlertePhotosEnAttente(req, e, r.meta) : null;
+  res.json({ ok: true, media: publicMedia(r.meta, req.member), enAttente: r.meta.status === 'pending', alertes });
 });
 // Annonce urgente épinglée (super admin), expiration automatique
 app.post('/api/admin/urgent', requireAuth, requireSuperAdmin, async (req, res) => {
@@ -757,9 +920,11 @@ app.delete('/api/admin/urgent', requireAuth, requireSuperAdmin, async (req, res)
   state.urgent = null; await save(); res.json({ ok: true });
 });
 app.post('/api/news', requireAuth, requireSuperAdmin, async (req, res) => {
-  const n = { id: id(), title: clean(req.body.title, 160), body: clean(req.body.body, 3000), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
+  const n = { id: id(), title: clean(req.body.title, 160), body: clean(req.body.body, 3000), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, authorId: req.member.id, notifiedAt: 0, createdAt: now() };
   if (!n.title) return res.status(400).json({ error: 'Titre obligatoire' });
-  state.news.push(n); await save(); res.json({ ok: true, news: n });
+  state.news.push(n); await save();
+  const notifications = estPublie(n) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok: true, news: n, notifications });
 });
 app.put('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const n = state.news.find(x => x.id === req.params.id); if (!n) return res.status(404).json({ error: 'Introuvable' });
@@ -767,7 +932,9 @@ app.put('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   if (req.body.body !== undefined) n.body = clean(req.body.body, 3000);
   if (req.body.publishAt !== undefined) n.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) n.draft = !!req.body.draft;
-  await save(); res.json({ ok: true, news: n });
+  await save();
+  const notifications = estPublie(n) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok: true, news: n, notifications });
 });
 app.delete('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   state.news = state.news.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
@@ -775,7 +942,7 @@ app.delete('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => 
 
 /* ---------- Newsletter (v2.0.0, onglet newsletter seul depuis v2.3.0) ---------- */
 app.get('/api/media', requireAuth, (req, res) => {
-  res.json({ media: mediaItems.filter(m=>(m.visibility||'public')==='public' && canSeeMedia(req.member,m)).map(publicMedia), limits: MEDIA_LIMITS, bytes: mediaUsage() });
+  res.json({ media: mediaItems.filter(m=>(m.visibility||'public')==='public' && canSeeMedia(req.member,m)).map(m=>publicMedia(m, req.member)), limits: MEDIA_LIMITS, bytes: mediaUsage() });
 });
 app.post('/api/admin/media', requireAuth, requireSuperAdmin, async (req, res) => {
   const kind = req.body.kind === 'newsletter' ? 'newsletter' : (req.body.kind === 'image' ? 'image' : '');
@@ -783,9 +950,11 @@ app.post('/api/admin/media', requireAuth, requireSuperAdmin, async (req, res) =>
   if (!clean(req.body.title,160)) return res.status(400).json({ error: 'Titre obligatoire' });
   const r = await createMedia({ kind, title:req.body.title, description:req.body.description, filename:req.body.filename,
     dataBase64:req.body.dataBase64, thumbBase64:req.body.thumbBase64, authorId:req.member.id, visibility:'public',
-    publishAt:req.body.publishAt, draft:!!req.body.draft });
+    publishAt:req.body.publishAt, draft:!!req.body.draft,
+    notifiedAt: kind === 'newsletter' ? 0 : now() });
   if (r.error) return res.status(r.status).json({ error:r.error });
-  res.json({ ok:true, media:publicMedia(r.meta), bytes:mediaUsage() });
+  const notifications = (kind === 'newsletter' && estPublie(r.meta)) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok:true, media:publicMedia(r.meta, req.member), bytes:mediaUsage(), notifications });
 });
 async function sendMedia(req, res, thumbWanted) {
   const meta = mediaItems.find(m => m.id === req.params.id);
@@ -817,15 +986,22 @@ app.put('/api/admin/media/:id', requireAuth, requireSuperAdmin, async (req, res)
   if (req.body.publishAt !== undefined) meta.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) meta.draft = !!req.body.draft;
   await updateMediaMeta(meta);
-  res.json({ ok:true, media:publicMedia(meta) });
+  const notifications = (meta.kind === 'newsletter' && estPublie(meta)) ? await traiterPublications(baseUrl(req)) : [];
+  res.json({ ok:true, media:publicMedia(meta, req.member), notifications });
 });
 // Validation d'une photo d'événement par un admin ou super admin
 app.post('/api/media/:id/validate', requireAuth, requireAdmin, async (req, res) => {
   const meta = mediaItems.find(m=>m.id===req.params.id);
   if (!meta || !meta.eventId) return res.status(404).json({ error:'Fichier introuvable' });
-  meta.status = 'published';
-  await updateMediaMeta(meta);
-  res.json({ ok:true, media:publicMedia(meta) });
+  // Premier validateur gagnant : on n'écrase jamais validatedBy/validatedAt
+  const dejaValidee = (meta.status || 'published') === 'published';
+  if (!dejaValidee) {
+    meta.status = 'published';
+    meta.validatedBy = req.member.id;
+    meta.validatedAt = now();
+    await updateMediaMeta(meta);
+  }
+  res.json({ ok:true, media:publicMedia(meta, req.member), dejaValidee });
 });
 app.delete('/api/admin/media/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   if (!mediaItems.some(m=>m.id===req.params.id)) return res.status(404).json({ error:'Fichier introuvable' });
@@ -870,7 +1046,6 @@ async function prevenirAdminsSignalement(req, { titre, body, photo, reponse }) {
   // Push + mail aux administrateurs uniquement (hors auteur), chacun selon
   // ses préférences générales (Aide « Mes notifications ») ET les cases
   // d'alerte signalement de sa fiche : les deux doivent être cochées.
-  const admins = state.members.filter(m=>m.active && estAdminRole(m) && m.id!==req.member.id);
   const auteur = (req.member.firstName + ' ' + req.member.lastName).trim();
   const lien = baseUrl(req) + '/?onglet=questions';
   const sujet = (photo ? '📸 Signalement avec photo' : '💬 Nouveau message') + ' — Questions / signalements CHB';
@@ -878,17 +1053,8 @@ async function prevenirAdminsSignalement(req, { titre, body, photo, reponse }) {
     '« ' + clean(titre,200) + ' »\n' + (body ? clean(body,1000) + '\n' : '') +
     (photo ? '\nUne photo est jointe : elle est visible dans l’application par les administrateurs.\n' : '') +
     '\nOuvrir l’application : ' + lien + '\n\nComité des Habitants Monteux le lac';
-  let push = { envoyees:0, destinataires:0 }, mailsEnvoyes = 0, mailsEchoues = 0;
-  const pushIds = admins.filter(veutAlerteSignalementPush).map(m=>m.id);
-  try {
-    push = await envoyerPush(sujet, auteur + ' : ' + clean(titre,120), '/?onglet=questions',
-      { type:'admins' }, { memberIds:pushIds });
-  } catch (e) { console.error('Push signalement:', e.message); }
-  const mailAdmins = emailConfig().configured ? admins.filter(m=>veutAlerteSignalementMail(m) && m.email) : [];
-  const resultats = await Promise.all(mailAdmins.map(m=>sendEmail(m.email, sujet, texte).catch(e=>({sent:false,reason:e.message}))));
-  resultats.forEach(r=>{ if (r.sent) mailsEnvoyes++; else { mailsEchoues++; console.error('Mail signalement:', r.reason); } });
-  return { admins: admins.length, pushDestinataires: push.destinataires, pushEnvoyees: push.envoyees,
-    mailDestinataires: mailAdmins.length, mailsEnvoyes, mailsEchoues };
+  return prevenirAdmins({ authorId: req.member.id, auteur, sujet, texte,
+    pushCorps: auteur + ' : ' + clean(titre,120), urlPath: '/?onglet=questions' });
 }
 app.post('/api/questions', requireAuth, async (req, res) => {
   const q = { id: id(), authorId: req.member.id, title: clean(req.body.title, 200), body: clean(req.body.body, 3000), comments: [], createdAt: now() };
@@ -897,7 +1063,7 @@ app.post('/api/questions', requireAuth, async (req, res) => {
   if (photo.error) return res.status(photo.status).json({ error: photo.error });
   state.questions.push(q); await save();
   const alertes = await prevenirAdminsSignalement(req, { titre:q.title, body:q.body, photo:!!photo.meta, reponse:false });
-  res.json({ ok: true, question: q, media: photo.meta ? publicMedia(photo.meta) : null, alertes });
+  res.json({ ok: true, question: q, media: photo.meta ? publicMedia(photo.meta, req.member) : null, alertes });
 });
 app.post('/api/questions/:id/comments', requireAuth, async (req, res) => {
   const q = state.questions.find(x => x.id === req.params.id); if (!q) return res.status(404).json({ error: 'Introuvable' });
@@ -908,7 +1074,7 @@ app.post('/api/questions/:id/comments', requireAuth, async (req, res) => {
   if (photo.error) return res.status(photo.status).json({ error: photo.error });
   q.comments.push(c); await save();
   const alertes = await prevenirAdminsSignalement(req, { titre:q.title, body, photo:!!photo.meta, reponse:true });
-  res.json({ ok: true, media: photo.meta ? publicMedia(photo.meta) : null, alertes });
+  res.json({ ok: true, media: photo.meta ? publicMedia(photo.meta, req.member) : null, alertes });
 });
 app.delete('/api/questions/:id', requireAuth, async (req, res) => {
   const q = state.questions.find(x => x.id === req.params.id); if (!q) return res.status(404).json({ error: 'Introuvable' });
@@ -1015,7 +1181,7 @@ app.post('/api/admin/members', requireAuth, requireSuperAdmin, async (req, res) 
     sexe: cleanSexe(req.body.sexe), birthDate: cleanBirthDate(req.body.birthDate), tenure: cleanTenure(req.body.tenure),
     commissions: normalizeCommissions(req.body.commissions),
     alertSignalementMail: cleanAlertPref(req.body.alertSignalementMail), alertSignalementPush: cleanAlertPref(req.body.alertSignalementPush),
-    notifPush: cleanAlertPref(req.body.notifPush), notifMail: cleanAlertPref(req.body.notifMail),
+    notifPush: cleanAlertPref(req.body.notifPush, true), notifMail: cleanAlertPref(req.body.notifMail, false), // défaut création v2.5.0 : push oui, mail non
     role: cleanRole(req.body.role), active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   state.members.push(m); await save();
@@ -1039,7 +1205,7 @@ app.post('/api/admin/members/:id/family-members', requireAuth, requireSuperAdmin
     membership: 'famille-membre', familyHeadId: head.id,
     sexe: cleanSexe(req.body.sexe), birthDate: cleanBirthDate(req.body.birthDate), tenure: cleanTenure(req.body.tenure),
     commissions: normalizeCommissions(req.body.commissions), alertSignalementMail: true, alertSignalementPush: true,
-    notifPush: cleanAlertPref(req.body.notifPush), notifMail: cleanAlertPref(req.body.notifMail),
+    notifPush: cleanAlertPref(req.body.notifPush, true), notifMail: cleanAlertPref(req.body.notifMail, false), // défaut création v2.5.0 : push oui, mail non
     role: 'adherent', active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   state.members.push(m); await save();
@@ -1181,4 +1347,4 @@ if (require.main === module) {
   initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, membresCibles, cleanTarget, veutNotifPush, veutNotifMail, veutAlerteSignalementPush, veutAlerteSignalementMail, envoyerPush, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
+module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, membresCibles, cleanTarget, veutNotifPush, veutNotifMail, veutAlerteSignalementPush, veutAlerteSignalementMail, envoyerPush, traiterPublications, notifierPublication, prevenirAdmins, programmerAlertePhotosEnAttente, alertesPhotosEnAttente, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
