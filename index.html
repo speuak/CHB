@@ -81,6 +81,14 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
 .ev-bandeau .ev-icone{font-size:44px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .ev-bandeau h3{color:#fff;margin:0}
 .ev-bandeau .meta{color:rgba(255,255,255,.92)}
+/* v2.2.0 : choix du dégradé de fond — pastilles dégradées cliquables, sans icône */
+.degrades-ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin:4px 0 6px}
+.degrade-ev{position:relative;border:3px solid transparent;border-radius:12px;min-height:58px;padding:8px 10px;color:#fff;font:inherit;font-weight:700;font-size:14px;line-height:1.2;text-align:left;cursor:pointer;display:flex;align-items:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.degrade-ev:hover{border-color:rgba(0,0,0,.35)}
+.degrade-ev:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.degrade-ev.choisi{border-color:var(--orange);box-shadow:0 0 0 2px #fff,0 0 0 5px var(--orange)}
+.degrade-ev .degrade-coche{position:absolute;top:5px;right:7px;width:22px;height:22px;border-radius:50%;background:#fff;color:#b45f06;display:none;place-items:center;font-size:15px;text-shadow:none}
+.degrade-ev.choisi .degrade-coche{display:grid}
 .stats-choix{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .stats-choix button{flex:1 1 30%}
 .viz{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;justify-content:center;padding:8px 0}
@@ -149,6 +157,18 @@ body[data-theme="sombre"] td,body[data-theme="sombre"] th{border-color:#3b2f5e}
 body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
 #btn-vue-adherent{background:#fff;color:#4a2390}
 .camembert-icone{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-7px;margin-right:4px}
+/* v2.2.0 : événement en grand (vue détaillée) + formulaire de modification complet */
+.ev-bandeau[data-voir-ev]{cursor:pointer}
+.ev-bandeau[data-voir-ev]:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.edition-ev{border:2px dashed #b9cdd8;border-radius:14px;padding:14px;margin:12px 0;background:#f7fbfd}
+body[data-theme="sombre"] .edition-ev{background:#2b2145;border-color:#55467f}
+#detail-evenement{position:fixed;inset:0;background:rgba(20,16,31,.72);z-index:90;overflow-y:auto;padding:14px}
+#detail-evenement .detail-carte{max-width:760px;margin:12px auto;background:var(--carte);color:var(--texte);border-radius:20px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#detail-evenement .ev-bandeau{margin:0 0 14px;padding:24px 18px}
+#detail-evenement .ev-bandeau .ev-icone{font-size:58px}
+#detail-evenement .ev-bandeau h3{font-size:25px;line-height:1.2}
+.ev-long-desc{border-top:1px solid #e4def5;margin-top:14px;padding-top:6px}
+body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
 </style>
 <script>try{var t=localStorage.getItem('chb-theme');if(t==='sombre')document.addEventListener('DOMContentLoaded',function(){document.body.dataset.theme='sombre'});var g=localStorage.getItem('chb-gros');if(g)document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('gros-'+g)})}catch(e){}</script>
 </head>
@@ -204,13 +224,14 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.1.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.2.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
 </main>
 
 
+<div id="detail-evenement" class="cache" role="dialog" aria-modal="true" aria-label="Événement en détail"></div>
 <div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
@@ -255,6 +276,137 @@ function datesEvenement(e){
   if(e.dateEnd&&e.dateEnd!==e.date)return'du '+dateFr(e.date)+' au '+dateFr(e.dateEnd);
   return dateFr(e.date);
 }
+
+/* ---------- v2.2.0 : événement en grand + modification complète ---------- */
+var DETAIL_EV_ID=null, EDIT_ICONES={};
+function texteHtml(s){return esc(s||'').replace(/\n/g,'<br>')}
+function interetsEvenementHtml(e){
+  var interets=e.interests||[];
+  function nb(c){return interets.filter(function(i){return i.choice===c}).length}
+  var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
+  function btn(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet="'+e.id+':'+c+'" class="'+(mon&&mon.choice===c?'actif-'+c:'')+'">'+emoji+' '+nb(c)+'<small>'+lib+'</small></button>'}
+  return '<div class="interets">'+btn('interested','👍','Intéressé')+btn('maybe','❓','Peut-être')+btn('not','👎','Pas intéressé')+'</div>';
+}
+function nomsInteretsHtml(e){
+  var interets=e.interests||[];
+  if(!estAdmin()||!interets.length)return '';
+  function nb(c){return interets.filter(function(i){return i.choice===c}).length}
+  function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
+  return '<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+
+    (nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+
+    (nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>';
+}
+function photosEvenementHtml(e,suffixe){
+  var photos=(e.photos||[]),approuvees=photos.filter(function(m){return (m.status||'published')!=='pending'}),
+      enAttente=photos.filter(function(m){return m.status==='pending'});
+  function vignette(m){return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'"><img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'"><div class="media-texte"><b>'+esc(m.title)+'</b><span class="meta">par '+esc(m.authorName||'')+'</span></div></button>'+
+    ((estAdmin()&&m.status==='pending')?'<button class="btn vert petit" data-valider-photo="'+m.id+'" style="margin-top:6px">✓ Valider</button> ':'')+
+    ((estAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>'}
+  var inputId='photo-ev'+suffixe+'-'+e.id;
+  return '<h4 style="margin:14px 0 8px">📸 Photos de l’événement</h4>'+
+    (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
+    (enAttente.length?'<p class="petit"><b>⏳ En attente de validation</b> '+(estAdmin()?'(administrateurs : validez ou supprimez)':'(vos photos, visibles après validation par un administrateur)')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
+    '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
+    '<input id="'+inputId+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'" data-photo-input="'+inputId+'">Envoyer la photo</button>';
+}
+function formulaireEditionEvenementHtml(e){
+  var th=THEMES_EV[e.theme]||THEMES_EV.autre;
+  return '<div id="edition-ev-'+e.id+'" class="edition-ev cache"><h4 style="margin:0 0 10px">✏️ Modifier l’événement</h4>'+
+    '<label>Titre</label><input id="edit-ev-'+e.id+'-titre" value="'+esc(e.title)+'" maxlength="160">'+
+    '<label>Dégradé de fond (couleur de l’événement)</label>'+selecteurDegradesHtml('edit-ev-'+e.id+'-theme',e.theme||'autre')+
+    '<p class="petit meta">Choisissez une couleur de fond. L’icône se choisit séparément ci-dessous et s’affiche à côté du titre.</p>'+
+    '<label>Icône de l’événement (affichée à côté du titre) <span class="ev-icone-choisie" id="edit-ev-'+e.id+'-icone-apercu">'+esc(e.icone||th.icone)+'</span></label><div id="picker-edit-'+e.id+'"></div>'+
+    '<label>Date de début</label><input id="edit-ev-'+e.id+'-date" type="date" value="'+esc(e.date||'')+'">'+
+    '<label>Date de fin (facultative, si plusieurs jours)</label><input id="edit-ev-'+e.id+'-date-fin" type="date" value="'+esc(e.dateEnd||'')+'">'+
+    '<label>Lieu</label><input id="edit-ev-'+e.id+'-lieu" value="'+esc(e.place||'')+'" maxlength="160">'+
+    '<label>Description courte (affichée dans la liste)</label><textarea id="edit-ev-'+e.id+'-desc" rows="3" maxlength="2000" placeholder="Ex. : Le tournoi de pétanque annuel du comité sera organisé…">'+esc(e.description||'')+'</textarea>'+
+    '<label>Description longue détaillée (visible en ouvrant l’événement en grand : règles, doublette, prix par personne…)</label>'+
+    '<textarea id="edit-ev-'+e.id+'-desc-longue" rows="7" maxlength="8000" placeholder="Ex. : Tournoi en doublette, 5 € par personne, inscriptions sur place dès 13h30, règles…">'+esc(e.longDescription||'')+'</textarea>'+
+    '<div class="rangee"><button class="btn vert petit" data-save-ev="'+e.id+'">Enregistrer les modifications</button>'+
+    '<button class="btn gris petit" data-cancel-edit-ev="'+e.id+'">Annuler</button></div></div>';
+}
+function ouvrirEditionEvenement(id,forcerOuvert){
+  var zone=$('edition-ev-'+id);if(!zone)return;
+  var ouvrir=forcerOuvert?true:zone.classList.contains('cache');
+  zone.classList.toggle('cache',!ouvrir);
+  if(!ouvrir)return;
+  var ev=(DATA.events||[]).filter(function(x){return x.id===id})[0];if(!ev)return;
+  // Ancien événement sans icône propre : on reprend son icône historique
+  // comme icône explicite, pour que changer le dégradé ne la modifie pas.
+  EDIT_ICONES[id]=ev.icone||(THEMES_EV[ev.theme]||THEMES_EV.autre).icone;
+  var apercu=$('edit-ev-'+id+'-icone-apercu');
+  monterPicker($('picker-edit-'+id),EDIT_ICONES[id],function(emoji){
+    EDIT_ICONES[id]=emoji||'📌';
+    apercu.textContent=EDIT_ICONES[id];
+  });
+  zone.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function detailEvenementHtml(e){
+  var th=THEMES_EV[e.theme]||THEMES_EV.autre;
+  return '<div class="detail-carte">'+
+    '<div class="rangee" style="justify-content:flex-end;margin-bottom:10px"><button class="btn orange petit" data-fermer-detail="1">✕ Fermer</button></div>'+
+    '<div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div>'+
+    '<div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
+    interetsEvenementHtml(e)+'</div>'+
+    (e.description?'<p>'+texteHtml(e.description)+'</p>':'')+
+    (e.longDescription?'<div class="ev-long-desc"><h4>📖 Tous les détails</h4><p>'+texteHtml(e.longDescription)+'</p></div>'
+      :'<p class="petit meta">Pas de détails supplémentaires pour cet événement.</p>')+
+    nomsInteretsHtml(e)+
+    '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
+    boutonsPublication('event',e.id,e)+
+    (estSuperAdmin()?'<div class="rangee" style="margin-top:8px"><button class="btn gris petit" data-modifier-depuis-detail="'+e.id+'">✏️ Modifier l’événement</button>'+
+      '<button class="btn rouge petit" data-del-ev-detail="'+e.id+'">Supprimer</button></div>':'')+
+    photosEvenementHtml(e,'-detail')+
+    '</div>';
+}
+function brancherDetailEvenement(){
+  var zone=$('detail-evenement');if(!zone||!DETAIL_EV_ID)return;
+  async function faireDetail(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(err){msg(err.message)}}
+  function on(sel,fn){zone.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
+  on('[data-fermer-detail]',function(){fermerDetailEvenement()});
+  on('[data-interet]',function(el){var t=el.dataset.interet.split(':');faireDetail(function(){return api('POST','/api/events/'+t[0]+'/interest',{choice:t[1]})})});
+  on('[data-voir-media]',function(el){var m=trouverMedia(el.dataset.voirMedia);if(m)ouvrirVisionneuse(m)});
+  on('[data-valider-photo]',function(el){faireDetail(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
+  on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faireDetail(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
+  on('[data-envoyer-photo-ev]',function(el){var id=el.dataset.envoyerPhotoEv;
+    faireDetail(async function(){var photo=await preparerPhotoInput($(el.dataset.photoInput||('photo-ev-detail-'+id)));
+      if(!photo.imageBase64)throw new Error('Choisissez une photo');
+      var r=await api('POST','/api/events/'+id+'/photos',photo);
+      if(r.enAttente)msg('Photo envoyée : elle paraîtra après validation par un administrateur ✓');
+      return r})});
+  var routesPub={news:'/api/news/',event:'/api/events/',poll:'/api/polls/',media:'/api/admin/media/'};
+  on('[data-publier-now]',function(el){var t=el.dataset.publierNow.split(':');faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:null,draft:false})},'Publié maintenant ✓')});
+  on('[data-programmer]',function(el){var t=el.dataset.programmer.split(':');
+    var v=prompt('Date et heure de publication (AAAA-MM-JJ HH:MM), vide = brouillon sans date');
+    if(v===null)return;
+    if(!v.trim()){faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:null,draft:true})},'Mis en brouillon');return}
+    var d=new Date(v.replace(' ','T'));if(isNaN(d))return msg('Date illisible : utilisez AAAA-MM-JJ HH:MM');
+    faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:d.getTime(),draft:false})},'Publication programmée ✓')});
+  on('[data-modifier-depuis-detail]',function(el){var id=el.dataset.modifierDepuisDetail;fermerDetailEvenement();ouvrirEditionEvenement(id,true)});
+  on('[data-del-ev-detail]',function(el){if(confirm('Supprimer cet événement ?'))faireDetail(async function(){await api('DELETE','/api/events/'+el.dataset.delEvDetail);fermerDetailEvenement()})});
+}
+function ouvrirDetailEvenement(id){
+  var e=(DATA.events||[]).filter(function(x){return x.id===id})[0];if(!e)return;
+  DETAIL_EV_ID=id;
+  var zone=$('detail-evenement');
+  zone.innerHTML=detailEvenementHtml(e);
+  zone.classList.remove('cache');document.body.style.overflow='hidden';zone.scrollTop=0;
+  zone.onclick=function(ev){if(ev.target===zone)fermerDetailEvenement()};
+  brancherDetailEvenement();
+}
+function fermerDetailEvenement(){
+  DETAIL_EV_ID=null;
+  var zone=$('detail-evenement');zone.classList.add('cache');zone.innerHTML='';
+  if($('visionneuse').classList.contains('cache'))document.body.style.overflow='';
+}
+function majDetailEvenement(){
+  if(!DETAIL_EV_ID)return;
+  var e=(DATA.events||[]).filter(function(x){return x.id===DETAIL_EV_ID})[0];
+  if(!e){fermerDetailEvenement();return}
+  $('detail-evenement').innerHTML=detailEvenementHtml(e);
+  brancherDetailEvenement();
+}
+
 function libelleRole(r){return r==='superadmin'?'Super admin':r==='admin'?'Admin (lecture seule)':'Adhérent'}
 /* ---------- v2.0.0 : fichiers, vignettes, plein écran ---------- */
 function tailleLisible(n){if(n<1024)return n+' o';if(n<1024*1024)return Math.round(n/1024)+' Ko';return (n/1024/1024).toFixed(1).replace('.',',')+' Mo'}
@@ -271,8 +423,8 @@ function ouvrirVisionneuse(m){
   $('vis-fermer').onclick=fermerVisionneuse;
   v.onclick=function(e){if(e.target===v||e.target.classList.contains('contenu'))fermerVisionneuse()};
 }
-function fermerVisionneuse(){var v=$('visionneuse');v.classList.add('cache');v.innerHTML='';document.body.style.overflow=''}
-document.addEventListener('keydown',function(e){if(e.key==='Escape')fermerVisionneuse()});
+function fermerVisionneuse(){var v=$('visionneuse');v.classList.add('cache');v.innerHTML='';if(!DETAIL_EV_ID)document.body.style.overflow=''}
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(!$('visionneuse').classList.contains('cache'))fermerVisionneuse();else fermerDetailEvenement()});
 function trouverMedia(id){
   var tous=(DATA.media||[]).slice();
   (DATA.events||[]).forEach(function(e){tous=tous.concat(e.photos||[])});
@@ -316,25 +468,55 @@ async function preparerPhotoInput(input){
 }
 
 
-/* ---------- v1.3.0 : thèmes visuels des événements ---------- */
+/* ---------- v1.3.0 puis v2.2.0 : dégradés de fond des événements ----------
+   Les clés stockées (petanque, fete, autre…) et les dégradés sont
+   inchangés depuis la v1.3.0 : les anciens événements gardent exactement
+   leur couleur. Seul le choix change : on clique une pastille dégradée
+   nommée par sa couleur, plus une icône de thème qui n'apparaissait pas.
+   Le champ icone de chaque entrée ne sert plus qu'aux anciens événements
+   sans icône propre (affichage historique). L'icône d'un événement se
+   choisit séparément dans la bibliothèque et s'affiche à côté du titre. */
 var THEMES_EV={
- 'petanque':{icone:'🎯',libelle:'Pétanque',fond:'linear-gradient(135deg,#b7791f,#e0a526 55%,#2e7d4f)'},
- 'vide-grenier':{icone:'🧺',libelle:'Vide-grenier',fond:'linear-gradient(135deg,#6d4c41,#a1887f 55%,#f39c2c)'},
- 'fete':{icone:'🎉',libelle:'Fête du quartier',fond:'linear-gradient(135deg,#7b1fa2,#c2185b 55%,#f39c2c)'},
- 'noel':{icone:'🎄',libelle:'Noël / solidarité',fond:'linear-gradient(135deg,#14532d,#2e7d4f 55%,#b3261e)'},
- 'reunion':{icone:'🗣️',libelle:'Réunion',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8)'},
- 'sport':{icone:'⚽',libelle:'Sport',fond:'linear-gradient(135deg,#1565c0,#2e7d4f)'},
- 'musique':{icone:'🎵',libelle:'Musique',fond:'linear-gradient(135deg,#4527a0,#7b1fa2 60%,#c2185b)'},
- 'nature':{icone:'🌳',libelle:'Nature / nettoyage',fond:'linear-gradient(135deg,#1b5e20,#43a047 60%,#9ccc65)'},
- 'enfants':{icone:'🧒',libelle:'Enfants / famille',fond:'linear-gradient(135deg,#ef6c00,#f9a825 60%,#fdd835)'},
- 'marche':{icone:'🥕',libelle:'Marché de producteurs',fond:'linear-gradient(135deg,#33691e,#689f38 55%,#f39c2c)'},
- 'atelier':{icone:'🛠️',libelle:'Atelier / bricolage',fond:'linear-gradient(135deg,#37474f,#607d8b 60%,#f39c2c)'},
- 'repas':{icone:'🍽️',libelle:'Repas partagé',fond:'linear-gradient(135deg,#ad1457,#e65100 70%)'},
- 'cinema':{icone:'🎬',libelle:'Cinéma plein air',fond:'linear-gradient(135deg,#1a237e,#4527a0 60%,#f39c2c)'},
- 'solidarite':{icone:'🤝',libelle:'Solidarité',fond:'linear-gradient(135deg,#00695c,#2e7d4f 60%,#f39c2c)'},
- 'autre':{icone:'📌',libelle:'Autre',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8 60%,#2e7d4f)'}
+ 'petanque':{icone:'🎯',libelle:'Doré et vert',fond:'linear-gradient(135deg,#b7791f,#e0a526 55%,#2e7d4f)'},
+ 'vide-grenier':{icone:'🧺',libelle:'Brun et orange',fond:'linear-gradient(135deg,#6d4c41,#a1887f 55%,#f39c2c)'},
+ 'fete':{icone:'🎉',libelle:'Violet, rose et orange',fond:'linear-gradient(135deg,#7b1fa2,#c2185b 55%,#f39c2c)'},
+ 'noel':{icone:'🎄',libelle:'Vert et rouge',fond:'linear-gradient(135deg,#14532d,#2e7d4f 55%,#b3261e)'},
+ 'reunion':{icone:'🗣️',libelle:'Bleus',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8)'},
+ 'sport':{icone:'⚽',libelle:'Bleu vers vert',fond:'linear-gradient(135deg,#1565c0,#2e7d4f)'},
+ 'musique':{icone:'🎵',libelle:'Violet et rose',fond:'linear-gradient(135deg,#4527a0,#7b1fa2 60%,#c2185b)'},
+ 'nature':{icone:'🌳',libelle:'Verts',fond:'linear-gradient(135deg,#1b5e20,#43a047 60%,#9ccc65)'},
+ 'enfants':{icone:'🧒',libelle:'Orange et jaune',fond:'linear-gradient(135deg,#ef6c00,#f9a825 60%,#fdd835)'},
+ 'marche':{icone:'🥕',libelle:'Vert et orange',fond:'linear-gradient(135deg,#33691e,#689f38 55%,#f39c2c)'},
+ 'atelier':{icone:'🛠️',libelle:'Gris et orange',fond:'linear-gradient(135deg,#37474f,#607d8b 60%,#f39c2c)'},
+ 'repas':{icone:'🍽️',libelle:'Rose et orange',fond:'linear-gradient(135deg,#ad1457,#e65100 70%)'},
+ 'cinema':{icone:'🎬',libelle:'Bleu nuit et orange',fond:'linear-gradient(135deg,#1a237e,#4527a0 60%,#f39c2c)'},
+ 'solidarite':{icone:'🤝',libelle:'Turquoise et orange',fond:'linear-gradient(135deg,#00695c,#2e7d4f 60%,#f39c2c)'},
+ 'autre':{icone:'📌',libelle:'Bleu et vert',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8 60%,#2e7d4f)'}
 };
-function optionsThemes(sel){return Object.keys(THEMES_EV).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+THEMES_EV[k].icone+' '+THEMES_EV[k].libelle+'</option>'}).join('')}
+/* Sélecteur visuel de dégradés : pastilles dégradées cliquables avec nom
+   de couleur, aucune icône. La valeur choisie va dans le champ caché
+   idCache (même clé stockée qu'avant, ex. 'fete'). */
+function selecteurDegradesHtml(idCache,sel){
+  if(!THEMES_EV[sel])sel='autre';
+  return '<input type="hidden" id="'+idCache+'" value="'+sel+'">'+
+    '<div class="degrades-ev" role="group" aria-label="Dégradé de fond de l’événement" data-degrade-pour="'+idCache+'">'+
+    Object.keys(THEMES_EV).map(function(k){var th=THEMES_EV[k];
+      return '<button type="button" class="degrade-ev'+(k===sel?' choisi':'')+'" data-degrade="'+k+'" aria-pressed="'+(k===sel?'true':'false')+'" title="Dégradé '+esc(th.libelle)+'" style="background:'+th.fond+'"><span>'+esc(th.libelle)+'</span><span class="degrade-coche" aria-hidden="true">✓</span></button>'}).join('')+
+    '</div>';
+}
+function brancherSelecteursDegrades(){
+  document.querySelectorAll('.degrades-ev').forEach(function(zone){
+    var cache=$(zone.dataset.degradePour);if(!cache)return;
+    zone.querySelectorAll('[data-degrade]').forEach(function(b){
+      b.onclick=function(){
+        cache.value=b.dataset.degrade;
+        zone.querySelectorAll('[data-degrade]').forEach(function(x){
+          var actif=x===b;x.classList.toggle('choisi',actif);x.setAttribute('aria-pressed',actif?'true':'false');
+        });
+      };
+    });
+  });
+}
 
 /* ---------- v1.4.0 : bibliothèque d'icônes du calendrier ----------
    Plus de 1 200 icônes, ce sont des émojis : du texte dessiné par le
@@ -1601,15 +1783,16 @@ function chercherIcones(q,cat){
     return motsQ.every(function(mq){return mots.some(function(m){return m.indexOf(mq)===0})});
   });
 }
-/* Sélecteur : champ de recherche + catégories + grille. onChoisir(emoji),
-   onChoisir('') = revenir à l'icône du thème. */
+/* Sélecteur d'icône : champ de recherche + catégories + grille.
+   onChoisir(emoji) ; le bouton par défaut revient à 📌. L'icône est
+   indépendante du dégradé de fond. */
 function monterPicker(zone,iconeActuelle,onChoisir){
   zone.innerHTML='<div class="picker"><div class="rangee">'+
     '<input type="search" placeholder="🔎 Rechercher : pétanque, fête, marché…" aria-label="Rechercher une icône">'+
     '<select aria-label="Catégorie d’icônes"><option value="">Toutes les catégories</option>'+
     ICONES_CATS.map(function(c,i){return '<option value="'+i+'">'+esc(c)+'</option>'}).join('')+'</select></div>'+
     '<div class="picker-grille"></div><div class="picker-info"></div>'+
-    '<button type="button" class="btn gris petit" data-picker-theme>Icône du thème (par défaut)</button></div>';
+    '<button type="button" class="btn gris petit" data-picker-defaut>Icône par défaut 📌</button></div>';
   var champ=zone.querySelector('input'),sel=zone.querySelector('select'),
       grille=zone.querySelector('.picker-grille'),info=zone.querySelector('.picker-info');
   function dessiner(){
@@ -1623,7 +1806,7 @@ function monterPicker(zone,iconeActuelle,onChoisir){
     });
   }
   champ.oninput=dessiner;sel.onchange=dessiner;
-  zone.querySelector('[data-picker-theme]').onclick=function(){iconeActuelle='';dessiner();onChoisir('')};
+  zone.querySelector('[data-picker-defaut]').onclick=function(){iconeActuelle='📌';dessiner();onChoisir('📌')};
   dessiner();
 }
 
@@ -1799,32 +1982,19 @@ function rendre(){
     (estSuperAdmin()?'<div class="carte"><h3>Publier une info (super administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+champPublication('news')+'<button class="btn" id="btn-news">Publier</button></div>':'')+
     DATA.news.map(function(n){return '<div class="carte"><h3>'+esc(n.title)+badgePublication(n)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estSuperAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml;
 
-  // Calendrier
-  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
-    (estSuperAdmin()?'<div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
+  // Calendrier (v2.2.0 : description courte dans la liste, longue en grand au clic, tout modifiable)
+  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu. Touchez un événement pour l’ouvrir en grand avec tous les détails.</p>'+
+    (estSuperAdmin()?'<div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre" maxlength="160"><label>Dégradé de fond (couleur de l’événement)</label>'+selecteurDegradesHtml('ev-theme','autre')+'<p class="petit meta">Choisissez une couleur de fond. L’icône se choisit séparément ci-dessous et s’affiche à côté du titre.</p><label>Icône de l’événement (affichée à côté du titre) <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu" maxlength="160"><label>Description courte (affichée dans la liste)</label><textarea id="ev-desc" rows="3" maxlength="2000" placeholder="Ex. : Le tournoi de pétanque annuel du comité sera organisé…"></textarea><label>Description longue détaillée (visible en ouvrant l’événement en grand : règles, doublette, prix par personne…)</label><textarea id="ev-desc-longue" rows="7" maxlength="8000" placeholder="Ex. : Tournoi en doublette, 5 € par personne, inscriptions sur place dès 13h30, règles…"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
     DATA.events.map(function(e){var th=THEMES_EV[e.theme]||THEMES_EV.autre;
-      var interets=e.interests||[];
-      function nb(c){return interets.filter(function(i){return i.choice===c}).length}
-      function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
-      var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
-      function btnInteret(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet="'+e.id+':'+c+'" class="'+(mon&&mon.choice===c?'actif-'+c:'')+'">'+emoji+' '+nb(c)+'<small>'+lib+'</small></button>'}
-      var photos=(e.photos||[]),approuvees=photos.filter(function(m){return (m.status||'published')!=='pending'}),
-          enAttente=photos.filter(function(m){return m.status==='pending'});
-      function vignette(m){return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'"><img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'"><div class="media-texte"><b>'+esc(m.title)+'</b><span class="meta">par '+esc(m.authorName||'')+'</span></div></button>'+
-        ((estAdmin()&&m.status==='pending')?'<button class="btn vert petit" data-valider-photo="'+m.id+'" style="margin-top:6px">✓ Valider</button> ':'')+
-        ((estAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>'}
-      return '<div class="carte"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
-      '<div class="interets">'+btnInteret('interested','👍','Intéressé')+btnInteret('maybe','❓','Peut-être')+btnInteret('not','👎','Pas intéressé')+'</div></div>'+
-      '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
-      (estAdmin()&&interets.length?'<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
+      return '<div class="carte"><div class="ev-tete"><div class="ev-bandeau" data-voir-ev="'+e.id+'" role="button" tabindex="0" title="Ouvrir en grand" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
+      interetsEvenementHtml(e)+'</div>'+
+      (e.description?'<p>'+texteHtml(e.description)+'</p>':'')+
+      '<div class="rangee"><button class="btn gris petit" data-voir-ev="'+e.id+'">📖 '+(e.longDescription?'Voir tous les détails':'Ouvrir en grand')+'</button></div>'+
+      nomsInteretsHtml(e)+
       '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
       boutonsPublication('event',e.id,e)+
-      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
-      '<h4 style="margin:14px 0 8px">📸 Photos de l’événement</h4>'+
-      (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
-      (enAttente.length?'<p class="petit"><b>⏳ En attente de validation</b> '+(estAdmin()?'(administrateurs : validez ou supprimez)':'(vos photos, visibles après validation par un administrateur)')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
-      '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
-      '<input id="photo-ev-'+e.id+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'">Envoyer la photo</button>'+
+      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">✏️ Modifier l’événement</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div>'+formulaireEditionEvenementHtml(e):'')+
+      photosEvenementHtml(e,'')+
       '</div>'}).join('');
 
   // Propositions
@@ -1868,6 +2038,7 @@ function rendre(){
   rendreGalerie();
   rendreAide();
   brancherActions();
+  majDetailEvenement();
   if(estAdmin()){rendreAdmin();rendreStats()}
 }
 
@@ -1881,7 +2052,7 @@ function rendreAide(){
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
   '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
 
-  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier : un administrateur les valide avant publication.</p></div>'+
+  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier : un administrateur les valide avant publication.</p><p>Touchez un événement du Calendrier pour l’<b>ouvrir en grand</b> : description complète et tous les détails (règles, prix, inscriptions…), intérêts et photos.</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
@@ -2156,28 +2327,35 @@ function brancherActions(){
   on('[data-interet]',function(el){var t=el.dataset.interet.split(':');faire(function(){return api('POST','/api/events/'+t[0]+'/interest',{choice:t[1]})})});
   on('[data-valider-photo]',function(el){faire(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
   on('[data-envoyer-photo-ev]',function(el){var id=el.dataset.envoyerPhotoEv;
-    faire(async function(){var photo=await preparerPhotoInput($('photo-ev-'+id));
+    faire(async function(){var photo=await preparerPhotoInput($(el.dataset.photoInput||('photo-ev-'+id)));
       if(!photo.imageBase64)throw new Error('Choisissez une photo');
       var r=await api('POST','/api/events/'+id+'/photos',photo);
       if(r.enAttente)msg('Photo envoyée : elle paraîtra après validation par un administrateur ✓');
       return r})});
   on('[data-del-news]',function(el){if(confirm('Supprimer cette info ?'))faire(function(){return api('DELETE','/api/news/'+el.dataset.delNews)})});
-  var evIcone='';
-  if($('ev-picker'))monterPicker($('ev-picker'),'',function(emoji){evIcone=emoji;$('ev-icone-apercu').textContent=emoji||THEMES_EV[$('ev-theme').value].icone});
-  if($('ev-theme'))$('ev-theme').onchange=function(){if(!evIcone)$('ev-icone-apercu').textContent=THEMES_EV[$('ev-theme').value].icone};
-  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value},pub))},'Événement enregistré')};
-  document.querySelectorAll('[data-theme-ev]').forEach(function(sel){sel.onchange=function(){faire(function(){return api('PUT','/api/events/'+sel.dataset.themeEv,{theme:sel.value})},'Thème mis à jour')}});
-  on('[data-icone-ev]',function(el){
-    var zone=$('picker-'+el.dataset.iconeEv),ev=DATA.events.filter(function(x){return x.id===el.dataset.iconeEv})[0];
-    if(!zone.classList.contains('cache')){zone.classList.add('cache');zone.innerHTML='';return}
-    zone.classList.remove('cache');
-    monterPicker(zone,(ev&&ev.icone)||'',function(emoji){faire(function(){return api('PUT','/api/events/'+el.dataset.iconeEv,{icone:emoji})},emoji?'Icône mise à jour':'Icône du thème rétablie')});
-  });
+  brancherSelecteursDegrades();
+  var evIcone='📌';
+  if($('ev-picker'))monterPicker($('ev-picker'),'📌',function(emoji){evIcone=emoji||'📌';$('ev-icone-apercu').textContent=evIcone});
+  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value,longDescription:$('ev-desc-longue').value},pub))},'Événement enregistré')};
   on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
-  on('[data-edit-ev]',function(el){var ev=DATA.events.filter(function(x){return x.id===el.dataset.editEv})[0];
-    var d=prompt('Date de début (AAAA-MM-JJ), vide = à confirmer',ev?ev.date:'');if(d===null)return;
-    var f=prompt('Date de fin (AAAA-MM-JJ), vide = un seul jour',ev?(ev.dateEnd||''):'');if(f===null)return;
-    faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d,dateEnd:f})},'Dates mises à jour')});
+  // v2.2.0 : ouvrir en grand + tout modifier
+  document.querySelectorAll('#onglet-calendrier [data-voir-ev]').forEach(function(el){
+    el.onclick=function(){ouvrirDetailEvenement(el.dataset.voirEv)};
+    el.onkeydown=function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ouvrirDetailEvenement(el.dataset.voirEv)}};
+  });
+  on('[data-edit-ev]',function(el){ouvrirEditionEvenement(el.dataset.editEv)});
+  on('[data-cancel-edit-ev]',function(el){var z=$('edition-ev-'+el.dataset.cancelEditEv);if(z)z.classList.add('cache')});
+  on('[data-save-ev]',function(el){var id=el.dataset.saveEv;
+    faire(function(){return api('PUT','/api/events/'+id,{
+      title:$('edit-ev-'+id+'-titre').value,
+      theme:$('edit-ev-'+id+'-theme').value,
+      icone:EDIT_ICONES[id]||'📌',
+      date:$('edit-ev-'+id+'-date').value,
+      dateEnd:$('edit-ev-'+id+'-date-fin').value,
+      place:$('edit-ev-'+id+'-lieu').value,
+      description:$('edit-ev-'+id+'-desc').value,
+      longDescription:$('edit-ev-'+id+'-desc-longue').value
+    })},'Événement mis à jour ✓')});
   b=$('btn-prop');if(b)b.onclick=function(){faire(function(){return api('POST','/api/proposals',{title:$('prop-titre').value,body:$('prop-texte').value})},'Proposition envoyée, merci !')};
   on('[data-support]',function(el){faire(function(){return api('POST','/api/proposals/'+el.dataset.support+'/support',{})})});
   on('[data-com-prop]',function(el){var id=el.dataset.comProp;faire(function(){return api('POST','/api/proposals/'+id+'/comments',{body:$('com-prop-'+id).value})})});

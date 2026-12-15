@@ -1,5 +1,9 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.1.1
+/* Comité de Beaulieu — application collaborative v2.2.0
+   v2.2.0 : événements du Calendrier entièrement modifiables (titre,
+   thème, icône, dates début/fin, lieu, description courte et longue
+   détaillée longDescription, 8000 caractères max) et vue détaillée
+   en grand au clic (détails, intérêts, photos).
    v2.1.1 : onglet Sondages ; publication programmée/brouillon (infos,
    calendrier, newsletter/photos, sondages) ; animations date début/fin,
    intéressé/peut-être/pas intéressé + rappel push la veille ; photos
@@ -44,7 +48,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.1.1';
+const VERSION = '2.2.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -64,7 +68,10 @@ const cleanBirthDate = (v) => {
 const EVENT_THEMES = ['petanque','vide-grenier','fete','noel','reunion','sport','musique','nature','enfants','marche','atelier','repas','cinema','solidarite','autre'];
 const cleanTheme = (v) => EVENT_THEMES.includes(clean(v, 40)) ? clean(v, 40) : 'autre';
 // v1.4.0 : icône d'événement choisie dans la bibliothèque (émoji en texte).
-// '' = icône du thème. Tout ce qui n'est pas un émoji est rejeté.
+// '' = ancien événement sans icône propre (icône historique affichée).
+// L'interface v2.2.0 envoie toujours une icône explicite (défaut 📌),
+// indépendante du dégradé de fond (champ theme, clés inchangées).
+// Tout ce qui n'est pas un émoji est rejeté.
 /* ---------- v2.1.1 : publication programmée / brouillon ----------
    publishAt = horodatage ms de publication (null = immédiat), draft = true
    = brouillon sans date. Invisible pour les non-super-admins avant l'heure,
@@ -293,10 +300,10 @@ function seedState() {
     version: 1, rolesV15: true,
     members: [], tokens: [], sessions: [],
     events: [
-      { id: id(), title: 'Tournoi de pétanque', theme: 'petanque', icone: '🎯', date: '', place: 'Quartier de Beaulieu', description: 'Animation envisagée en début d’année. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Vide-grenier', theme: 'vide-grenier', icone: '🧺', date: '', place: 'Quartier de Beaulieu', description: 'Emplacements loués, buvette. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Fête du quartier', theme: 'fete', icone: '🎉', date: '', place: 'Quartier de Beaulieu', description: 'Fête annuelle, petit marché et atelier nettoyage. Date à confirmer.', createdAt: t },
-      { id: id(), title: 'Noël des Restos du Cœur — bourse aux jouets', theme: 'noel', icone: '🎄', date: '', place: 'Quartier de Beaulieu', description: 'Fin novembre / début décembre : vente, troc et don de jouets au profit des Restos du Cœur.', createdAt: t },
+      { id: id(), title: 'Tournoi de pétanque', theme: 'petanque', icone: '🎯', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Animation envisagée en début d’année. Date à confirmer.', createdAt: t },
+      { id: id(), title: 'Vide-grenier', theme: 'vide-grenier', icone: '🧺', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Emplacements loués, buvette. Date à confirmer.', createdAt: t },
+      { id: id(), title: 'Fête du quartier', theme: 'fete', icone: '🎉', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fête annuelle, petit marché et atelier nettoyage. Date à confirmer.', createdAt: t },
+      { id: id(), title: 'Noël des Restos du Cœur — bourse aux jouets', theme: 'noel', icone: '🎄', date: '', place: 'Quartier de Beaulieu', longDescription: '', description: 'Fin novembre / début décembre : vente, troc et don de jouets au profit des Restos du Cœur.', createdAt: t },
     ],
     proposals: [], questions: [], polls: [], pushSubscriptions: [], reminders: [], vapid: null, urgent: null,
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
@@ -340,6 +347,7 @@ async function initDb() {
     if (m.alertSignalementPush === undefined) m.alertSignalementPush = true;
   });
   state.events.forEach(e => { if (!e.theme) e.theme = 'autre'; if (e.icone === undefined) e.icone = '';
+    if (e.longDescription === undefined) e.longDescription = ''; // v2.2.0 description longue détaillée
     if (e.dateEnd === undefined) e.dateEnd = ''; if (!Array.isArray(e.interests)) e.interests = [];
     if (e.publishAt === undefined) e.publishAt = null; if (e.draft === undefined) e.draft = false;
     if (e.reminderSentAt === undefined) e.reminderSentAt = null; });
@@ -618,21 +626,32 @@ app.get('/api/content', requireAuth, (req, res) => {
 
 // Calendrier + infos : administrateurs uniquement
 app.post('/api/events', requireAuth, requireSuperAdmin, async (req, res) => {
-  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
+  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), longDescription: clean(req.body.longDescription, 8000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
   if (!e.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.events.push(e); await save(); res.json({ ok: true, event: e });
 });
 app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
-  ['title', 'place', 'description'].forEach(k => { if (req.body[k] !== undefined) e[k] = clean(req.body[k], k === 'description' ? 2000 : 200); });
-  if (req.body.date !== undefined) e.date = cleanDateJour(req.body.date);
-  if (req.body.dateEnd !== undefined) e.dateEnd = cleanDateJour(req.body.dateEnd);
-  if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
-  if (req.body.publishAt !== undefined) e.publishAt = cleanPublishAt(req.body.publishAt);
-  if (req.body.draft !== undefined) e.draft = !!req.body.draft;
-  if (req.body.theme !== undefined) e.theme = cleanTheme(req.body.theme);
-  if (req.body.icone !== undefined) e.icone = cleanIcone(req.body.icone);
+  // v2.2.0 : tout est modifiable — titre, thème, icône, dates, lieu,
+  // description courte (2000) et longue détaillée (8000). Validation
+  // complète avant toute mutation, pour ne rien corrompre si refus.
+  const nouveau = {};
+  if (req.body.title !== undefined) nouveau.title = clean(req.body.title, 160);
+  if (nouveau.title !== undefined && !nouveau.title) return res.status(400).json({ error: 'Titre obligatoire' });
+  if (req.body.place !== undefined) nouveau.place = clean(req.body.place, 160);
+  if (req.body.description !== undefined) nouveau.description = clean(req.body.description, 2000);
+  if (req.body.longDescription !== undefined) nouveau.longDescription = clean(req.body.longDescription, 8000);
+  if (req.body.date !== undefined) nouveau.date = cleanDateJour(req.body.date);
+  if (req.body.dateEnd !== undefined) nouveau.dateEnd = cleanDateJour(req.body.dateEnd);
+  const dateDebut = nouveau.date !== undefined ? nouveau.date : e.date;
+  const dateFin = nouveau.dateEnd !== undefined ? nouveau.dateEnd : e.dateEnd;
+  if (dateFin && dateDebut && dateFin < dateDebut) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
+  if (req.body.theme !== undefined) nouveau.theme = cleanTheme(req.body.theme);
+  if (req.body.icone !== undefined) nouveau.icone = cleanIcone(req.body.icone);
+  if (req.body.publishAt !== undefined) nouveau.publishAt = cleanPublishAt(req.body.publishAt);
+  if (req.body.draft !== undefined) nouveau.draft = !!req.body.draft;
+  Object.assign(e, nouveau);
   await save(); res.json({ ok: true, event: e });
 });
 app.delete('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
