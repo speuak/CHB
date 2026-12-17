@@ -39,6 +39,12 @@ nav button{border:0;background:none;min-height:54px;border-radius:14px;color:#6b
 nav button .tic{font-size:19px;line-height:1}
 nav button.actif{background:#efe9ff;color:#4a2390}
 .carte{background:var(--carte);border:1px solid #e4def5;border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(43,22,96,.06)}
+details.formulaire{margin:0 0 14px}
+details.formulaire>summary{list-style:none;display:inline-block;background:linear-gradient(90deg,#2e7d4f,#1b6ca8);color:#fff;font-weight:700;padding:11px 18px;border-radius:11px;cursor:pointer}
+details.formulaire>summary::-webkit-details-marker{display:none}
+details.formulaire .carte{margin-top:10px}
+.carte.element{border-left:5px solid #1b6ca8;background:#eef4fb}
+body[data-theme="sombre"] .carte.element{background:#1d2a44;border-left-color:#5aa7d6}
 h2{font-family:"Bricolage Grotesque","Public Sans",sans-serif;margin:4px 0 12px;font-size:22px;letter-spacing:-.01em}h3{margin:0 0 6px;font-size:18px}
 .meta{color:var(--gris);font-size:14px}.petit{font-size:14px}
 button.btn,input,select,textarea{font:inherit}
@@ -81,14 +87,6 @@ footer{color:var(--gris);font-size:14px;text-align:center;padding:8px}
 .ev-bandeau .ev-icone{font-size:44px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .ev-bandeau h3{color:#fff;margin:0}
 .ev-bandeau .meta{color:rgba(255,255,255,.92)}
-/* v2.2.0 : choix du dégradé de fond — pastilles dégradées cliquables, sans icône */
-.degrades-ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin:4px 0 6px}
-.degrade-ev{position:relative;border:3px solid transparent;border-radius:12px;min-height:58px;padding:8px 10px;color:#fff;font:inherit;font-weight:700;font-size:14px;line-height:1.2;text-align:left;cursor:pointer;display:flex;align-items:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
-.degrade-ev:hover{border-color:rgba(0,0,0,.35)}
-.degrade-ev:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-.degrade-ev.choisi{border-color:var(--orange);box-shadow:0 0 0 2px #fff,0 0 0 5px var(--orange)}
-.degrade-ev .degrade-coche{position:absolute;top:5px;right:7px;width:22px;height:22px;border-radius:50%;background:#fff;color:#b45f06;display:none;place-items:center;font-size:15px;text-shadow:none}
-.degrade-ev.choisi .degrade-coche{display:grid}
 .stats-choix{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .stats-choix button{flex:1 1 30%}
 .viz{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;justify-content:center;padding:8px 0}
@@ -157,26 +155,6 @@ body[data-theme="sombre"] td,body[data-theme="sombre"] th{border-color:#3b2f5e}
 body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
 #btn-vue-adherent{background:#fff;color:#4a2390}
 .camembert-icone{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-7px;margin-right:4px}
-/* v2.2.0 : événement en grand (vue détaillée) + formulaire de modification complet */
-.ev-bandeau[data-voir-ev]{cursor:pointer}
-.ev-bandeau[data-voir-ev]:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-.edition-ev{border:2px dashed #b9cdd8;border-radius:14px;padding:14px;margin:12px 0;background:#f7fbfd}
-body[data-theme="sombre"] .edition-ev{background:#2b2145;border-color:#55467f}
-#detail-evenement{position:fixed;inset:0;background:rgba(20,16,31,.72);z-index:90;overflow-y:auto;padding:14px}
-#detail-evenement .detail-carte{max-width:760px;margin:12px auto;background:var(--carte);color:var(--texte);border-radius:20px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-#detail-evenement .ev-bandeau{margin:0 0 14px;padding:24px 18px}
-#detail-evenement .ev-bandeau .ev-icone{font-size:58px}
-#detail-evenement .ev-bandeau h3{font-size:25px;line-height:1.2}
-.ev-long-desc{border-top:1px solid #e4def5;margin-top:14px;padding-top:6px}
-body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
-/* v2.3.0 : encart photos + galerie d'événement */
-.encart-photos-ev{margin:14px 0 8px}
-.btn-photos-ev{width:100%;justify-content:center;font-size:16px;padding:12px}
-#galerie-evenement{position:fixed;inset:0;background:rgba(20,16,31,.78);z-index:95;overflow-y:auto;padding:14px}
-#galerie-evenement .galerie-carte{max-width:860px;margin:12px auto;background:var(--carte);color:var(--texte);border-radius:20px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-#galerie-evenement .galerie{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-#visionneuse .nav-photo{flex:0 0 auto}
-#visionneuse .compteur-photo{color:#fff;font-weight:700;white-space:nowrap}
 </style>
 <script>try{var t=localStorage.getItem('chb-theme');if(t==='sombre')document.addEventListener('DOMContentLoaded',function(){document.body.dataset.theme='sombre'});var g=localStorage.getItem('chb-gros');if(g)document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('gros-'+g)})}catch(e){}</script>
 </head>
@@ -232,23 +210,20 @@ body[data-theme="sombre"] .ev-long-desc{border-color:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.5.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.1.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
 </main>
 
 
-<div id="detail-evenement" class="cache" role="dialog" aria-modal="true" aria-label="Événement en détail"></div>
-<div id="galerie-evenement" class="cache" role="dialog" aria-modal="true" aria-label="Photos de l’événement"></div>
 <div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
 var DATA=null, CONFIG=null, installPrompt=null, VUE_ADHERENT=false;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var MSG_TIMER=null;
-function msg(t,duree){var m=$('msg');m.textContent=t;m.style.display='block';if(MSG_TIMER)clearTimeout(MSG_TIMER);MSG_TIMER=setTimeout(function(){m.style.display='none'},duree||4500)}
+function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
 function dateFr(d){if(!d)return'Date à confirmer';var p=String(d).slice(0,10).split('-');if(p.length!==3)return esc(d);return p[2]+'/'+p[1]+'/'+p[0]}
 async function api(method,url,body){
   var r=await fetch(url,{method:method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -286,210 +261,13 @@ function datesEvenement(e){
   if(e.dateEnd&&e.dateEnd!==e.date)return'du '+dateFr(e.date)+' au '+dateFr(e.dateEnd);
   return dateFr(e.date);
 }
-
-/* ---------- v2.2.0 : événement en grand + modification complète ---------- */
-var DETAIL_EV_ID=null, EDIT_ICONES={};
-function texteHtml(s){return esc(s||'').replace(/\n/g,'<br>')}
-function interetsEvenementHtml(e){
-  var interets=e.interests||[];
-  function nb(c){return interets.filter(function(i){return i.choice===c}).length}
-  var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
-  function btn(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet="'+e.id+':'+c+'" class="'+(mon&&mon.choice===c?'actif-'+c:'')+'">'+emoji+' '+nb(c)+'<small>'+lib+'</small></button>'}
-  return '<div class="interets">'+btn('interested','👍','Intéressé')+btn('maybe','❓','Peut-être')+btn('not','👎','Pas intéressé')+'</div>';
-}
-function nomsInteretsHtml(e){
-  var interets=e.interests||[];
-  if(!estAdmin()||!interets.length)return '';
-  function nb(c){return interets.filter(function(i){return i.choice===c}).length}
-  function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
-  return '<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+
-    (nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+
-    (nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>';
-}
-var GALERIE_EV_ID=null;
-function photosVisiblesEvenement(e){
-  var photos=(e&&e.photos)||[];
-  return {
-    approuvees:photos.filter(function(m){return (m.status||'published')!=='pending'}),
-    enAttente:photos.filter(function(m){return m.status==='pending'})
-  };
-}
-function photosEvenementHtml(e,suffixe){
-  var tri=photosVisiblesEvenement(e),approuvees=tri.approuvees,enAttente=tri.enAttente;
-  var total=approuvees.length+enAttente.length;
-  var inputId='photo-ev'+suffixe+'-'+e.id;
-  return '<div class="encart-photos-ev">'+
-    (total
-      ?'<button type="button" class="btn gris btn-photos-ev" data-voir-photos-ev="'+e.id+'">📸 Voir les photos de l’événement ('+total+')</button>'+
-       (enAttente.length?'<p class="petit meta" style="margin:6px 0 0">⏳ '+enAttente.length+' photo(s) en attente de validation'+(estAdmin()?' — à valider dans la galerie':' (vos photos, visibles après validation par un administrateur)')+'</p>':'')
-      :'<p class="petit meta">📸 Pas encore de photo publiée pour cet événement.</p>')+
-    '<label class="petit">Envoyer des photos de cet événement (validées par un administrateur avant publication) — vous pouvez en sélectionner plusieurs d’un coup, 20 maximum par envoi</label>'+
-    '<input id="'+inputId+'" type="file" accept="image/*" multiple data-photo-ev-input="1"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'" data-photo-input="'+inputId+'">Envoyer les photos</button></div>';
-}
-function galerieEvenementHtml(e){
-  var tri=photosVisiblesEvenement(e),approuvees=tri.approuvees,enAttente=tri.enAttente;
-  var toutes=approuvees.concat(enAttente);
-  function vignette(m){
-    var idx=toutes.indexOf(m);
-    return '<div><button type="button" class="media-carte" data-galerie-photo="'+idx+'" title="Agrandir"><img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'"><div class="media-texte"><b>'+esc(m.title)+'</b><span class="meta">par '+esc(m.authorName||'')+(m.status==='pending'?' · ⏳ en attente':'')+(estAdmin()&&m.validatedByName?'<br>✓ validée par '+esc(m.validatedByName)+(m.validatedAt?' le '+new Date(m.validatedAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''):'')+'</span></div></button>'+
-      ((estAdmin()&&m.status==='pending')?'<button class="btn vert petit" data-galerie-valider="'+m.id+'" style="margin-top:6px">✓ Valider</button> ':'')+
-      ((estAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-galerie-del="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>';
-  }
-  return '<div class="galerie-carte">'+
-    '<div class="rangee" style="justify-content:space-between;align-items:center"><h3 style="margin:0">📸 Photos — '+esc(e.title)+' ('+toutes.length+')</h3>'+
-    '<button class="btn orange petit" data-fermer-galerie="1">✕ Fermer</button></div>'+
-    '<p class="petit meta">Touchez une miniature pour l’agrandir, puis faites défiler avec ‹ ›, les flèches du clavier ou en balayant.</p>'+
-    (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
-    (enAttente.length?'<h4 style="margin:16px 0 8px">⏳ En attente de validation</h4><p class="petit meta">'+(estAdmin()?'Administrateurs : validez ou supprimez ces photos.':'Vos photos, visibles par vous et les administrateurs, publiées après validation.')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
-    '</div>';
-}
-function brancherGalerieEvenement(){
-  var zone=$('galerie-evenement');if(!zone||!GALERIE_EV_ID)return;
-  async function faireGalerie(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(err){msg(err.message)}}
-  function on(sel,fn){zone.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
-  on('[data-fermer-galerie]',function(){fermerGalerieEvenement()});
-  on('[data-galerie-photo]',function(el){
-    var e=(DATA.events||[]).filter(function(x){return x.id===GALERIE_EV_ID})[0];if(!e)return;
-    var tri=photosVisiblesEvenement(e),toutes=tri.approuvees.concat(tri.enAttente);
-    var idx=parseInt(el.dataset.galeriePhoto,10);
-    if(toutes[idx])ouvrirVisionneuse(toutes[idx],toutes,idx);
-  });
-  on('[data-galerie-valider]',function(el){faireGalerie(function(){return api('POST','/api/media/'+el.dataset.galerieValider+'/validate',{})},'Photo validée et publiée ✓')});
-  on('[data-galerie-del]',function(el){if(confirm('Supprimer définitivement cette photo ?'))faireGalerie(function(){return api('DELETE','/api/media/'+el.dataset.galerieDel)},'Photo supprimée')});
-}
-function ouvrirGalerieEvenement(id){
-  var e=(DATA.events||[]).filter(function(x){return x.id===id})[0];if(!e)return;
-  GALERIE_EV_ID=id;
-  var zone=$('galerie-evenement');
-  zone.innerHTML=galerieEvenementHtml(e);
-  zone.classList.remove('cache');document.body.style.overflow='hidden';zone.scrollTop=0;
-  zone.onclick=function(ev){if(ev.target===zone)fermerGalerieEvenement()};
-  brancherGalerieEvenement();
-}
-function fermerGalerieEvenement(){
-  GALERIE_EV_ID=null;
-  var zone=$('galerie-evenement');zone.classList.add('cache');zone.innerHTML='';
-  if(!DETAIL_EV_ID&&$('visionneuse').classList.contains('cache'))document.body.style.overflow='';
-}
-function majGalerieEvenement(){
-  if(!GALERIE_EV_ID)return;
-  var e=(DATA.events||[]).filter(function(x){return x.id===GALERIE_EV_ID})[0];
-  if(!e){fermerGalerieEvenement();return}
-  $('galerie-evenement').innerHTML=galerieEvenementHtml(e);
-  brancherGalerieEvenement();
-}
-function formulaireEditionEvenementHtml(e){
-  var th=THEMES_EV[e.theme]||THEMES_EV.autre;
-  return '<div id="edition-ev-'+e.id+'" class="edition-ev cache"><h4 style="margin:0 0 10px">✏️ Modifier l’événement</h4>'+
-    '<label>Titre</label><input id="edit-ev-'+e.id+'-titre" value="'+esc(e.title)+'" maxlength="160">'+
-    '<label>Dégradé de fond (couleur de l’événement)</label>'+selecteurDegradesHtml('edit-ev-'+e.id+'-theme',e.theme||'autre')+
-    '<p class="petit meta">Choisissez une couleur de fond. L’icône se choisit séparément ci-dessous et s’affiche à côté du titre.</p>'+
-    '<label>Icône de l’événement (affichée à côté du titre) <span class="ev-icone-choisie" id="edit-ev-'+e.id+'-icone-apercu">'+esc(e.icone||th.icone)+'</span></label><div id="picker-edit-'+e.id+'"></div>'+
-    '<label>Date de début</label><input id="edit-ev-'+e.id+'-date" type="date" value="'+esc(e.date||'')+'">'+
-    '<label>Date de fin (facultative, si plusieurs jours)</label><input id="edit-ev-'+e.id+'-date-fin" type="date" value="'+esc(e.dateEnd||'')+'">'+
-    '<label>Lieu</label><input id="edit-ev-'+e.id+'-lieu" value="'+esc(e.place||'')+'" maxlength="160">'+
-    '<label>Description courte (affichée dans la liste)</label><textarea id="edit-ev-'+e.id+'-desc" rows="3" maxlength="2000" placeholder="Ex. : Le tournoi de pétanque annuel du comité sera organisé…">'+esc(e.description||'')+'</textarea>'+
-    '<label>Description longue détaillée (visible en ouvrant l’événement en grand : règles, doublette, prix par personne…)</label>'+
-    '<textarea id="edit-ev-'+e.id+'-desc-longue" rows="7" maxlength="8000" placeholder="Ex. : Tournoi en doublette, 5 € par personne, inscriptions sur place dès 13h30, règles…">'+esc(e.longDescription||'')+'</textarea>'+
-    '<div class="rangee"><button class="btn vert petit" data-save-ev="'+e.id+'">Enregistrer les modifications</button>'+
-    '<button class="btn gris petit" data-cancel-edit-ev="'+e.id+'">Annuler</button></div></div>';
-}
-function ouvrirEditionEvenement(id,forcerOuvert){
-  var zone=$('edition-ev-'+id);if(!zone)return;
-  var ouvrir=forcerOuvert?true:zone.classList.contains('cache');
-  zone.classList.toggle('cache',!ouvrir);
-  if(!ouvrir)return;
-  var ev=(DATA.events||[]).filter(function(x){return x.id===id})[0];if(!ev)return;
-  // Ancien événement sans icône propre : on reprend son icône historique
-  // comme icône explicite, pour que changer le dégradé ne la modifie pas.
-  EDIT_ICONES[id]=ev.icone||(THEMES_EV[ev.theme]||THEMES_EV.autre).icone;
-  var apercu=$('edit-ev-'+id+'-icone-apercu');
-  monterPicker($('picker-edit-'+id),EDIT_ICONES[id],function(emoji){
-    EDIT_ICONES[id]=emoji||'📌';
-    apercu.textContent=EDIT_ICONES[id];
-  });
-  zone.scrollIntoView({behavior:'smooth',block:'center'});
-}
-function detailEvenementHtml(e){
-  var th=THEMES_EV[e.theme]||THEMES_EV.autre;
-  return '<div class="detail-carte">'+
-    '<div class="rangee" style="justify-content:flex-end;margin-bottom:10px"><button class="btn orange petit" data-fermer-detail="1">✕ Fermer</button></div>'+
-    '<div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div>'+
-    '<div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
-    interetsEvenementHtml(e)+'</div>'+
-    (e.description?'<p>'+texteHtml(e.description)+'</p>':'')+
-    (e.longDescription?'<div class="ev-long-desc"><h4>📖 Tous les détails</h4><p>'+texteHtml(e.longDescription)+'</p></div>'
-      :'<p class="petit meta">Pas de détails supplémentaires pour cet événement.</p>')+
-    nomsInteretsHtml(e)+
-    '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
-    boutonsPublication('event',e.id,e)+
-    (estSuperAdmin()?'<div class="rangee" style="margin-top:8px"><button class="btn gris petit" data-modifier-depuis-detail="'+e.id+'">✏️ Modifier l’événement</button>'+
-      '<button class="btn rouge petit" data-del-ev-detail="'+e.id+'">Supprimer</button></div>':'')+
-    photosEvenementHtml(e,'-detail')+
-    '</div>';
-}
-function brancherDetailEvenement(){
-  var zone=$('detail-evenement');if(!zone||!DETAIL_EV_ID)return;
-  async function faireDetail(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(err){msg(err.message)}}
-  function on(sel,fn){zone.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
-  on('[data-fermer-detail]',function(){fermerDetailEvenement()});
-  on('[data-interet]',function(el){var t=el.dataset.interet.split(':');faireDetail(function(){return api('POST','/api/events/'+t[0]+'/interest',{choice:t[1]})})});
-  on('[data-voir-media]',function(el){var m=trouverMedia(el.dataset.voirMedia);if(m)ouvrirVisionneuse(m)});
-  on('[data-voir-photos-ev]',function(el){ouvrirGalerieEvenement(el.dataset.voirPhotosEv)});
-  on('[data-valider-photo]',function(el){faireDetail(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
-  on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faireDetail(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
-  on('[data-envoyer-photo-ev]',function(el){envoyerPhotosEvenement(el)});
-  brancherInputsPhotosEv();
-  var routesPub={news:'/api/news/',event:'/api/events/',poll:'/api/polls/',media:'/api/admin/media/'};
-  on('[data-publier-now]',function(el){var t=el.dataset.publierNow.split(':');faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:null,draft:false})},'Publié maintenant ✓')});
-  on('[data-programmer]',function(el){var t=el.dataset.programmer.split(':');
-    var v=prompt('Date et heure de publication (AAAA-MM-JJ HH:MM), vide = brouillon sans date');
-    if(v===null)return;
-    if(!v.trim()){faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:null,draft:true})},'Mis en brouillon');return}
-    var d=new Date(v.replace(' ','T'));if(isNaN(d))return msg('Date illisible : utilisez AAAA-MM-JJ HH:MM');
-    faireDetail(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:d.getTime(),draft:false})},'Publication programmée ✓')});
-  on('[data-modifier-depuis-detail]',function(el){var id=el.dataset.modifierDepuisDetail;fermerDetailEvenement();ouvrirEditionEvenement(id,true)});
-  on('[data-del-ev-detail]',function(el){if(confirm('Supprimer cet événement ?'))faireDetail(async function(){await api('DELETE','/api/events/'+el.dataset.delEvDetail);fermerDetailEvenement()})});
-}
-function ouvrirDetailEvenement(id){
-  var e=(DATA.events||[]).filter(function(x){return x.id===id})[0];if(!e)return;
-  DETAIL_EV_ID=id;
-  var zone=$('detail-evenement');
-  zone.innerHTML=detailEvenementHtml(e);
-  zone.classList.remove('cache');document.body.style.overflow='hidden';zone.scrollTop=0;
-  zone.onclick=function(ev){if(ev.target===zone)fermerDetailEvenement()};
-  brancherDetailEvenement();
-}
-function fermerDetailEvenement(){
-  DETAIL_EV_ID=null;
-  var zone=$('detail-evenement');zone.classList.add('cache');zone.innerHTML='';
-  if($('visionneuse').classList.contains('cache')&&!GALERIE_EV_ID)document.body.style.overflow='';
-}
-function majDetailEvenement(){
-  if(!DETAIL_EV_ID)return;
-  var e=(DATA.events||[]).filter(function(x){return x.id===DETAIL_EV_ID})[0];
-  if(!e){fermerDetailEvenement();return}
-  $('detail-evenement').innerHTML=detailEvenementHtml(e);
-  brancherDetailEvenement();
-}
-
 function libelleRole(r){return r==='superadmin'?'Super admin':r==='admin'?'Admin (lecture seule)':'Adhérent'}
 /* ---------- v2.0.0 : fichiers, vignettes, plein écran ---------- */
 function tailleLisible(n){if(n<1024)return n+' o';if(n<1024*1024)return Math.round(n/1024)+' Ko';return (n/1024/1024).toFixed(1).replace('.',',')+' Mo'}
 function mediaUrl(m,thumb){return '/api/media/'+m.id+(thumb&&m.hasThumb?'/thumb':'/file')}
-var VISIONNEUSE_LISTE=null,VISIONNEUSE_INDEX=0;
-function ouvrirVisionneuse(m,liste,index){
-  VISIONNEUSE_LISTE=(liste&&liste.length)?liste:null;
-  VISIONNEUSE_INDEX=VISIONNEUSE_LISTE?Math.max(0,Math.min(index||0,VISIONNEUSE_LISTE.length-1)):0;
-  afficherVisionneuse(m);
-}
-function afficherVisionneuse(m){
+function ouvrirVisionneuse(m){
   var v=$('visionneuse'),url='/api/media/'+m.id+'/file';
-  var nav=VISIONNEUSE_LISTE&&VISIONNEUSE_LISTE.length>1;
-  v.innerHTML='<div class="barre"><b>'+esc(m.title)+'</b>'+(estAdmin()&&m.validatedByName?'<span class="meta">✓ validée par '+esc(m.validatedByName)+(m.validatedAt?' le '+new Date(m.validatedAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'')+'</span>':'')+
-    (nav?'<span class="compteur-photo">'+(VISIONNEUSE_INDEX+1)+' / '+VISIONNEUSE_LISTE.length+'</span>'+
-      '<button class="btn gris petit nav-photo" id="vis-prec" aria-label="Photo précédente">‹ Précédente</button>'+
-      '<button class="btn gris petit nav-photo" id="vis-suiv" aria-label="Photo suivante">Suivante ›</button>':'')+
+  v.innerHTML='<div class="barre"><b>'+esc(m.title)+'</b>'+
     '<a class="btn gris petit" href="'+url+'" target="_blank" rel="noopener">Ouvrir / télécharger</a>'+
     '<button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div>'+
     '<div class="contenu">'+(m.mime==='application/pdf'
@@ -497,38 +275,10 @@ function afficherVisionneuse(m){
       :'<img src="'+url+'" alt="'+esc(m.title)+'">')+'</div>';
   v.classList.remove('cache');document.body.style.overflow='hidden';
   $('vis-fermer').onclick=fermerVisionneuse;
-  if(nav){
-    $('vis-prec').onclick=function(){defilerVisionneuse(-1)};
-    $('vis-suiv').onclick=function(){defilerVisionneuse(1)};
-    var debutX=null;
-    v.ontouchstart=function(e){debutX=e.changedTouches[0].clientX};
-    v.ontouchend=function(e){
-      if(debutX===null)return;
-      var dx=e.changedTouches[0].clientX-debutX;debutX=null;
-      if(dx<=-40)defilerVisionneuse(1);else if(dx>=40)defilerVisionneuse(-1);
-    };
-  }else{v.ontouchstart=null;v.ontouchend=null}
   v.onclick=function(e){if(e.target===v||e.target.classList.contains('contenu'))fermerVisionneuse()};
 }
-function defilerVisionneuse(sens){
-  if(!VISIONNEUSE_LISTE||VISIONNEUSE_LISTE.length<2)return;
-  VISIONNEUSE_INDEX=(VISIONNEUSE_INDEX+sens+VISIONNEUSE_LISTE.length)%VISIONNEUSE_LISTE.length;
-  afficherVisionneuse(VISIONNEUSE_LISTE[VISIONNEUSE_INDEX]);
-}
-function fermerVisionneuse(){
-  var v=$('visionneuse');v.classList.add('cache');v.innerHTML='';
-  VISIONNEUSE_LISTE=null;VISIONNEUSE_INDEX=0;
-  if(!DETAIL_EV_ID&&!GALERIE_EV_ID)document.body.style.overflow='';
-}
-document.addEventListener('keydown',function(e){
-  var visOuverte=!$('visionneuse').classList.contains('cache');
-  if(visOuverte&&e.key==='ArrowLeft'){defilerVisionneuse(-1);return}
-  if(visOuverte&&e.key==='ArrowRight'){defilerVisionneuse(1);return}
-  if(e.key!=='Escape')return;
-  if(visOuverte)fermerVisionneuse();
-  else if(GALERIE_EV_ID)fermerGalerieEvenement();
-  else fermerDetailEvenement();
-});
+function fermerVisionneuse(){var v=$('visionneuse');v.classList.add('cache');v.innerHTML='';document.body.style.overflow=''}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')fermerVisionneuse()});
 function trouverMedia(id){
   var tous=(DATA.media||[]).slice();
   (DATA.events||[]).forEach(function(e){tous=tous.concat(e.photos||[])});
@@ -571,109 +321,26 @@ async function preparerPhotoInput(input){
   return {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename};
 }
 
-/* v2.3.1 : envoi de plusieurs photos d'événement d'un coup.
-   Sélection multiple dans le sélecteur de fichiers, envoi une par une
-   (compression automatique de chacune, comme avant) avec progression,
-   20 photos maximum par envoi, erreurs par photo sans perdre les
-   autres. Validation admin inchangée côté serveur : les photos des
-   adhérents et admins partent en attente, celles du super admin sont
-   publiées directement. */
-var MAX_PHOTOS_EV=20;
-function brancherInputsPhotosEv(){
-  document.querySelectorAll('[data-photo-ev-input]').forEach(function(input){
-    input.onchange=function(){
-      var n=input.files?input.files.length:0;
-      var btn=document.querySelector('[data-envoyer-photo-ev][data-photo-input="'+input.id+'"]');
-      if(btn&&!btn.disabled)btn.textContent=n?('Envoyer les photos ('+n+')'):'Envoyer les photos';
-      if(n>MAX_PHOTOS_EV)msg('Trop de photos : '+n+' sélectionnées, '+MAX_PHOTOS_EV+' maximum par envoi. Resélectionnez-en '+MAX_PHOTOS_EV+' ou moins.',9000);
-    };
-  });
-}
-async function envoyerPhotosEvenement(el){
-  var id=el.dataset.envoyerPhotoEv;
-  var input=$(el.dataset.photoInput||('photo-ev-'+id));
-  var fichiers=input&&input.files?Array.prototype.slice.call(input.files):[];
-  if(!fichiers.length){msg('Choisissez au moins une photo');return}
-  if(fichiers.length>MAX_PHOTOS_EV){
-    msg('Trop de photos : '+fichiers.length+' sélectionnées, '+MAX_PHOTOS_EV+' maximum par envoi. Rien n’a été envoyé, resélectionnez-en '+MAX_PHOTOS_EV+' ou moins.',9000);
-    return;
-  }
-  var texteBouton=el.textContent;
-  el.disabled=true;
-  var ok=0,enAttente=false,echecs=[];
-  for(var i=0;i<fichiers.length;i++){
-    var f=fichiers[i];
-    el.textContent='Envoi photo '+(i+1)+'/'+fichiers.length+'…';
-    msg('Envoi des photos : '+(i+1)+' / '+fichiers.length+'…');
-    try{
-      var p=await preparerImage(f);
-      var r=await api('POST','/api/events/'+id+'/photos',
-        {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename});
-      ok++;if(r.enAttente)enAttente=true;
-    }catch(e){echecs.push(f.name+' ('+(e&&e.message?e.message:'erreur')+')')}
-  }
-  try{await charger()}catch(e){}
-  if(el.isConnected){el.disabled=false;el.textContent=texteBouton}
-  if(ok&&!echecs.length){
-    msg((ok===1?'Photo envoyée':ok+' photos envoyées')+' ✓'+
-      (enAttente?(ok===1?' Elle paraîtra après validation par un administrateur.':' Elles paraîtront après validation par un administrateur.'):''),6000);
-  }else if(ok){
-    msg(ok+' photo(s) envoyée(s), '+echecs.length+' en échec : '+echecs.join(' ; ')+'. Resélectionnez les photos en échec pour réessayer.',12000);
-  }else{
-    msg('Aucune photo envoyée : '+echecs.join(' ; '),12000);
-  }
-}
 
-
-/* ---------- v1.3.0 puis v2.2.0 : dégradés de fond des événements ----------
-   Les clés stockées (petanque, fete, autre…) et les dégradés sont
-   inchangés depuis la v1.3.0 : les anciens événements gardent exactement
-   leur couleur. Seul le choix change : on clique une pastille dégradée
-   nommée par sa couleur, plus une icône de thème qui n'apparaissait pas.
-   Le champ icone de chaque entrée ne sert plus qu'aux anciens événements
-   sans icône propre (affichage historique). L'icône d'un événement se
-   choisit séparément dans la bibliothèque et s'affiche à côté du titre. */
+/* ---------- v1.3.0 : thèmes visuels des événements ---------- */
 var THEMES_EV={
- 'petanque':{icone:'🎯',libelle:'Doré et vert',fond:'linear-gradient(135deg,#b7791f,#e0a526 55%,#2e7d4f)'},
- 'vide-grenier':{icone:'🧺',libelle:'Brun et orange',fond:'linear-gradient(135deg,#6d4c41,#a1887f 55%,#f39c2c)'},
- 'fete':{icone:'🎉',libelle:'Violet, rose et orange',fond:'linear-gradient(135deg,#7b1fa2,#c2185b 55%,#f39c2c)'},
- 'noel':{icone:'🎄',libelle:'Vert et rouge',fond:'linear-gradient(135deg,#14532d,#2e7d4f 55%,#b3261e)'},
- 'reunion':{icone:'🗣️',libelle:'Bleus',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8)'},
- 'sport':{icone:'⚽',libelle:'Bleu vers vert',fond:'linear-gradient(135deg,#1565c0,#2e7d4f)'},
- 'musique':{icone:'🎵',libelle:'Violet et rose',fond:'linear-gradient(135deg,#4527a0,#7b1fa2 60%,#c2185b)'},
- 'nature':{icone:'🌳',libelle:'Verts',fond:'linear-gradient(135deg,#1b5e20,#43a047 60%,#9ccc65)'},
- 'enfants':{icone:'🧒',libelle:'Orange et jaune',fond:'linear-gradient(135deg,#ef6c00,#f9a825 60%,#fdd835)'},
- 'marche':{icone:'🥕',libelle:'Vert et orange',fond:'linear-gradient(135deg,#33691e,#689f38 55%,#f39c2c)'},
- 'atelier':{icone:'🛠️',libelle:'Gris et orange',fond:'linear-gradient(135deg,#37474f,#607d8b 60%,#f39c2c)'},
- 'repas':{icone:'🍽️',libelle:'Rose et orange',fond:'linear-gradient(135deg,#ad1457,#e65100 70%)'},
- 'cinema':{icone:'🎬',libelle:'Bleu nuit et orange',fond:'linear-gradient(135deg,#1a237e,#4527a0 60%,#f39c2c)'},
- 'solidarite':{icone:'🤝',libelle:'Turquoise et orange',fond:'linear-gradient(135deg,#00695c,#2e7d4f 60%,#f39c2c)'},
- 'autre':{icone:'📌',libelle:'Bleu et vert',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8 60%,#2e7d4f)'}
+ 'petanque':{icone:'🎯',libelle:'Pétanque',fond:'linear-gradient(135deg,#b7791f,#e0a526 55%,#2e7d4f)'},
+ 'vide-grenier':{icone:'🧺',libelle:'Vide-grenier',fond:'linear-gradient(135deg,#6d4c41,#a1887f 55%,#f39c2c)'},
+ 'fete':{icone:'🎉',libelle:'Fête du quartier',fond:'linear-gradient(135deg,#7b1fa2,#c2185b 55%,#f39c2c)'},
+ 'noel':{icone:'🎄',libelle:'Noël / solidarité',fond:'linear-gradient(135deg,#14532d,#2e7d4f 55%,#b3261e)'},
+ 'reunion':{icone:'🗣️',libelle:'Réunion',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8)'},
+ 'sport':{icone:'⚽',libelle:'Sport',fond:'linear-gradient(135deg,#1565c0,#2e7d4f)'},
+ 'musique':{icone:'🎵',libelle:'Musique',fond:'linear-gradient(135deg,#4527a0,#7b1fa2 60%,#c2185b)'},
+ 'nature':{icone:'🌳',libelle:'Nature / nettoyage',fond:'linear-gradient(135deg,#1b5e20,#43a047 60%,#9ccc65)'},
+ 'enfants':{icone:'🧒',libelle:'Enfants / famille',fond:'linear-gradient(135deg,#ef6c00,#f9a825 60%,#fdd835)'},
+ 'marche':{icone:'🥕',libelle:'Marché de producteurs',fond:'linear-gradient(135deg,#33691e,#689f38 55%,#f39c2c)'},
+ 'atelier':{icone:'🛠️',libelle:'Atelier / bricolage',fond:'linear-gradient(135deg,#37474f,#607d8b 60%,#f39c2c)'},
+ 'repas':{icone:'🍽️',libelle:'Repas partagé',fond:'linear-gradient(135deg,#ad1457,#e65100 70%)'},
+ 'cinema':{icone:'🎬',libelle:'Cinéma plein air',fond:'linear-gradient(135deg,#1a237e,#4527a0 60%,#f39c2c)'},
+ 'solidarite':{icone:'🤝',libelle:'Solidarité',fond:'linear-gradient(135deg,#00695c,#2e7d4f 60%,#f39c2c)'},
+ 'autre':{icone:'📌',libelle:'Autre',fond:'linear-gradient(135deg,#0f4c75,#1b6ca8 60%,#2e7d4f)'}
 };
-/* Sélecteur visuel de dégradés : pastilles dégradées cliquables avec nom
-   de couleur, aucune icône. La valeur choisie va dans le champ caché
-   idCache (même clé stockée qu'avant, ex. 'fete'). */
-function selecteurDegradesHtml(idCache,sel){
-  if(!THEMES_EV[sel])sel='autre';
-  return '<input type="hidden" id="'+idCache+'" value="'+sel+'">'+
-    '<div class="degrades-ev" role="group" aria-label="Dégradé de fond de l’événement" data-degrade-pour="'+idCache+'">'+
-    Object.keys(THEMES_EV).map(function(k){var th=THEMES_EV[k];
-      return '<button type="button" class="degrade-ev'+(k===sel?' choisi':'')+'" data-degrade="'+k+'" aria-pressed="'+(k===sel?'true':'false')+'" title="Dégradé '+esc(th.libelle)+'" style="background:'+th.fond+'"><span>'+esc(th.libelle)+'</span><span class="degrade-coche" aria-hidden="true">✓</span></button>'}).join('')+
-    '</div>';
-}
-function brancherSelecteursDegrades(){
-  document.querySelectorAll('.degrades-ev').forEach(function(zone){
-    var cache=$(zone.dataset.degradePour);if(!cache)return;
-    zone.querySelectorAll('[data-degrade]').forEach(function(b){
-      b.onclick=function(){
-        cache.value=b.dataset.degrade;
-        zone.querySelectorAll('[data-degrade]').forEach(function(x){
-          var actif=x===b;x.classList.toggle('choisi',actif);x.setAttribute('aria-pressed',actif?'true':'false');
-        });
-      };
-    });
-  });
-}
+function optionsThemes(sel){return Object.keys(THEMES_EV).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+THEMES_EV[k].icone+' '+THEMES_EV[k].libelle+'</option>'}).join('')}
 
 /* ---------- v1.4.0 : bibliothèque d'icônes du calendrier ----------
    Plus de 1 200 icônes, ce sont des émojis : du texte dessiné par le
@@ -1940,16 +1607,15 @@ function chercherIcones(q,cat){
     return motsQ.every(function(mq){return mots.some(function(m){return m.indexOf(mq)===0})});
   });
 }
-/* Sélecteur d'icône : champ de recherche + catégories + grille.
-   onChoisir(emoji) ; le bouton par défaut revient à 📌. L'icône est
-   indépendante du dégradé de fond. */
+/* Sélecteur : champ de recherche + catégories + grille. onChoisir(emoji),
+   onChoisir('') = revenir à l'icône du thème. */
 function monterPicker(zone,iconeActuelle,onChoisir){
   zone.innerHTML='<div class="picker"><div class="rangee">'+
     '<input type="search" placeholder="🔎 Rechercher : pétanque, fête, marché…" aria-label="Rechercher une icône">'+
     '<select aria-label="Catégorie d’icônes"><option value="">Toutes les catégories</option>'+
     ICONES_CATS.map(function(c,i){return '<option value="'+i+'">'+esc(c)+'</option>'}).join('')+'</select></div>'+
     '<div class="picker-grille"></div><div class="picker-info"></div>'+
-    '<button type="button" class="btn gris petit" data-picker-defaut>Icône par défaut 📌</button></div>';
+    '<button type="button" class="btn gris petit" data-picker-theme>Icône du thème (par défaut)</button></div>';
   var champ=zone.querySelector('input'),sel=zone.querySelector('select'),
       grille=zone.querySelector('.picker-grille'),info=zone.querySelector('.picker-info');
   function dessiner(){
@@ -1963,7 +1629,7 @@ function monterPicker(zone,iconeActuelle,onChoisir){
     });
   }
   champ.oninput=dessiner;sel.onchange=dessiner;
-  zone.querySelector('[data-picker-defaut]').onclick=function(){iconeActuelle='📌';dessiner();onChoisir('📌')};
+  zone.querySelector('[data-picker-theme]').onclick=function(){iconeActuelle='';dessiner();onChoisir('')};
   dessiner();
 }
 
@@ -2028,7 +1694,6 @@ async function majBoutonNotifs(){
   try{
     var reg=await navigator.serviceWorker.ready;
     var sub=await reg.pushManager.getSubscription();
-    b=$('btn-notifs');if(!b)return;
     b.textContent=sub?'🔔 Activées ✓':'🔔 Activer';b.title=sub?'Notifications activées : toucher pour désactiver':'Activer les notifications';
   }catch(e){}
 }
@@ -2084,32 +1749,32 @@ function commentairesHtml(x){
   return (x.comments||[]).map(function(c){return '<div class="commentaire"><b>'+esc(c.authorName)+'</b> <span class="meta">'+new Date(c.createdAt).toLocaleDateString('fr-FR')+'</span><br>'+esc(c.body)+
     (c.media||[]).map(photoJointeHtml).join('')+'</div>'}).join('');
 }
-function rendreNewsletter(){
-  // v2.3.0 : onglet Newsletter uniquement. Les photos d'événements se
-  // mettent et se voient dans les événements du Calendrier (encart +
-  // galerie). Les anciens médias image sans événement restent en base,
-  // ils ne sont simplement plus affichés ici.
-  var medias=DATA.media||[],news=medias.filter(function(m){return m.kind==='newsletter'});
+function rendreGalerie(){
+  var medias=DATA.media||[],news=medias.filter(function(m){return m.kind==='newsletter'}),
+      photos=medias.filter(function(m){return m.kind==='image'});
   function carte(m){
     return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'">'+
-      '<div class="media-pdf">📰<span>PDF</span></div>'+
+      (m.kind==='newsletter'
+        ?'<div class="media-pdf">📰<span>PDF</span></div>'
+        :'<img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'">')+
       '<div class="media-texte"><b>'+esc(m.title)+'</b>'+
       (m.description?'<span class="petit">'+esc(m.description)+'</span><br>':'')+
       '<span class="meta">'+new Date(m.createdAt).toLocaleDateString('fr-FR')+' · '+tailleLisible(m.size)+' · toucher pour ouvrir en grand</span></div></button>'+
       badgePublication(m)+boutonsPublication('media',m.id,m)+
       (estSuperAdmin()?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>';
   }
-  $('onglet-galerie').innerHTML='<h2>Newsletter</h2>'+
-    '<p class="meta">La newsletter du comité, en petites vignettes : touchez pour lire en plein écran. Les photos des événements sont dans le Calendrier, sur chaque événement.</p>'+
-    (estSuperAdmin()?'<div class="carte"><h3>Publier une newsletter (super administrateurs)</h3>'+
-      '<label>Titre</label><input id="media-titre" placeholder="Ex. : Newsletter janvier 2026">'+
+  $('onglet-galerie').innerHTML='<h2>Newsletter & photos</h2>'+
+    '<p class="meta">La newsletter du comité et les photos des événements, en petites vignettes : touchez pour lire ou voir en plein écran.</p>'+
+    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Publier une newsletter ou une photo</summary><div class="carte"><h3>Publier (super administrateurs)</h3>'+
+      '<label>Type</label><select id="media-kind"><option value="newsletter">📰 Newsletter (PDF, 8 Mo maximum)</option><option value="image">🖼️ Photo d’événement (compressée automatiquement)</option></select>'+
+      '<label>Titre</label><input id="media-titre" placeholder="Ex. : Newsletter janvier 2026 / Fête du quartier">'+
       '<label>Description (facultative)</label><textarea id="media-desc" rows="2"></textarea>'+
-      '<label>Fichier PDF de la newsletter</label><input id="media-fichier" type="file" accept="application/pdf">'+
+      '<label>Fichier</label><input id="media-fichier" type="file" accept="application/pdf,image/*" multiple>'+
       champPublication('media')+
-      '<p class="petit meta">À la publication, tout le monde sera prévenu selon ses choix push/mail (Aide → Mes notifications), sauf vous. Brouillon ou programmé : notification seulement quand la newsletter devient visible.</p>'+
-      '<p class="petit meta">Un PDF à la fois, 8 Mo maximum. Stockage total limité à 200 Mo pour protéger la base gratuite'+(DATA.mediaBytes?' (actuellement '+tailleLisible(DATA.mediaBytes)+')':'')+'.</p>'+
-      '<button class="btn" id="btn-media">Publier</button></div>':'')+
-    '<h3>📰 Newsletters</h3>'+(news.length?'<div class="galerie">'+news.map(carte).join('')+'</div>':'<div class="carte">Aucune newsletter publiée pour le moment.</div>');
+      '<p class="petit meta">Newsletter : un PDF à la fois, 8 Mo maximum. Photos : plusieurs à la fois possibles, réduites sur le téléphone à 1920 px maximum avant envoi. Stockage total limité à 200 Mo pour protéger la base gratuite'+(DATA.mediaBytes?' (actuellement '+tailleLisible(DATA.mediaBytes)+')':'')+'.</p>'+
+      '<button class="btn" id="btn-media">Publier</button></div></details>':'')+
+    '<h3>📰 Newsletters</h3>'+(news.length?'<div class="galerie">'+news.map(carte).join('')+'</div>':'<div class="carte">Aucune newsletter publiée pour le moment.</div>')+
+    '<h3 style="margin-top:18px">🖼️ Photos des événements</h3>'+(photos.length?'<div class="galerie">'+photos.map(carte).join('')+'</div>':'<div class="carte">Aucune photo publiée pour le moment.</div>');
 }
 function rendre(){
   $('moi-nom').textContent=(DATA.me.firstName+' '+DATA.me.lastName).trim();
@@ -2136,30 +1801,43 @@ function rendre(){
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=parking+Spirou+Beaulieu+Monteux">📍 Parking Spirou</a>'+
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Beaulieu+84170+Monteux">📍 Quartier de Beaulieu</a></div></div>';
   $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+urgentHtml+
-    (estSuperAdmin()?'<div class="carte"><h3>⚠️ Annonce urgente épinglée (super administrateurs)</h3><label>Titre</label><input id="urgent-titre" placeholder="Ex. : Coupure d’eau jeudi / Réunion déplacée"><label>Texte</label><textarea id="urgent-texte" rows="2"></textarea><label>Couleur</label><select id="urgent-niveau"><option value="jaune">Jaune — important</option><option value="rouge">Rouge — urgent</option></select><label>Visible jusqu’au</label><input id="urgent-expire" type="datetime-local"><button class="btn orange" id="btn-urgent">Épingler l’annonce</button><p class="petit meta">Elle s’affiche en haut des Infos avec de gros bords, puis disparaît toute seule à la date choisie.</p></div>':'')+
-    (estSuperAdmin()?'<div class="carte"><h3>Publier une info (super administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+champPublication('news')+'<p class="petit meta">À la publication, tout le monde sera prévenu selon ses choix push/mail (Aide → Mes notifications), sauf vous. Brouillon ou programmé : notification seulement quand l’info devient visible.</p><button class="btn" id="btn-news">Publier</button></div>':'')+
-    DATA.news.map(function(n){return '<div class="carte"><h3>'+esc(n.title)+badgePublication(n)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estSuperAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml;
+    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Épingler une annonce urgente</summary><div class="carte"><h3>⚠️ Annonce urgente épinglée (super administrateurs)</h3><label>Titre</label><input id="urgent-titre" placeholder="Ex. : Coupure d’eau jeudi / Réunion déplacée"><label>Texte</label><textarea id="urgent-texte" rows="2"></textarea><label>Couleur</label><select id="urgent-niveau"><option value="jaune">Jaune — important</option><option value="rouge">Rouge — urgent</option></select><label>Visible jusqu’au</label><input id="urgent-expire" type="datetime-local"><button class="btn orange" id="btn-urgent">Épingler l’annonce</button><p class="petit meta">Elle s’affiche en haut des Infos avec de gros bords, puis disparaît toute seule à la date choisie.</p></div></details>':'')+
+    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Publier une information</summary><div class="carte"><h3>Publier une info (super administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+champPublication('news')+'<button class="btn" id="btn-news">Publier</button></div></details>':'')+
+    DATA.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+badgePublication(n)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estSuperAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml;
 
-  // Calendrier (v2.2.0 : description courte dans la liste, longue en grand au clic, tout modifiable)
-  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu. Touchez un événement pour l’ouvrir en grand avec tous les détails.</p>'+
-    (estSuperAdmin()?'<div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre" maxlength="160"><label>Dégradé de fond (couleur de l’événement)</label>'+selecteurDegradesHtml('ev-theme','autre')+'<p class="petit meta">Choisissez une couleur de fond. L’icône se choisit séparément ci-dessous et s’affiche à côté du titre.</p><label>Icône de l’événement (affichée à côté du titre) <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu" maxlength="160"><label>Description courte (affichée dans la liste)</label><textarea id="ev-desc" rows="3" maxlength="2000" placeholder="Ex. : Le tournoi de pétanque annuel du comité sera organisé…"></textarea><label>Description longue détaillée (visible en ouvrant l’événement en grand : règles, doublette, prix par personne…)</label><textarea id="ev-desc-longue" rows="7" maxlength="8000" placeholder="Ex. : Tournoi en doublette, 5 € par personne, inscriptions sur place dès 13h30, règles…"></textarea>'+champPublication('ev')+'<p class="petit meta">À la publication, tout le monde sera prévenu selon ses choix push/mail (Aide → Mes notifications), sauf vous. Brouillon ou programmé : notification seulement quand l’événement devient visible.</p><button class="btn" id="btn-ev">Ajouter au calendrier</button></div>':'')+
+  // Calendrier
+  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
+    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
     DATA.events.map(function(e){var th=THEMES_EV[e.theme]||THEMES_EV.autre;
-      return '<div class="carte"><div class="ev-tete"><div class="ev-bandeau" data-voir-ev="'+e.id+'" role="button" tabindex="0" title="Ouvrir en grand" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
-      interetsEvenementHtml(e)+'</div>'+
-      (e.description?'<p>'+texteHtml(e.description)+'</p>':'')+
-      '<div class="rangee"><button class="btn gris petit" data-voir-ev="'+e.id+'">📖 '+(e.longDescription?'Voir tous les détails':'Ouvrir en grand')+'</button></div>'+
-      nomsInteretsHtml(e)+
+      var interets=e.interests||[];
+      function nb(c){return interets.filter(function(i){return i.choice===c}).length}
+      function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
+      var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
+      function btnInteret(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet="'+e.id+':'+c+'" class="'+(mon&&mon.choice===c?'actif-'+c:'')+'">'+emoji+' '+nb(c)+'<small>'+lib+'</small></button>'}
+      var photos=(e.photos||[]),approuvees=photos.filter(function(m){return (m.status||'published')!=='pending'}),
+          enAttente=photos.filter(function(m){return m.status==='pending'});
+      function vignette(m){return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'"><img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'"><div class="media-texte"><b>'+esc(m.title)+'</b><span class="meta">par '+esc(m.authorName||'')+'</span></div></button>'+
+        ((estAdmin()&&m.status==='pending')?'<button class="btn vert petit" data-valider-photo="'+m.id+'" style="margin-top:6px">✓ Valider</button> ':'')+
+        ((estAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>'}
+      return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
+      '<div class="interets">'+btnInteret('interested','👍','Intéressé')+btnInteret('maybe','❓','Peut-être')+btnInteret('not','👎','Pas intéressé')+'</div></div>'+
+      '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
+      (estAdmin()&&interets.length?'<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
       '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
       boutonsPublication('event',e.id,e)+
-      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">✏️ Modifier l’événement</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div>'+formulaireEditionEvenementHtml(e):'')+
-      photosEvenementHtml(e,'')+
+      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
+      '<h4 style="margin:14px 0 8px">📸 Photos de l’événement</h4>'+
+      (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
+      (enAttente.length?'<p class="petit"><b>⏳ En attente de validation</b> '+(estAdmin()?'(administrateurs : validez ou supprimez)':'(vos photos, visibles après validation par un administrateur)')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
+      '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
+      '<input id="photo-ev-'+e.id+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'">Envoyer la photo</button>'+
       '</div>'}).join('');
 
   // Propositions
   $('onglet-propositions').innerHTML='<h2>Propositions d’événements</h2>'+
-    '<div class="carte"><h3>Proposer une idée</h3><label>Titre de votre idée</label><input id="prop-titre" placeholder="Ex. : tournoi de pétanque, bourse aux plantes…"><label>Détails</label><textarea id="prop-texte" rows="3"></textarea><button class="btn vert" id="btn-prop">Envoyer ma proposition</button></div>'+
+    '<details class="formulaire"><summary>＋ Proposer une idée</summary><div class="carte"><h3>Proposer une idée</h3><label>Titre de votre idée</label><input id="prop-titre" placeholder="Ex. : tournoi de pétanque, bourse aux plantes…"><label>Détails</label><textarea id="prop-texte" rows="3"></textarea><button class="btn vert" id="btn-prop">Envoyer ma proposition</button></div>'+
     DATA.proposals.map(function(p){var soutenu=p.supports.indexOf(DATA.me.id)>=0;
-      return '<div class="carte"><h3>'+esc(p.title)+badgePublication(p)+'</h3><div class="meta">Proposé par '+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(p.body).replace(/\n/g,'<br>')+'</p>'+
+      return '<div class="carte element"><h3>'+esc(p.title)+badgePublication(p)+'</h3><div class="meta">Proposé par '+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(p.body).replace(/\n/g,'<br>')+'</p>'+
       '<div class="rangee"><button class="btn '+(soutenu?'vert':'gris')+' petit" data-support="'+p.id+'">'+(soutenu?'✓ Je soutiens':'Soutenir')+' ('+p.supports.length+')</button>'+
       ((p.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-prop="'+p.id+'">Supprimer</button>':'')+'</div>'+
       commentairesHtml(p)+
@@ -2167,14 +1845,14 @@ function rendre(){
 
   // Questions / signalements
   $('onglet-questions').innerHTML='<h2>Questions / signalements</h2>'+
-    '<div class="carte"><h3>Écrire au comité</h3>'+
+    '<details class="formulaire"><summary>＋ Écrire au comité</summary><div class="carte"><h3>Écrire au comité</h3>'+
     '<p>Une question, ou <b>un problème dans le quartier à faire remonter</b> : éclairage en panne, dépôt sauvage, voirie, propreté, sécurité… Décrivez-le ici, <b>avec une photo si possible</b> : les administrateurs du comité la recevront et pourront la voir en plein écran. La photo n’est visible que par vous et les administrateurs.</p>'+
     '<label>Sujet</label><input id="q-titre" placeholder="Ex. : Lampadaire en panne rue… / Question sur…">'+
     '<label>Détails (lieu précis, depuis quand…)</label><textarea id="q-texte" rows="3"></textarea>'+
     '<label>📸 Photo du problème (facultative)</label><input id="q-photo" type="file" accept="image/*">'+
     '<p class="petit meta">La photo est réduite automatiquement avant envoi. Une notification prévient les administrateurs.</p>'+
-    '<button class="btn vert" id="btn-q">Envoyer au comité</button></div>'+
-    DATA.questions.map(function(q){return '<div class="carte"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body).replace(/\n/g,'<br>')+'</p>':'')+
+    '<button class="btn vert" id="btn-q">Envoyer au comité</button></div></details>'+
+    DATA.questions.map(function(q){return '<div class="carte element"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body).replace(/\n/g,'<br>')+'</p>':'')+
       (q.media||[]).map(photoJointeHtml).join('')+
       commentairesHtml(q)+
       '<div class="rangee" style="margin-top:10px"><input id="com-q-'+q.id+'" placeholder="Votre réponse" style="flex:1;margin:0"><button class="btn petit" data-com-q="'+q.id+'">Répondre</button>'+
@@ -2183,21 +1861,19 @@ function rendre(){
 
   // Sondages
   $('onglet-sondages').innerHTML='<h2>Sondages</h2><p class="meta">Êtes-vous disponible pour tel événement ? Répondez oui ou non, pour savoir sur qui compter.</p>'+
-    (estSuperAdmin()?'<div class="carte"><h3>Créer un sondage (super administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les super administrateurs créent les sondages.</p></div>')+
+    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Créer un sondage</summary><div class="carte"><h3>Créer un sondage (super administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div></details>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les super administrateurs créent les sondages.</p></div>')+
     DATA.polls.map(function(p){var oui=p.votes.filter(function(v){return v.choice==='oui'}),non=p.votes.filter(function(v){return v.choice==='non'});
       var mon=p.votes.filter(function(v){return v.memberId===DATA.me.id})[0];
-      return '<div class="carte"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
+      return '<div class="carte element"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
       '<div class="rangee"><button class="btn '+(mon&&mon.choice==='oui'?'vert':'gris')+'" data-vote-oui="'+p.id+'">Oui, je suis disponible ('+oui.length+')</button>'+
       '<button class="btn '+(mon&&mon.choice==='non'?'orange':'gris')+'" data-vote-non="'+p.id+'">Non ('+non.length+')</button>'+
       ((p.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
       (oui.length?'<p class="petit"><b>Disponibles :</b> '+oui.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+
       (non.length?'<p class="petit"><b>Non disponibles :</b> '+non.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+boutonsPublication('poll',p.id,p)+'</div>'}).join('');
 
-  rendreNewsletter();
+  rendreGalerie();
   rendreAide();
   brancherActions();
-  majDetailEvenement();
-  majGalerieEvenement();
   if(estAdmin()){rendreAdmin();rendreStats()}
 }
 
@@ -2209,13 +1885,9 @@ function rendreAide(){
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
-  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver sur cet appareil.</p></div>'+
-  '<div class="carte"><h3>🔔 Mes notifications</h3><p>Choisissez comment le comité peut vous prévenir : <b>chaque nouvelle info, newsletter et événement</b> vous est signalé selon votre choix, push, mail, les deux ou ni l’un ni l’autre. Décochez ce que vous ne voulez pas recevoir : on ne vous spammera pas. Le réglage est enregistré tout de suite. Par défaut, un nouvel adhérent reçoit le push mais pas le mail.</p>'+
-  '<label class="case"><input type="checkbox" id="aide-notif-push"'+(DATA.me.notifPush===false?'':' checked')+'> Recevoir les notifications par push</label>'+
-  '<label class="case"><input type="checkbox" id="aide-notif-mail"'+(DATA.me.notifMail===false?'':' checked')+'> Recevoir les notifications par mail</label>'+
-  '<p class="petit meta">Le push demande aussi le bouton « 🔔 Activer » en haut de la page sur votre téléphone. Les e-mails indispensables partent toujours, même si vous décochez le mail : lien de connexion et invitation. Administrateurs : décocher ici arrête aussi les alertes Questions / signalements et photos en attente de validation sur ce canal, en plus des cases d’alerte de votre fiche.</p></div>'+
-
-  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier, sur l’événement concerné : sélectionnez-en plusieurs d’un coup si vous voulez (20 maximum par envoi), un administrateur les valide avant publication. Le bouton <b>📸 Voir les photos de l’événement</b> ouvre la galerie en miniatures, touchez une photo pour l’agrandir et faites défiler. Les newsletters sont dans l’onglet <b>Newsletter</b>.</p><p>Touchez un événement du Calendrier pour l’<b>ouvrir en grand</b> : description complète et tous les détails (règles, prix, inscriptions…), intérêts et photos.</p></div>'+
+  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
+  '<div class="carte"><h3>Les rôles</h3><p><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas). Il ne voit ni Adhérents ni Statistiques.<br><b>Admin</b> : voit en plus Adhérents et Statistiques, en lecture seule, et reçoit les questions, signalements et photos (push et/ou mail selon les cases de sa fiche). Il ne poste ni infos ni calendrier ; sur Propositions, Questions et Sondages, il agit comme un adhérent.<br><b>Super admin</b> : peut tout faire (fiches et rôles, invitations, notifications, infos, calendrier, newsletter/photos, sondages, modération et suppressions).</p></div>'+
+  '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier : un administrateur les valide avant publication.</p></div>'+
   '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
@@ -2260,21 +1932,14 @@ function champsAlertes(prefixe,m){
   return '<fieldset style="border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px"><legend><b>Alertes Questions / signalements (administrateurs)</b></legend>'+
   '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-mail"'+(m.alertSignalementMail===false?'':' checked')+'> Recevoir un mail à chaque message ou photo posté dans Questions / signalements</label>'+
   '<label class="case"><input type="checkbox" id="'+prefixe+'-alerte-push"'+(m.alertSignalementPush===false?'':' checked')+'> Recevoir une notification push à chaque message ou photo posté dans Questions / signalements</label>'+
-  '<p class="petit meta">Ne concerne que les administrateurs, en plus des notifications générales ci-dessus : les deux cases du canal doivent être cochées. Le mail part via Brevo si l’email automatique est configuré.</p></fieldset>';
-}
-function champsNotifications(prefixe,m){
-  m=m||{};
-  return '<fieldset style="border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px"><legend><b>Notifications générales</b></legend>'+
-  '<label class="case"><input type="checkbox" id="'+prefixe+'-notif-push"'+(m.notifPush===false?'':' checked')+'> Recevoir les notifications par push</label>'+
-  '<label class="case"><input type="checkbox" id="'+prefixe+'-notif-mail"'+(m.notifMail===true?' checked':'')+'> Recevoir les notifications par mail</label>'+
-  '<p class="petit meta">Par défaut à la création : push oui, mail non — demandez à la personne et modifiez si besoin. Elle peut ensuite changer ce réglage elle-même dans l’onglet Aide, encart « Mes notifications ». Les e-mails indispensables (lien de connexion, invitation) partent toujours.</p></fieldset>';
+  '<p class="petit meta">Ne concerne que les administrateurs. Le mail part via Brevo si l’email automatique est configuré.</p></fieldset>';
 }
 function champsFiche(prefixe,m){
   m=m||{};
   return '<label>Sexe (facultatif, pour les statistiques)</label><select id="'+prefixe+'-sexe"><option value="">Non renseigné</option><option value="F"'+(m.sexe==='F'?' selected':'')+'>Femme</option><option value="H"'+(m.sexe==='H'?' selected':'')+'>Homme</option></select>'+
   '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="'+prefixe+'-naissance" type="date" value="'+esc(m.birthDate||'')+'">'+
   '<label>Propriétaire ou locataire (facultatif)</label><select id="'+prefixe+'-tenure"><option value="">Non renseigné</option><option value="proprietaire"'+(m.tenure==='proprietaire'?' selected':'')+'>Propriétaire</option><option value="locataire"'+(m.tenure==='locataire'?' selected':'')+'>Locataire</option></select>'+
-  '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[])+champsNotifications(prefixe,m);
+  '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[]);
 }
 function lireFiche(prefixe){
   var out={sexe:$(prefixe+'-sexe').value,birthDate:$(prefixe+'-naissance').value,tenure:$(prefixe+'-tenure').value,
@@ -2282,9 +1947,6 @@ function lireFiche(prefixe){
   var am=$(prefixe+'-alerte-mail'),ap=$(prefixe+'-alerte-push');
   if(am)out.alertSignalementMail=am.checked;
   if(ap)out.alertSignalementPush=ap.checked;
-  var np=$(prefixe+'-notif-push'),nm=$(prefixe+'-notif-mail');
-  if(np)out.notifPush=np.checked;
-  if(nm)out.notifMail=nm.checked;
   return out;
 }
 function ageDe(m){if(!m.birthDate)return null;var n=new Date(m.birthDate+'T00:00:00'),a=new Date();var age=a.getFullYear()-n.getFullYear();if(a<new Date(a.getFullYear(),n.getMonth(),n.getDate()))age--;return age}
@@ -2315,13 +1977,12 @@ async function rendreAdmin(){
     '<div class="carte"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
     '<div class="carte"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
-    '<p class="petit meta">Respecte les préférences de chacun : les personnes ayant décoché « Recevoir les notifications par push » (Aide → Mes notifications) ne recevront ni cette notification ni les rappels programmés.</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Sondages !"></textarea>'+
     '<label>Destinataires</label><select id="push-cible"><option value="tous">Tout le monde</option><option value="residence">Une résidence…</option><option value="commission">Une commission…</option><option value="admins">Admins et super admins</option><option value="superadmins">Super admins seulement</option><option value="adherents">Adhérents seulement (hors admins)</option></select>'+
     '<div id="push-residence-zone" class="cache"><label>Résidence destinataire</label><select id="push-residence">'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'">'+esc(r)+'</option>'}).join('')+'</select></div>'+
     '<div id="push-commission-zone" class="cache"><label>Commission destinataire</label><select id="push-commission">'+COMMISSIONS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select></div>'+
-    '<label>Au toucher, ouvrir</label><select id="push-onglet"><option value="infos">Infos</option><option value="calendrier">Calendrier</option><option value="propositions">Propositions</option><option value="galerie">Newsletter</option><option value="questions">Questions / signalements</option><option value="sondages">Sondages</option></select>'+
+    '<label>Au toucher, ouvrir</label><select id="push-onglet"><option value="infos">Infos</option><option value="calendrier">Calendrier</option><option value="propositions">Propositions</option><option value="galerie">Newsletter & photos</option><option value="questions">Questions / signalements</option><option value="sondages">Sondages</option></select>'+
     '<div class="rangee"><button class="btn orange" id="btn-push-now">Envoyer maintenant</button></div>'+
     '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
     '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
@@ -2334,14 +1995,14 @@ async function rendreAdmin(){
     '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Admin — reçoit les remontées, lecture seule</option><option value="superadmin">Super admin — peut tout modifier</option></select>'+champsAlertes('m')+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
-    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos en attente de validation remontés par les adhérents (push et/ou mail selon vos préférences Aide → Mes notifications et les cases d’alerte de votre fiche, réglées par un super admin), vous pouvez valider les photos d’événement (le premier administrateur qui valide la valide, et les administrateurs voient qui l’a validée), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
+    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     '<div class="carte"><h3>Liste des adhérents ('+r.members.length+')</h3>'+
     '<label>Filtrer par commission</label><select id="filtre-commission"><option value="">Toutes les commissions</option>'+COMMISSIONS.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'<option value="__sans__">Sans commission</option></select>'+
     '<p class="petit meta" id="filtre-commission-info"></p>'+
     membres.map(function(m){
       var rattache=!!m.familyHeadId;
       return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
-      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+'<br><span class="petit meta">Notifications : push '+(m.notifPush===false?'non':'oui')+' · mail '+(m.notifMail===false?'non':'oui')+'</span>'+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
+      '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       '<div class="actions">'+(m.email?'<button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>':'')+
       '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
       (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
@@ -2482,17 +2143,6 @@ async function rendreStats(){
 }
 function brancherActions(){
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
-  // v2.4.0 : encart Aide « Mes notifications », enregistrement immédiat
-  ['aide-notif-push','aide-notif-mail'].forEach(function(idCase){
-    var c=$(idCase);if(!c)return;
-    c.onchange=async function(){
-      var corps={notifPush:$('aide-notif-push').checked,notifMail:$('aide-notif-mail').checked};
-      try{var r=await api('PUT','/api/me/notifications',corps);
-        if(DATA&&r.member)DATA.me=r.member;
-        msg('Préférences enregistrées : push '+(corps.notifPush?'oui':'non')+', mail '+(corps.notifMail?'oui':'non')+' ✓');
-      }catch(e){c.checked=!c.checked;msg(e.message)}
-    };
-  });
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
   async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
   var b;
@@ -2510,60 +2160,64 @@ function brancherActions(){
     faire(function(){return api('PUT',routesPub[t[0]]+t[1],{publishAt:d.getTime(),draft:false})},'Publication programmée ✓')});
   // Intérêts animations + photos d'événement
   on('[data-interet]',function(el){var t=el.dataset.interet.split(':');faire(function(){return api('POST','/api/events/'+t[0]+'/interest',{choice:t[1]})})});
-  on('[data-voir-photos-ev]',function(el){ouvrirGalerieEvenement(el.dataset.voirPhotosEv)});
   on('[data-valider-photo]',function(el){faire(function(){return api('POST','/api/media/'+el.dataset.validerPhoto+'/validate',{})},'Photo validée et publiée ✓')});
-  on('[data-envoyer-photo-ev]',function(el){envoyerPhotosEvenement(el)});
-  brancherInputsPhotosEv();
+  on('[data-envoyer-photo-ev]',function(el){var id=el.dataset.envoyerPhotoEv;
+    faire(async function(){var photo=await preparerPhotoInput($('photo-ev-'+id));
+      if(!photo.imageBase64)throw new Error('Choisissez une photo');
+      var r=await api('POST','/api/events/'+id+'/photos',photo);
+      if(r.enAttente)msg('Photo envoyée : elle paraîtra après validation par un administrateur ✓');
+      return r})});
   on('[data-del-news]',function(el){if(confirm('Supprimer cette info ?'))faire(function(){return api('DELETE','/api/news/'+el.dataset.delNews)})});
-  brancherSelecteursDegrades();
-  var evIcone='📌';
-  if($('ev-picker'))monterPicker($('ev-picker'),'📌',function(emoji){evIcone=emoji||'📌';$('ev-icone-apercu').textContent=evIcone});
-  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value,longDescription:$('ev-desc-longue').value},pub))},'Événement enregistré')};
-  on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
-  // v2.2.0 : ouvrir en grand + tout modifier
-  document.querySelectorAll('#onglet-calendrier [data-voir-ev]').forEach(function(el){
-    el.onclick=function(){ouvrirDetailEvenement(el.dataset.voirEv)};
-    el.onkeydown=function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ouvrirDetailEvenement(el.dataset.voirEv)}};
+  var evIcone='';
+  if($('ev-picker'))monterPicker($('ev-picker'),'',function(emoji){evIcone=emoji;$('ev-icone-apercu').textContent=emoji||THEMES_EV[$('ev-theme').value].icone});
+  if($('ev-theme'))$('ev-theme').onchange=function(){if(!evIcone)$('ev-icone-apercu').textContent=THEMES_EV[$('ev-theme').value].icone};
+  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value},pub))},'Événement enregistré')};
+  document.querySelectorAll('[data-theme-ev]').forEach(function(sel){sel.onchange=function(){faire(function(){return api('PUT','/api/events/'+sel.dataset.themeEv,{theme:sel.value})},'Thème mis à jour')}});
+  on('[data-icone-ev]',function(el){
+    var zone=$('picker-'+el.dataset.iconeEv),ev=DATA.events.filter(function(x){return x.id===el.dataset.iconeEv})[0];
+    if(!zone.classList.contains('cache')){zone.classList.add('cache');zone.innerHTML='';return}
+    zone.classList.remove('cache');
+    monterPicker(zone,(ev&&ev.icone)||'',function(emoji){faire(function(){return api('PUT','/api/events/'+el.dataset.iconeEv,{icone:emoji})},emoji?'Icône mise à jour':'Icône du thème rétablie')});
   });
-  on('[data-edit-ev]',function(el){ouvrirEditionEvenement(el.dataset.editEv)});
-  on('[data-cancel-edit-ev]',function(el){var z=$('edition-ev-'+el.dataset.cancelEditEv);if(z)z.classList.add('cache')});
-  on('[data-save-ev]',function(el){var id=el.dataset.saveEv;
-    faire(function(){return api('PUT','/api/events/'+id,{
-      title:$('edit-ev-'+id+'-titre').value,
-      theme:$('edit-ev-'+id+'-theme').value,
-      icone:EDIT_ICONES[id]||'📌',
-      date:$('edit-ev-'+id+'-date').value,
-      dateEnd:$('edit-ev-'+id+'-date-fin').value,
-      place:$('edit-ev-'+id+'-lieu').value,
-      description:$('edit-ev-'+id+'-desc').value,
-      longDescription:$('edit-ev-'+id+'-desc-longue').value
-    })},'Événement mis à jour ✓')});
+  on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
+  on('[data-edit-ev]',function(el){var ev=DATA.events.filter(function(x){return x.id===el.dataset.editEv})[0];
+    var d=prompt('Date de début (AAAA-MM-JJ), vide = à confirmer',ev?ev.date:'');if(d===null)return;
+    var f=prompt('Date de fin (AAAA-MM-JJ), vide = un seul jour',ev?(ev.dateEnd||''):'');if(f===null)return;
+    faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d,dateEnd:f})},'Dates mises à jour')});
   b=$('btn-prop');if(b)b.onclick=function(){faire(function(){return api('POST','/api/proposals',{title:$('prop-titre').value,body:$('prop-texte').value})},'Proposition envoyée, merci !')};
   on('[data-support]',function(el){faire(function(){return api('POST','/api/proposals/'+el.dataset.support+'/support',{})})});
   on('[data-com-prop]',function(el){var id=el.dataset.comProp;faire(function(){return api('POST','/api/proposals/'+id+'/comments',{body:$('com-prop-'+id).value})})});
   on('[data-del-prop]',function(el){if(confirm('Supprimer cette proposition ?'))faire(function(){return api('DELETE','/api/proposals/'+el.dataset.delProp)})});
   on('[data-voir-media]',function(el){var m=trouverMedia(el.dataset.voirMedia);if(m)ouvrirVisionneuse(m)});
   on('[data-del-media]',function(el){if(confirm('Supprimer définitivement ce fichier ?'))faire(function(){return api('DELETE','/api/media/'+el.dataset.delMedia)},'Fichier supprimé')});
-  b=$('btn-media');if(b)b.onclick=async function(ev){var btn=ev&&ev.currentTarget?ev.currentTarget:$('btn-media');
+  b=$('btn-media');if(b)b.onclick=async function(){
     try{
-      var titre=$('media-titre').value.trim(),desc=$('media-desc').value,pub=lirePublication('media'),
+      var kind=$('media-kind').value,titre=$('media-titre').value.trim(),desc=$('media-desc').value,pub=lirePublication('media'),
           fichiers=Array.prototype.slice.call($('media-fichier').files||[]);
       if(!titre)throw new Error('Titre obligatoire');
-      if(!fichiers.length)throw new Error('Choisissez le PDF de la newsletter');
-      if(fichiers.length>1)throw new Error('Une seule newsletter PDF à la fois');
-      var f=fichiers[0];
-      if(f.size>8*1024*1024)throw new Error('PDF trop lourd : 8 Mo maximum. Compressez-le avant envoi.');
-      if(btn){btn.disabled=true;btn.textContent='Envoi en cours…'}
-      var payload=Object.assign({kind:'newsletter',title:titre,description:desc,filename:f.name,dataBase64:await fichierEnBase64(f)},pub);
-      await api('POST','/api/admin/media',payload);
-      await charger();msg('Newsletter publiée ✓');
-    }catch(e){msg(e.message);if(btn){btn.disabled=false;btn.textContent='Publier'}}
+      if(!fichiers.length)throw new Error('Choisissez un fichier');
+      if(kind==='newsletter'&&fichiers.length>1)throw new Error('Une seule newsletter PDF à la fois');
+      b.disabled=true;b.textContent='Envoi en cours…';
+      for(var i=0;i<fichiers.length;i++){
+        var f=fichiers[i],payload;
+        if(kind==='newsletter'){
+          if(f.size>8*1024*1024)throw new Error('PDF trop lourd : 8 Mo maximum. Compressez-le avant envoi.');
+          payload=Object.assign({kind:kind,title:titre,description:desc,filename:f.name,dataBase64:await fichierEnBase64(f)},pub);
+        }else{
+          var prep=await preparerImage(f);
+          payload=Object.assign({kind:kind,title:fichiers.length>1?titre+' ('+(i+1)+'/'+fichiers.length+')':titre,description:desc,
+            filename:prep.filename,dataBase64:prep.dataBase64,thumbBase64:prep.thumbBase64},pub);
+        }
+        await api('POST','/api/admin/media',payload);
+      }
+      await charger();msg(fichiers.length>1?fichiers.length+' photos publiées':'Publié ✓');
+    }catch(e){msg(e.message);b.disabled=false;b.textContent='Publier'}
   };
-  b=$('btn-q');if(b)b.onclick=async function(ev){var btn=ev&&ev.currentTarget?ev.currentTarget:$('btn-q');
-    try{if(btn)btn.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
+  b=$('btn-q');if(b)b.onclick=async function(){
+    try{b.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
       await api('POST','/api/questions',Object.assign({title:$('q-titre').value,body:$('q-texte').value},photo));
       await charger();msg(photo.imageBase64?'Signalement envoyé au comité, photo jointe ✓':'Message envoyé au comité ✓');
-    }catch(e){msg(e.message);if(btn)btn.disabled=false}
+    }catch(e){msg(e.message);b.disabled=false}
   };
   on('[data-com-q]',function(el){var id=el.dataset.comQ;
     faire(async function(){var photo=await preparerPhotoInput($('com-photo-'+id));
@@ -2613,7 +2267,7 @@ function brancherAdmin(membres){
   var bpn=$('btn-push-now');if(bpn)bpn.onclick=async function(){
     if(!confirm('Envoyer cette notification aux destinataires choisis ?'))return;
     try{var r=await api('POST','/api/admin/push',{title:$('push-titre').value,body:$('push-texte').value,url:lireUrlPush(),target:lireCible()});
-      msg('Notification envoyée à '+r.envoyees+' appareil(s), '+r.destinataires+' destinataire(s)'+(r.exclusPreferences?', '+r.exclusPreferences+' personne(s) exclue(s) par leurs préférences':'')+(r.echouees?', '+r.echouees+' échec(s)':''));chargerRappels();
+      msg('Notification envoyée à '+r.envoyees+' appareil(s), '+r.destinataires+' destinataire(s)'+(r.echouees?', '+r.echouees+' échec(s)':''));chargerRappels();
     }catch(e){msg(e.message)}
   };
   var bpr=$('btn-push-rappel');if(bpr)bpr.onclick=async function(){
