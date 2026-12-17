@@ -625,6 +625,19 @@ app.post('/api/auth/request-link', async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase();
   // Un couple peut partager la même adresse : un lien par compte actif
   // portant cette adresse, chacun se connecte avec le sien.
+  if (email === ADMIN_EMAIL) {
+    let root = state.members.find(m => m.email === ADMIN_EMAIL);
+    if (!root) {
+      const [firstName, ...rest] = ADMIN_NAME.split(' ');
+      root = { id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '',
+        email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, sexe: '', birthDate: '', tenure: '',
+        commissions: [], alertSignalementMail: true, alertSignalementPush: true,
+        role: 'superadmin', active: true, createdAt: now(), lastLoginAt: null };
+      state.members.push(root);
+    }
+    root.active = true; root.role = 'superadmin'; root.demandeAdhesion = false;
+    await save();
+  }
   const membres = state.members.filter(m => m.email === email && m.active);
   // Réponse identique que le compte existe ou non (pas d'énumération)
   for (const member of membres) {
@@ -1361,10 +1374,14 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
     if (!estRattache(m)) m.membership = voulu;
   }
   if (req.body.role !== undefined) {
+    if (m.email === ADMIN_EMAIL && cleanRole(req.body.role) !== 'superadmin')
+      return res.status(400).json({ error: 'Le compte super administrateur principal ne peut pas être rétrogradé' });
     if (m.id === req.member.id && cleanRole(req.body.role) !== 'superadmin') return res.status(400).json({ error: 'Vous ne pouvez pas vous rétrograder vous-même' });
     m.role = cleanRole(req.body.role);
   }
   if (req.body.active !== undefined) {
+    if (m.email === ADMIN_EMAIL && !req.body.active)
+      return res.status(400).json({ error: 'Le compte super administrateur principal ne peut pas être désactivé' });
     if (m.id === req.member.id && !req.body.active) return res.status(400).json({ error: 'Vous ne pouvez pas vous désactiver vous-même' });
     if (req.body.active) m.active = true;
     else desactiverMembreEtFamille(m);
@@ -1383,6 +1400,7 @@ app.post('/api/admin/members/:id/invite', requireAuth, requireSuperAdmin, async 
 });
 app.delete('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
+  if (m.email === ADMIN_EMAIL) return res.status(400).json({ error: 'Le compte super administrateur principal ne peut pas être supprimé' });
   if (m.id === req.member.id) return res.status(400).json({ error: 'Vous ne pouvez pas vous supprimer vous-même' });
   // Supprimer un référent supprime toute la famille, jamais sans confirmation
   // explicite listant les membres concernés.
