@@ -1912,6 +1912,7 @@ function rendreAide(){
 var RESIDENCES=[],COMMISSIONS=[];
 var TRI_ADHERENTS='nom',FILTRE_RESIDENCE='',FILTRE_COMMISSION='',RECHERCHE_ADHERENT='';
 var ANNEE_COTISATION=2027,ONGLET_COTISATION='aregler';
+var SOUS_ONGLET_ADMIN='liste';
 var TEXTE_RELANCE='Bonjour {prenom},\n\n'+
 'Petit rappel du comité des habitants de Beaulieu : votre cotisation {annee} '+
 '({montant} EUR) n’apparaît pas encore comme réglée dans nos listes. C’est peut-être déjà '+
@@ -2033,7 +2034,7 @@ async function rendreAdmin(){
     try{cotis=await api('GET','/api/admin/cotisations?annee='+ANNEE_COTISATION)}catch(e){}
     var anneesCotis=[];for(var a=2027;a<=Math.max(2035,ANNEE_COTISATION+2);a++)anneesCotis.push(a);
     var lignesCotis=cotis?cotis.lignes.filter(function(l){return ONGLET_COTISATION==='tous'||(ONGLET_COTISATION==='ajour')===l.paye}):[];
-    var carteCotisations='<div id="zone-cotisations" class="carte'+(superAdmin?' cache':'')+'"><h3>💶 Cotisations</h3>'+
+    var carteCotisations='<div id="zone-cotisations" class="carte'+((superAdmin&&SOUS_ONGLET_ADMIN!=='cotisations')?' cache':'')+'"><h3>💶 Cotisations</h3>'+
     '<label>Année</label><select id="annee-cotisation">'+anneesCotis.map(function(a){
       return '<option value="'+a+'"'+(a===ANNEE_COTISATION?' selected':'')+'>'+a+'</option>'}).join('')+'</select>'+
     (cotis?'<p style="font-size:20px;margin:8px 0"><b>'+cotis.totalPaye+' € payés</b> sur '+cotis.totalAttendu+' € attendus · reste <b>'+(cotis.totalAttendu-cotis.totalPaye)+' €</b></p>'+
@@ -2066,19 +2067,19 @@ async function rendreAdmin(){
     $('onglet-admin').innerHTML='<h2>Adhérents ('+(superAdmin?'super administrateurs':'admins, lecture seule')+')</h2>'+
     (superAdmin?
     '<div class="rangee" style="margin-bottom:12px">'+
-    '<button class="btn vert" data-replier="zone-ajout-adherent">＋ Ajouter un adhérent</button>'+
-    '<button class="btn" data-replier="zone-cotisations">💶 Cotisations</button>'+
-    '<button class="btn orange" data-replier="zone-notification">🔔 Notification</button>'+
-    '<button class="btn gris" data-replier="zone-email-auto">✉️ Email automatique</button>'+
-    '<button class="btn gris" data-replier="zone-qr">📷 QR code d’adhésion</button></div>'+
-    '<div id="zone-qr" class="carte cache"><h3>📷 QR code d’adhésion</h3>'+
+    [['liste','btn','👥 Liste des adhérents'],['ajout','btn vert','＋ Ajouter un adhérent'],
+     ['cotisations','btn gris','💶 Cotisations'],['notification','btn gris','🔔 Notification'],
+     ['email','btn gris','✉️ Email automatique'],['qr','btn gris','📷 QR code d’adhésion']]
+    .map(function(b){return '<button class="'+b[1]+'" data-sous-onglet="'+b[0]+'"'+
+      (SOUS_ONGLET_ADMIN===b[0]?' style="outline:3px solid #000;outline-offset:2px"':'')+'>'+b[2]+'</button>'}).join('')+'</div>'+
+    '<div id="zone-qr" class="carte'+(SOUS_ONGLET_ADMIN==='qr'?'':' cache')+'"><h3>📷 QR code d’adhésion</h3>'+
     '<p class="petit meta">QR code direct : il encode l’adresse de cette application, sans plateforme intermédiaire. '+
     'À afficher ou imprimer ; en le scannant, la personne arrive sur le formulaire « Rejoindre le comité », '+
     'et sa demande vous attendra ici, à valider.</p>'+
     '<p style="text-align:center"><img src="/api/qr-adhesion.png" alt="QR code d’adhésion au comité" style="width:240px;max-width:80%"></p>'+
     '<p style="text-align:center"><a class="btn vert" href="/api/qr-adhesion.png">Télécharger le QR code (PNG)</a></p></div>'+
-    '<div id="zone-email-auto" class="carte cache"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
-    '<div id="zone-notification" class="carte cache"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
+    '<div id="zone-email-auto" class="carte'+(SOUS_ONGLET_ADMIN==='email'?'':' cache')+'"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
+    '<div id="zone-notification" class="carte'+(SOUS_ONGLET_ADMIN==='notification'?'':' cache')+'"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Sondages !"></textarea>'+
@@ -2090,7 +2091,7 @@ async function rendreAdmin(){
     '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
     '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
     '<div id="push-rappels"></div></div>'+
-    '<div id="zone-ajout-adherent" class="carte cache"><h3>Ajouter un adhérent</h3>'+
+    '<div id="zone-ajout-adherent" class="carte'+(SOUS_ONGLET_ADMIN==='ajout'?'':' cache')+'"><h3>Ajouter un adhérent</h3>'+
     '<label>Prénom</label><input id="m-prenom"><label>Nom</label><input id="m-nom">'+
     '<label>Résidence</label>'+champResidence('m','')+
     '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+champsFiche('m')+
@@ -2100,6 +2101,7 @@ async function rendreAdmin(){
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
     :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     carteCotisations+
+    '<div id="zone-liste" class="'+((superAdmin&&SOUS_ONGLET_ADMIN!=='liste')?'cache':'')+'">'+
     '<div class="carte" style="position:sticky;top:150px;z-index:5"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
     '<label>Rechercher un adhérent</label><input id="recherche-adherent" placeholder="Nom, téléphone ou mail…" value="'+esc(RECHERCHE_ADHERENT)+'">'+
     '<label>Classer par</label><select id="tri-adherents">'+
@@ -2176,7 +2178,7 @@ async function rendreAdmin(){
         '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="en-'+m.id+'-naissance" type="date">'+
         '<div class="rangee"><button class="btn vert petit" data-creer-enfant="'+m.id+'">Ajouter l’enfant</button><button class="btn gris petit" data-annuler-ajout-enfant="'+m.id+'">Annuler</button></div>'+
       '</div>'+
-      '</div>'}).join('')+'</div>';
+      '</div>'}).join('')+'</div></div>';
     if(!superAdmin)document.querySelectorAll('#onglet-admin .actions,#onglet-admin [id^="edition-"],#onglet-admin [id^="famille-"],#onglet-admin [id^="enfant-"],#onglet-admin [data-modifier-enfant],#onglet-admin [data-del-enfant]').forEach(function(el){el.remove()});
     brancherResidences();
     brancherAdmin(r.members);
@@ -2439,8 +2441,8 @@ function brancherAdmin(membres){
     };
     lecteur.readAsDataURL(fichier);
   };
-  document.querySelectorAll('[data-replier]').forEach(function(el){
-    el.onclick=function(){var z=$(el.dataset.replier);if(z)z.classList.toggle('cache')}});
+  document.querySelectorAll('[data-sous-onglet]').forEach(function(el){
+    el.onclick=function(){SOUS_ONGLET_ADMIN=el.dataset.sousOnglet;rendre()}});
   var rech=$('recherche-adherent');
   if(rech)rech.oninput=function(){
     RECHERCHE_ADHERENT=rech.value;
