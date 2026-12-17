@@ -185,6 +185,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
   <button data-onglet="sondages"><span class="tic" aria-hidden="true">🙋</span>Sondages</button>
   <button data-onglet="admin" id="nav-admin" class="cache"><span class="tic" aria-hidden="true">👥</span>Adhérents</button>
   <button data-onglet="stats" id="nav-stats" class="cache"><span class="tic" aria-hidden="true">📊</span>Statistiques</button>
+  <button data-onglet="utilisation" id="nav-utilisation" class="cache"><span class="tic" aria-hidden="true">👀</span>Utilisation</button>
   <button data-onglet="aide"><span class="tic" aria-hidden="true">❓</span>Aide</button>
 </nav>
 <div id="msg" role="status"></div>
@@ -223,6 +224,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
     <div id="onglet-sondages" class="onglet cache"></div>
     <div id="onglet-admin" class="onglet cache"></div>
     <div id="onglet-stats" class="onglet cache"></div>
+    <div id="onglet-utilisation" class="onglet cache"></div>
     <div id="onglet-aide" class="onglet cache"></div>
   </section>
 
@@ -1755,10 +1757,24 @@ async function basculerNotifs(){
 }
 
 /* ---------- Navigation ---------- */
+var ONGLET_COURANT='infos',USAGE_SESSION=Math.random().toString(36).slice(2)+Date.now().toString(36),USAGE_DERNIER=Date.now();
+function envoyerUsage(vue){
+  if(!DATA||!DATA.me)return;
+  var sec=Math.round((Date.now()-USAGE_DERNIER)/1000);USAGE_DERNIER=Date.now();
+  if(document.visibilityState!=='visible'&&!vue)sec=0;
+  fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tab:ONGLET_COURANT,seconds:Math.min(sec,90),view:!!vue,sessionId:USAGE_SESSION}),keepalive:true}).catch(function(){});
+}
+setInterval(function(){envoyerUsage(false)},30000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')envoyerUsage(false);else USAGE_DERNIER=Date.now()});
+window.addEventListener('pagehide',function(){envoyerUsage(false)});
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
+  envoyerUsage(false);
+  ONGLET_COURANT=b.dataset.onglet;
   document.querySelectorAll('#nav button').forEach(function(x){x.classList.remove('actif')});b.classList.add('actif');
   document.querySelectorAll('.onglet').forEach(function(x){x.classList.add('cache')});
   $('onglet-'+b.dataset.onglet).classList.remove('cache');window.scrollTo(0,0);
+  envoyerUsage(true);
 }});
 
 /* ---------- Rendu ---------- */
@@ -1800,6 +1816,7 @@ function rendre(){
   var bva=$('btn-vue-adherent');if(bva){bva.classList.toggle('cache',!estSuperAdminReel());bva.textContent=VUE_ADHERENT?'↩ Retour vue super admin':'👀 Vue adhérent'}
   $('nav-admin').classList.toggle('cache',!estAdmin());
   $('nav-stats').classList.toggle('cache',!estAdmin());
+  $('nav-utilisation').classList.toggle('cache',!(DATA.me.email==='xavier.guilloz@gmail.com'&&!VUE_ADHERENT));
 
   // Infos
   var urgentHtml=DATA.urgent?'<div class="urgent'+(DATA.urgent.level==='rouge'?' rouge':'')+'" role="alert"><h3>⚠️ '+esc(DATA.urgent.title)+'</h3>'+(DATA.urgent.body?'<p>'+esc(DATA.urgent.body).replace(/\n/g,'<br>')+'</p>':'')+'<div class="petit">Annonce valable jusqu’au '+new Date(DATA.urgent.expiresAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div>'+(estSuperAdmin()?'<button class="btn rouge petit" id="btn-urgent-del" style="margin-top:8px">Retirer l’annonce</button>':'')+'</div>':'';
@@ -1892,6 +1909,7 @@ function rendre(){
   rendreAide();
   brancherActions();
   if(estAdmin()){rendreAdmin();rendreStats()}
+  if(DATA.me.email==='xavier.guilloz@gmail.com')rendreUtilisation();
 }
 
 function rendreAide(){
@@ -2245,6 +2263,30 @@ function pyramideHtml(s){
     '<div class="pyra-droite">'+segment(t.F,'#e91e63')+segment(t.enfantsF,'#2e7d4f')+segment(t.autre,'#90a4ae')+segment(t.enfantsAutre,'#66bb6a')+'</div></div>'}).join('');
   return '<div class="pyramide"><div class="legende"><span><i style="background:#1b6ca8"></i>Hommes (à gauche)</span><span><i style="background:#e91e63"></i>Femmes (à droite)</span><span><i style="background:#2e7d4f"></i>Enfants : garçons à gauche, filles à droite</span><span><i style="background:#90a4ae"></i>Non renseigné</span></div>'+lignes+
   '<p class="petit meta" style="text-align:center">'+s.agesRenseignes+' date(s) de naissance renseignée(s) sur '+(s.actifs+(s.enfants||0))+' personnes actives et enfants rattachés. Sur une même tranche, adulte et enfant du même côté se partagent la barre, chacun avec son nombre.</p></div>';
+}
+function dureeLisible(sec){
+  sec=Math.round(sec||0);
+  if(sec<60)return sec+' s';
+  if(sec<3600)return Math.floor(sec/60)+' min';
+  return Math.floor(sec/3600)+' h '+String(Math.floor(sec%3600/60)).padStart(2,'0');
+}
+async function rendreUtilisation(){
+  try{
+    var r=await api('GET','/api/admin/utilisation');
+    var noms={infos:'Infos',calendrier:'Calendrier',propositions:'Propositions',galerie:'Newsletter',questions:'Questions',sondages:'Sondages',admin:'Adhérents',stats:'Statistiques',utilisation:'Utilisation',aide:'Aide'};
+    $('onglet-utilisation').innerHTML='<h2>Utilisation (visible de toi seul)</h2>'+
+    '<p class="meta">Qui se connecte, quand, combien de temps et sur quels onglets. Le suivi commence à la mise en ligne de cet onglet.</p>'+
+    r.lignes.map(function(l){
+      var onglets=Object.keys(l.tabs).sort(function(a,b){return l.tabs[b].seconds-l.tabs[a].seconds})
+        .map(function(t){return (noms[t]||t)+' : '+l.tabs[t].views+' vue(s), '+dureeLisible(l.tabs[t].seconds)}).join(' · ');
+      return '<div class="carte"><b>'+esc(l.nom)+'</b> <span class="badge">'+libelleRole(l.role)+'</span>'+(l.active?'':' <span class="badge">Désactivé</span>')+
+      '<div class="petit">'+esc(l.email)+'<br>'+
+      'Dernière présence : <b>'+(l.lastSeenAt?new Date(l.lastSeenAt).toLocaleString('fr-FR'):'jamais')+'</b>'+(l.lastTab?' sur '+(noms[l.lastTab]||l.lastTab):'')+'<br>'+
+      'Dernière connexion : '+(l.lastLoginAt?new Date(l.lastLoginAt).toLocaleString('fr-FR'):'jamais')+' · '+l.loginCount+' connexion(s)<br>'+
+      'Temps total : <b>'+dureeLisible(l.totalSeconds)+'</b> · '+l.sessions+' session(s) · moyenne '+dureeLisible(l.moyenneSession)+' par session'+
+      (onglets?'<br>'+esc(onglets):'')+'</div></div>';
+    }).join('');
+  }catch(e){}
 }
 async function rendreStats(){
   try{

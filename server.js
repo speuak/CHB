@@ -319,6 +319,7 @@ function seedState() {
     proposals: [], questions: [], polls: [], pushSubscriptions: [], reminders: [], vapid: null, urgent: null,
     enfants: [], // enfants rattachés à un adhérent : ni compte, ni cotisation, ni propriétaire/locataire
     cotisations: {}, // { '2027': { memberId: { paye, date, montant } } }
+    usage: {}, // suivi d'utilisation par compte, visible du seul compte principal
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
 }
@@ -657,6 +658,9 @@ app.post('/api/auth/redeem', async (req, res) => {
   const sessionToken = newToken();
   state.sessions.push({ id: id(), memberId: member.id, tokenHash: hash(sessionToken), expiresAt: now() + SESSION_DAYS * 864e5, createdAt: now() });
   member.lastLoginAt = now();
+  member.loginCount = (member.loginCount || 0) + 1;
+  const u0 = usageCompte(member.id);
+  u0.lastSeenAt = now();
   await save();
   const secure = req.protocol === 'https' ? '; Secure' : '';
   res.setHeader('Set-Cookie', 'session=' + encodeURIComponent(sessionToken) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + secure);
@@ -1495,6 +1499,49 @@ function calculerStats() {
     parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
 }
 app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => res.json(calculerStats()));
+
+/* ---------- Utilisation par compte (compte principal uniquement) ---------- */
+function usageCompte(memberId) {
+  if (!state.usage) state.usage = {};
+  if (!state.usage[memberId]) state.usage[memberId] = { lastSeenAt: null, lastTab: '', totalSeconds: 0, sessions: {}, tabs: {} };
+  return state.usage[memberId];
+}
+app.post('/api/usage', requireAuth, async (req, res) => {
+  const u = usageCompte(req.member.id);
+  const tab = clean(req.body.tab, 40);
+  const seconds = Math.max(0, Math.min(90, Number(req.body.seconds) || 0));
+  const sessionId = clean(req.body.sessionId, 80) || 'inconnue';
+  u.lastSeenAt = now();
+  if (tab) {
+    u.lastTab = tab;
+    if (!u.tabs[tab]) u.tabs[tab] = { views: 0, seconds: 0 };
+    if (req.body.view) u.tabs[tab].views += 1;
+    u.tabs[tab].seconds += seconds;
+  }
+  u.totalSeconds += seconds;
+  if (!u.sessions[sessionId]) u.sessions[sessionId] = { firstAt: now(), lastAt: now(), seconds: 0 };
+  u.sessions[sessionId].lastAt = now();
+  u.sessions[sessionId].seconds += seconds;
+  await save();
+  res.json({ ok: true });
+});
+app.get('/api/admin/utilisation', requireAuth, (req, res) => {
+  if (req.member.email !== ADMIN_EMAIL)
+    return res.status(403).json({ error: 'Réservé au compte principal' });
+  const lignes = state.members.map(m => {
+    const u = (state.usage || {})[m.id] || { lastSeenAt: null, lastTab: '', totalSeconds: 0, sessions: {}, tabs: {} };
+    const sessions = Object.values(u.sessions || {});
+    return {
+      id: m.id, nom: (m.firstName + ' ' + m.lastName).trim(), email: m.email, role: m.role, active: m.active,
+      lastLoginAt: m.lastLoginAt, loginCount: m.loginCount || 0,
+      lastSeenAt: u.lastSeenAt, lastTab: u.lastTab, totalSeconds: u.totalSeconds || 0,
+      sessions: sessions.length,
+      moyenneSession: sessions.length ? Math.round((u.totalSeconds || 0) / sessions.length) : 0,
+      tabs: u.tabs || {},
+    };
+  }).sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
+  res.json({ lignes });
+});
 
 /* ---------- v2.3.0 : exports PDF (statistiques, liste des adhérents) ---------- */
 function pdfEchapper(t) {
