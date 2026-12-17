@@ -210,7 +210,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.1.0<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.2.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -2003,7 +2003,18 @@ async function rendreAdmin(){
       var rattache=!!m.familyHeadId;
       return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
       '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
+      ((m.enfants&&m.enfants.length)?'<div class="petit" style="margin-top:6px">'+m.enfants.map(function(e){
+        return '🧒 <b>'+esc(e.firstName+' '+e.lastName)+'</b> <span class="badge">Enfant rattaché à '+esc(m.firstName+' '+m.lastName)+'</span>'+(ageDe(e)!==null?' · '+ageDe(e)+' ans':'')+
+        ' <button class="btn gris petit" data-modifier-enfant="'+e.id+'">✏️</button> <button class="btn rouge petit" data-del-enfant="'+e.id+'" data-nom-enfant="'+esc(e.firstName+' '+e.lastName)+'">Supprimer</button>'+
+        '<div id="edition-enfant-'+e.id+'" class="cache" style="margin:8px 0 8px 22px;border-top:1px solid #e6eef2;padding-top:8px">'+
+        '<label>Prénom de l’enfant</label><input id="ee-'+e.id+'-prenom" value="'+esc(e.firstName)+'">'+
+        '<label>Nom de l’enfant</label><input id="ee-'+e.id+'-nom" value="'+esc(e.lastName)+'">'+
+        '<label>Sexe (facultatif)</label><select id="ee-'+e.id+'-sexe"><option value="">Non renseigné</option><option value="F"'+(e.sexe==='F'?' selected':'')+'>Fille</option><option value="H"'+(e.sexe==='H'?' selected':'')+'>Garçon</option></select>'+
+        '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="ee-'+e.id+'-naissance" type="date" value="'+esc(e.birthDate||'')+'">'+
+        '<div class="rangee"><button class="btn vert petit" data-enregistrer-enfant="'+e.id+'">Enregistrer</button><button class="btn gris petit" data-annuler-enfant="'+e.id+'">Annuler</button></div></div>';
+      }).join('<br>')+'</div>':'')+
       '<div class="actions">'+(m.email?'<button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>':'')+
+      '<button class="btn vert petit" data-ajout-enfant="'+m.id+'">🧒 Ajouter un enfant</button>'+
       '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
       (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
       (rattache?'<button class="btn gris petit" data-detacher="'+m.id+'">Détacher (personne 15 €)</button><button class="btn gris petit" data-referent="'+m.id+'" data-head="'+m.familyHeadId+'">Devenir référent</button>':'')+
@@ -2032,8 +2043,16 @@ async function rendreAdmin(){
         '<label>Téléphone (facultatif)</label><input id="f-'+m.id+'-tel" type="tel"><label>Email (facultatif)</label><input id="f-'+m.id+'-email" type="email">'+champsFiche('f-'+m.id)+
         '<div class="rangee"><button class="btn vert petit" data-creer-famille="'+m.id+'">Créer et envoyer l’invitation</button><button class="btn gris petit" data-annuler-famille="'+m.id+'">Annuler</button></div>'+
       '</div>':'')+
+      '<div id="enfant-'+m.id+'" class="cache" style="margin-top:12px;border-top:1px solid #e6eef2;padding-top:12px">'+
+        '<h3>Ajouter un enfant rattaché à '+esc(m.firstName+' '+m.lastName)+'</h3>'+
+        '<p class="petit meta">La famille ne compte que les adultes : même en adhésion personne seule (15 €), un adhérent peut rattacher son enfant, sans cotisation en plus et sans compte de connexion. L’enfant apparaît dans les statistiques comme « Enfants », quel que soit son sexe, et dans la pyramide des âges. Propriétaire ou locataire ne le concerne pas.</p>'+
+        '<label>Prénom de l’enfant</label><input id="en-'+m.id+'-prenom"><label>Nom de l’enfant</label><input id="en-'+m.id+'-nom">'+
+        '<label>Sexe (facultatif)</label><select id="en-'+m.id+'-sexe"><option value="">Non renseigné</option><option value="F">Fille</option><option value="H">Garçon</option></select>'+
+        '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="en-'+m.id+'-naissance" type="date">'+
+        '<div class="rangee"><button class="btn vert petit" data-creer-enfant="'+m.id+'">Ajouter l’enfant</button><button class="btn gris petit" data-annuler-ajout-enfant="'+m.id+'">Annuler</button></div>'+
+      '</div>'+
       '</div>'}).join('')+'</div>';
-    if(!superAdmin)document.querySelectorAll('#onglet-admin .actions,#onglet-admin [id^="edition-"],#onglet-admin [id^="famille-"]').forEach(function(el){el.remove()});
+    if(!superAdmin)document.querySelectorAll('#onglet-admin .actions,#onglet-admin [id^="edition-"],#onglet-admin [id^="famille-"],#onglet-admin [id^="enfant-"],#onglet-admin [data-modifier-enfant],#onglet-admin [data-del-enfant]').forEach(function(el){el.remove()});
     brancherResidences();
     brancherAdmin(r.members);
   }catch(e){msg(e.message)}
@@ -2085,21 +2104,21 @@ function vizSelonStyle(parts,genre,style){
 }
 function pyramideHtml(s){
   if(!s.agesRenseignes)return '<p class="meta">Aucune date de naissance renseignée pour l’instant : remplissez-la dans les fiches (facultatif) et la pyramide se construira toute seule.</p>';
-  var max=1;s.pyramide.forEach(function(t){max=Math.max(max,t.H,t.F,t.autre)});
+  var max=1;s.pyramide.forEach(function(t){max=Math.max(max,t.H,t.F,t.enfants||0,t.autre)});
   var lignes=[...s.pyramide].reverse().map(function(t){
     var lh=Math.round(t.H/max*100),lf=Math.round(t.F/max*100);
     return '<div class="pyra-ligne"><div class="pyra-gauche">'+(t.H?'<div class="pyra-barre" style="width:'+Math.max(lh,12)+'%;background:#1b6ca8;justify-content:flex-end">'+t.H+'</div>':'')+'</div>'+
     '<div class="pyra-tranche">'+esc(t.tranche)+'</div>'+
-    '<div class="pyra-droite">'+(t.F?'<div class="pyra-barre" style="width:'+Math.max(lf,12)+'%;background:#e91e63">'+t.F+'</div>':'')+(t.autre?'<div class="pyra-barre" style="width:'+Math.max(Math.round(t.autre/max*100),12)+'%;background:#90a4ae">'+t.autre+'</div>':'')+'</div></div>'}).join('');
-  return '<div class="pyramide"><div class="legende"><span><i style="background:#1b6ca8"></i>Hommes</span><span><i style="background:#e91e63"></i>Femmes</span><span><i style="background:#90a4ae"></i>Non renseigné</span></div>'+lignes+
-  '<p class="petit meta" style="text-align:center">'+s.agesRenseignes+' date(s) de naissance renseignée(s) sur '+s.actifs+' personnes actives.</p></div>';
+    '<div class="pyra-droite">'+(t.F?'<div class="pyra-barre" style="width:'+Math.max(lf,12)+'%;background:#e91e63">'+t.F+'</div>':'')+(t.enfants?'<div class="pyra-barre" style="width:'+Math.max(Math.round(t.enfants/max*100),12)+'%;background:#2e7d4f">'+t.enfants+'</div>':'')+(t.autre?'<div class="pyra-barre" style="width:'+Math.max(Math.round(t.autre/max*100),12)+'%;background:#90a4ae">'+t.autre+'</div>':'')+'</div></div>'}).join('');
+  return '<div class="pyramide"><div class="legende"><span><i style="background:#1b6ca8"></i>Hommes</span><span><i style="background:#e91e63"></i>Femmes</span><span><i style="background:#2e7d4f"></i>Enfants</span><span><i style="background:#90a4ae"></i>Non renseigné</span></div>'+lignes+
+  '<p class="petit meta" style="text-align:center">'+s.agesRenseignes+' date(s) de naissance renseignée(s) sur '+(s.actifs+(s.enfants||0))+' personnes actives et enfants rattachés.</p></div>';
 }
 async function rendreStats(){
   try{
     var s=await api('GET','/api/admin/stats');
     var style=localStorage.getItem('chb-stats-style')||'pictogrammes';
     var residences=Object.keys(s.parResidence).sort(function(a,b){return a.localeCompare(b,'fr')});
-    var partsSexe=[{libelle:'Femmes',n:s.parSexe.F,couleur:'#e91e63'},{libelle:'Hommes',n:s.parSexe.H,couleur:'#1b6ca8'}];
+    var partsSexe=[{libelle:'Femmes',n:s.parSexe.F,couleur:'#e91e63'},{libelle:'Hommes',n:s.parSexe.H,couleur:'#1b6ca8'},{libelle:'Enfants',n:s.parSexe.enfants||s.enfants||0,couleur:'#2e7d4f'}];
     if(s.parSexe.nonRenseigne)partsSexe.push({libelle:'Non renseigné',n:s.parSexe.nonRenseigne,couleur:'#90a4ae'});
     var partsTenure=[{libelle:'Propriétaires',n:s.parTenure.proprietaire,couleur:'#2e7d4f'},{libelle:'Locataires',n:s.parTenure.locataire,couleur:'#f39c2c'}];
     if(s.parTenure.nonRenseigne)partsTenure.push({libelle:'Non renseigné',n:s.parTenure.nonRenseigne,couleur:'#90a4ae'});
@@ -2119,13 +2138,14 @@ async function rendreStats(){
     '<span class="stat"><b>'+s.familles+'</b>familles (20 €)</span>'+
     '<span class="stat"><b>'+s.personnes+'</b>personnes seules (15 €)</span>'+
     '<span class="stat"><b>'+s.membresRattaches+'</b>membres rattachés (0 €)</span>'+
+    '<span class="stat"><b>'+(s.enfants||0)+'</b>enfants rattachés</span>'+
     '<span class="stat"><b>'+s.cotisationsAttendues+' €</b>cotisations attendues</span>'+
     '<span class="stat"><b>'+(s.superAdministrateurs||0)+'</b>super admins</span>'+
     '<span class="stat"><b>'+(s.adminsLectureSeule||0)+'</b>admins lecture seule</span>'+
     (s.sansEmail?'<span class="stat"><b>'+s.sansEmail+'</b>sans email (enfants…)</span>':'')+
     '<span class="stat"><b>'+s.total+'</b>comptes au total</span></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
-    '<div class="carte"><h3>♀♂ Femmes et hommes</h3>'+vizSelonStyle(partsSexe,'personne',style)+
+    '<div class="carte"><h3>♀♂🧒 Femmes, hommes et enfants</h3>'+vizSelonStyle(partsSexe,'personne',style)+
     (s.parSexe.nonRenseigne?'<p class="petit meta">Sexe non renseigné pour '+s.parSexe.nonRenseigne+' personne(s) : champ facultatif des fiches.</p>':'')+'</div>'+
     '<div class="carte"><h3>🏠 Propriétaires et locataires</h3>'+vizSelonStyle(partsTenure,'maison',style)+
     (s.parTenure.nonRenseigne?'<p class="petit meta">Non renseigné pour '+s.parTenure.nonRenseigne+' personne(s) : champ facultatif des fiches.</p>':'')+'</div>'+
@@ -2314,6 +2334,30 @@ function brancherAdmin(membres){
       else if(zone){zone.innerHTML='<p class="petit">✅ Membre sans email : il figure dans les listes et les statistiques, sans compte de connexion. Ajoutez un email à sa fiche le jour où il lui en faudra un.</p>'}
     }catch(e){msg(e.message)}
   });
+  on('[data-ajout-enfant]',function(el){var z=$('enfant-'+el.dataset.ajoutEnfant);if(z)z.classList.toggle('cache')});
+  on('[data-annuler-ajout-enfant]',function(el){var z=$('enfant-'+el.dataset.annulerAjoutEnfant);if(z)z.classList.add('cache')});
+  on('[data-creer-enfant]',async function(el){
+    var id=el.dataset.creerEnfant;
+    try{await api('POST','/api/admin/members/'+id+'/enfants',
+      {firstName:$('en-'+id+'-prenom').value,lastName:$('en-'+id+'-nom').value,
+       sexe:$('en-'+id+'-sexe').value,birthDate:$('en-'+id+'-naissance').value});
+      msg('Enfant ajouté, rattaché à l’adhérent, sans cotisation en plus.');await charger();
+    }catch(e){msg(e.message)}
+  });
+  on('[data-modifier-enfant]',function(el){var z=$('edition-enfant-'+el.dataset.modifierEnfant);if(z)z.classList.toggle('cache')});
+  on('[data-annuler-enfant]',function(el){var z=$('edition-enfant-'+el.dataset.annulerEnfant);if(z)z.classList.add('cache')});
+  on('[data-enregistrer-enfant]',async function(el){
+    var id=el.dataset.enregistrerEnfant;
+    try{await api('PUT','/api/admin/enfants/'+id,
+      {firstName:$('ee-'+id+'-prenom').value,lastName:$('ee-'+id+'-nom').value,
+       sexe:$('ee-'+id+'-sexe').value,birthDate:$('ee-'+id+'-naissance').value});
+      msg('Enfant mis à jour');await charger();
+    }catch(e){msg(e.message)}
+  });
+  on('[data-del-enfant]',async function(el){
+    if(!confirm('Supprimer définitivement '+(el.dataset.nomEnfant||'cet enfant')+' des enfants rattachés ?'))return;
+    try{await api('DELETE','/api/admin/enfants/'+el.dataset.delEnfant);msg('Enfant supprimé');await charger()}catch(e){msg(e.message)}
+  });
   on('[data-detacher]',async function(el){
     var m=parId(el.dataset.detacher);
     if(!confirm('Détacher '+(m?(m.firstName+' '+m.lastName):'ce membre')+' de sa famille ? Il deviendra personne seule (15 €).'))return;
@@ -2331,6 +2375,8 @@ function brancherAdmin(membres){
     var rattaches=(m&&m.familyMembers)||[];
     var texte='Supprimer définitivement '+(m?(m.firstName+' '+m.lastName):'cet adhérent')+' ?';
     if(rattaches.length)texte+='\n\n⚠️ Référent de famille : seront aussi supprimés ses '+rattaches.length+' membre(s) rattaché(s) :\n'+rattaches.map(function(x){return '• '+x.name}).join('\n');
+    var enfantsM=(m&&m.enfants)||[];
+    if(enfantsM.length)texte+='\n\n🧒 Seront aussi supprimés ses '+enfantsM.length+' enfant(s) rattaché(s) :\n'+enfantsM.map(function(x){return '• '+x.firstName+' '+x.lastName}).join('\n');
     if(!confirm(texte))return;
     try{var r=await api('DELETE','/api/admin/members/'+el.dataset.delMembre+(rattaches.length?'?confirmFamily=1':''));
       msg(r.supprimes>1?r.supprimes+' comptes supprimés (famille entière)':'Adhérent supprimé');await charger()}catch(e){msg(e.message)}
