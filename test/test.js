@@ -345,6 +345,18 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   const qrBuf = Buffer.from(await qr.arrayBuffer());
   check('QR code adhésion direct en PNG', qr.status === 200 && qrBuf.slice(1, 4).toString() === 'PNG');
   r = await call('GET', '/api/admin/members', null, adminCookie);
+  const chefTest = r.j.members.find(m => m.firstName === 'Zoé');
+  r = await call('POST', '/api/admin/members/' + chefTest.id + '/family-members',
+    { firstName: 'Conjoint', lastName: 'Importée', email: 'conjoint.import@test.fr' }, adminCookie);
+  const conjointTest = r.j.member;
+  r = await call('PUT', '/api/admin/members/' + chefTest.id, { active: false }, adminCookie);
+  r = await call('GET', '/api/admin/members', null, adminCookie);
+  check('désactiver le référent désactive toute la famille',
+    r.j.members.find(m => m.id === chefTest.id).active === false &&
+    r.j.members.find(m => m.id === conjointTest.id).active === false);
+  await call('PUT', '/api/admin/members/' + chefTest.id, { active: true }, adminCookie);
+  await call('PUT', '/api/admin/members/' + conjointTest.id, { active: true }, adminCookie);
+  r = await call('GET', '/api/admin/members', null, adminCookie);
   check('adhérents importés visibles avec commissions et type',
     r.j.members.some(m => m.firstName === 'Zoé' && m.membership === 'famille' && m.commissions.length === 2));
   r = await call('PUT', '/api/admin/members/' + leoId, { email: 'leo@test.fr', sexe: 'X', birthDate: '2999-01-01', tenure: 'squatteur' }, adminCookie);

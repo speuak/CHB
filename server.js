@@ -1324,6 +1324,19 @@ app.post('/api/admin/members/:id/transfer-head', requireAuth, requireSuperAdmin,
   head.membership = 'famille-membre'; head.familyHeadId = nouveau.id;
   await save(); res.json({ ok: true, member: publicMember(nouveau) });
 });
+// Désactiver le référent famille désactive toute la famille : la
+// cotisation famille (20 €) est portée par lui, s'il ne paie plus ou
+// s'il part, le conjoint rattaché et les enfants suivent. Désactiver
+// un membre rattaché seul reste possible. Pour garder un conjoint
+// adhérent quand le référent part : le détacher ou le passer référent
+// avant de désactiver.
+function desactiverMembreEtFamille(m) {
+  const ids = new Set([m.id]);
+  if (!estRattache(m)) membresFamille(m.id).forEach(x => ids.add(x.id));
+  state.members.forEach(x => { if (ids.has(x.id)) x.active = false; });
+  state.sessions = state.sessions.filter(x => !ids.has(x.memberId));
+  return ids.size;
+}
 app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
   ['firstName', 'lastName', 'phone'].forEach(k => { if (req.body[k] !== undefined) m[k] = clean(req.body[k], 160); });
@@ -1353,8 +1366,8 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
   }
   if (req.body.active !== undefined) {
     if (m.id === req.member.id && !req.body.active) return res.status(400).json({ error: 'Vous ne pouvez pas vous désactiver vous-même' });
-    m.active = !!req.body.active;
-    if (!m.active) state.sessions = state.sessions.filter(s => s.memberId !== m.id);
+    if (req.body.active) m.active = true;
+    else desactiverMembreEtFamille(m);
   }
   await save();
   res.json({ ok: true, member: publicMember(m),
@@ -1670,8 +1683,7 @@ app.post('/api/desinscription', async (req, res) => {
   if (req.body.confirmer !== true)
     return res.json({ ok: true, confirmationRequise: true, nom: (m.firstName + ' ' + m.lastName).trim() });
   t.usedAt = now();
-  m.active = false;
-  state.sessions = state.sessions.filter(x => x.memberId !== m.id);
+  desactiverMembreEtFamille(m);
   await save();
   res.json({ ok: true, desinscrit: true, nom: (m.firstName + ' ' + m.lastName).trim() });
 });
