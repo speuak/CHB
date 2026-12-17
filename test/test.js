@@ -274,10 +274,23 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   rp = await pdf('/api/admin/members.pdf?tri=residence', adminCookie);
   check('PDF adhérents classés par résidence', rp.status === 200 && rp.texte.startsWith('%PDF') &&
     rp.texte.includes('Liste des adh') && rp.texte.includes('Atala'));
+    check('PDF adhérents : ordre alphabétique du nom dans chaque classement',
+    rp.texte.indexOf('Nadia Petit') >= 0 && rp.texte.indexOf('Nadia Petit') < rp.texte.indexOf('Léo Petit'));
   rp = await pdf('/api/admin/members.pdf?tri=commission&commission=Environnement', adminCookie);
   check('PDF adhérents filtrés par commission', rp.status === 200 && rp.texte.startsWith('%PDF'));
+  rp = await pdf('/api/admin/members.pdf?tri=residence&residence=' +
+    encodeURIComponent('Les Jardins d’Atala') + '&commission=Environnement', adminCookie);
+  check('PDF adhérents : ni type d’adhésion ni montant dans la liste',
+    !rp.texte.includes('Personne 15 EUR') && !rp.texte.includes('Famille 20 EUR'));
+  check('PDF adhérents : classement choisi en gros et gras en tête',
+    rp.status === 200 && rp.texte.includes('Class') && rp.texte.includes('Atala') &&
+    rp.texte.includes('Commission : Environnement'));
   rp = await pdf('/api/admin/stats.pdf');
   check('PDF statistiques refusé sans connexion (401)', rp.status === 401);
+  for (const stylePdf of ['pictogrammes', 'camemberts', 'barres']) {
+    rp = await pdf('/api/admin/stats-visuel.pdf?style=' + stylePdf, adminCookie);
+    check('PDF statistiques visuel ' + stylePdf, rp.status === 200 && rp.texte.startsWith('%PDF'));
+  }
   // ---- v2.3.0 : cotisations par année ----
   r = await call('GET', '/api/admin/cotisations?annee=2027', null, adminCookie);
   check('cotisations 2027 : liste complète, rien payé au départ',
@@ -573,7 +586,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('btn-vue-adherent') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
       html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.3.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
-      html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter cette liste en PDF') &&
+      html210.includes('Exporter les statistiques en PDF') && html210.includes('présentation choisie') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
   }

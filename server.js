@@ -8,7 +8,9 @@
    déroulants résidence et commission (une seule à la fois), le PDF ne
    contenant que la partie affichée ; onglet Cotisations par année
    (2027, 2028, … sans limite), payé ou non avec la date de paiement,
-   listes « à jour » et « à régler », chacune exportable en PDF.
+   listes « à jour » et « à régler », chacune exportable en PDF ;
+   export PDF visuel des statistiques dans le style choisi à l'écran
+   (pictogrammes, camemberts ou barres), en plus du PDF brut concis.
    v2.2.0 : enfants rattachés à un adhérent (bouton « Ajouter un enfant »
    sur chaque fiche, quelle que soit l'adhésion : la famille ne compte que
    les adultes, un adhérent personne 15 € peut rattacher son enfant sans
@@ -1191,7 +1193,19 @@ function genererPdf(titre, lignes) {
   ajouter({ texte: 'Comité des habitants de Beaulieu (Monteux) — ' +
     new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
     taille: 10, couleur: [0.42, 0.49, 0.55] });
-  lignes.forEach(ajouter);
+  // Retour à la ligne automatique : aucune ligne ne dépasse la page
+  lignes.forEach(l => {
+    const maxChars = Math.max(30, Math.floor(495 / ((l.taille || 11) * 0.52)));
+    const mots = String(l.texte).split(' ');
+    let courant = '';
+    const morceaux = [];
+    mots.forEach(mot => {
+      if (courant && (courant + ' ' + mot).length > maxChars) { morceaux.push(courant); courant = '    ' + mot; }
+      else courant = courant ? courant + ' ' + mot : mot;
+    });
+    if (courant) morceaux.push(courant);
+    morceaux.forEach((texte, i) => ajouter({ ...l, texte, espaceAvant: i === 0 ? (l.espaceAvant || 0) : 0 }));
+  });
   const objets = [];
   const ajouterObjet = (contenu) => { objets.push(contenu); return objets.length; };
   const fontNormale = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
@@ -1338,6 +1352,289 @@ app.get('/api/admin/stats.pdf', requireAuth, requireAdmin, (req, res) => {
   if (s.sansCommission) ligne('Sans commission : ' + s.sansCommission + ' personne(s)', GRIS);
   envoyerPdf(res, 'statistiques-chb.pdf', 'Statistiques du comité', lignes);
 });
+/* Export visuel des statistiques, dans le style choisi à l'écran :
+   pictogrammes dimensionnés, camemberts ou barres. Le PDF brut et
+   concis reste /api/admin/stats.pdf. */
+function pdfCouleur(c) { return c.join(' '); }
+function pdfTexteOp(x, y, texte, taille, gras, couleur) {
+  return pdfCouleur(couleur || [0.12, 0.16, 0.20]) + ' rg BT /' + (gras ? 'F2' : 'F1') + ' ' +
+    taille + ' Tf ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Td (' + pdfEchapper(texte) + ') Tj ET\n';
+}
+function pdfRectOp(x, y, w, h, couleur) {
+  return pdfCouleur(couleur) + ' rg ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' +
+    w.toFixed(1) + ' ' + h.toFixed(1) + ' re f\n';
+}
+function pdfCercleOp(cx, cy, r, couleur) {
+  const k = 0.5523 * r;
+  return pdfCouleur(couleur) + ' rg ' +
+    (cx + r).toFixed(1) + ' ' + cy.toFixed(1) + ' m ' +
+    (cx + r).toFixed(1) + ' ' + (cy + k).toFixed(1) + ' ' + (cx + k).toFixed(1) + ' ' + (cy + r).toFixed(1) + ' ' + cx.toFixed(1) + ' ' + (cy + r).toFixed(1) + ' c ' +
+    (cx - k).toFixed(1) + ' ' + (cy + r).toFixed(1) + ' ' + (cx - r).toFixed(1) + ' ' + (cy + k).toFixed(1) + ' ' + (cx - r).toFixed(1) + ' ' + cy.toFixed(1) + ' c ' +
+    (cx - r).toFixed(1) + ' ' + (cy - k).toFixed(1) + ' ' + (cx - k).toFixed(1) + ' ' + (cy - r).toFixed(1) + ' ' + cx.toFixed(1) + ' ' + (cy - r).toFixed(1) + ' c ' +
+    (cx + k).toFixed(1) + ' ' + (cy - r).toFixed(1) + ' ' + (cx + r).toFixed(1) + ' ' + (cy - k).toFixed(1) + ' ' + (cx + r).toFixed(1) + ' ' + cy.toFixed(1) + ' c f\n';
+}
+function pdfSecteurOp(cx, cy, r, a1, a2, couleur) {
+  // angles en degrés, 0 = haut, sens horaire
+  const pt = (a) => [cx + r * Math.sin(a * Math.PI / 180), cy + r * Math.cos(a * Math.PI / 180)];
+  let op = pdfCouleur(couleur) + ' rg ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' m ';
+  const pas = Math.max(2, Math.ceil((a2 - a1) / 6));
+  for (let i = 0; i <= pas; i++) {
+    const [x, y] = pt(a1 + (a2 - a1) * i / pas);
+    op += x.toFixed(1) + ' ' + y.toFixed(1) + ' l ';
+  }
+  return op + 'h f\n';
+}
+function pdfPersonneOp(cx, base, h, couleur) {
+  const rTete = h * 0.16, cyTete = base + h - rTete;
+  const larg = h * 0.42, hautCorps = h * 0.62;
+  return pdfCercleOp(cx, cyTete, rTete, couleur) +
+    pdfRectOp(cx - larg / 2, base, larg, hautCorps, couleur);
+}
+function genererPdfVisuel(style, s) {
+  const COULEURS = [[0.10,0.42,0.66],[0.18,0.49,0.31],[0.95,0.62,0.17],[0.91,0.12,0.39],
+    [0.48,0.30,0.70],[0.00,0.59,0.53],[0.85,0.35,0.20],[0.35,0.45,0.55]];
+  const sections = [
+    { titre: 'Foyers', parts: [
+      { libelle: 'Familles 20 EUR', n: s.familles, couleur: VERT },
+      { libelle: 'Personnes 15 EUR', n: s.personnes, couleur: BLEU }] },
+    { titre: 'Femmes, hommes et enfants', parts: [
+      { libelle: 'Femmes', n: s.parSexe.F, couleur: ROSE },
+      { libelle: 'Hommes', n: s.parSexe.H, couleur: BLEU },
+      { libelle: 'Enfants', n: s.parSexe.enfants, couleur: VERT }]
+      .concat(s.parSexe.nonRenseigne ? [{ libelle: 'Non renseigné', n: s.parSexe.nonRenseigne, couleur: GRIS }] : []) },
+    { titre: 'Propriétaires et locataires', parts: [
+      { libelle: 'Propriétaires', n: s.parTenure.proprietaire, couleur: VERT },
+      { libelle: 'Locataires', n: s.parTenure.locataire, couleur: ORANGE }]
+      .concat(s.parTenure.nonRenseigne ? [{ libelle: 'Non renseigné', n: s.parTenure.nonRenseigne, couleur: GRIS }] : []) },
+    { titre: 'Répartition par résidence', parts: Object.keys(s.parResidence)
+      .sort((a, b) => a.localeCompare(b, 'fr'))
+      .map((r, i) => ({ libelle: r, n: s.parResidence[r], couleur: COULEURS[i % COULEURS.length] })) },
+    { titre: 'Commissions', parts: Object.keys(s.parCommission)
+      .sort((a, b) => a.localeCompare(b, 'fr'))
+      .map((c, i) => ({ libelle: c, n: s.parCommission[c], couleur: COULEURS[i % COULEURS.length] }))
+      .concat(s.sansCommission ? [{ libelle: 'Sans commission', n: s.sansCommission, couleur: GRIS }] : []) },
+  ].filter(sec => sec.parts.length && sec.parts.some(p => p.n > 0));
+  const pages = [[]]; let y = 800;
+  const place = (h) => { if (y - h < 56) { pages.push([]); y = 800; } };
+  const op = (o) => pages[pages.length - 1].push(o);
+  op(pdfTexteOp(48, y, 'Statistiques du comité', 19, true, BLEU)); y -= 22;
+  op(pdfTexteOp(48, y, 'Comité des habitants de Beaulieu (Monteux) — ' +
+    new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) +
+    ' — présentation : ' + style, 10, false, GRIS)); y -= 14;
+  sections.forEach(sec => {
+    const total = sec.parts.reduce((t, p) => t + p.n, 0) || 1;
+    const max = Math.max(...sec.parts.map(p => p.n), 1);
+    if (style === 'barres') {
+      place(34 + sec.parts.length * 30);
+      y -= 20; op(pdfTexteOp(48, y, sec.titre, 14, true, BLEU)); y -= 12;
+      sec.parts.forEach(p => {
+        y -= 20;
+        op(pdfTexteOp(48, y + 4, p.libelle, 10.5, false));
+        const w = Math.max(4, 250 * p.n / max);
+        op(pdfRectOp(230, y, w, 16, p.couleur));
+        op(pdfTexteOp(238 + w, y + 4, String(p.n), 11, true, p.couleur));
+        y -= 10;
+      });
+    } else if (style === 'camemberts') {
+      place(190);
+      y -= 20; op(pdfTexteOp(48, y, sec.titre, 14, true, BLEU));
+      const cx = 140, cy = y - 82, r = 68;
+      let angle = 0;
+      sec.parts.forEach(p => {
+        if (!p.n) return;
+        const sweep = 360 * p.n / total;
+        if (sweep >= 359.9) op(pdfCercleOp(cx, cy, r, p.couleur));
+        else op(pdfSecteurOp(cx, cy, r, angle, angle + sweep, p.couleur));
+        angle += sweep;
+      });
+      let ly = y - 26;
+      sec.parts.forEach(p => {
+        op(pdfRectOp(245, ly - 2, 13, 13, p.couleur));
+        op(pdfTexteOp(266, ly, p.libelle + ' : ' + p.n + ' (' + Math.round(100 * p.n / total) + ' %)', 11, false));
+        ly -= 24;
+      });
+      y -= 168;
+    } else { // pictogrammes dimensionnés
+      place(190);
+      y -= 20; op(pdfTexteOp(48, y, sec.titre, 14, true, BLEU));
+      const base = y - 128, largeurZone = 500, pas = largeurZone / sec.parts.length;
+      sec.parts.forEach((p, i) => {
+        const cx = 48 + pas * i + pas / 2;
+        const h = p.n ? 34 + 78 * Math.sqrt(p.n / max) : 0;
+        if (h) op(pdfPersonneOp(cx, base, h, p.couleur));
+        const libelle = p.libelle.length > 24 ? p.libelle.slice(0, 23) + '…' : p.libelle;
+        op(pdfTexteOp(cx - libelle.length * 2.9, base - 16, libelle, 10, true));
+        op(pdfTexteOp(cx - String(p.n).length * 3.4, base - 30, String(p.n), 11, false, GRIS));
+      });
+      y -= 168;
+    }
+  });
+  // Pyramide des âges, toujours en barres segmentées
+  place(230);
+  y -= 20; op(pdfTexteOp(48, y, 'Pyramide des âges', 14, true, BLEU)); y -= 16;
+  op(pdfTexteOp(48, y, 'Hommes et garçons à gauche, femmes et filles à droite, enfants en vert.', 10, false, GRIS));
+  const maxP = Math.max(1, ...s.pyramide.map(t =>
+    Math.max(t.H + t.enfantsH, t.F + t.enfantsF + t.autre + t.enfantsAutre)));
+  const centre = 297, demi = 170;
+  [...s.pyramide].reverse().forEach(t => {
+    y -= 26;
+    op(pdfTexteOp(centre - 34, y + 4, t.tranche, 10, true, GRIS));
+    const segG = [[t.enfantsH, VERT], [t.H, BLEU]];
+    let x = centre - 52;
+    segG.forEach(([n, c]) => {
+      if (!n) return;
+      const w = Math.max(16, demi * n / maxP); x -= w;
+      op(pdfRectOp(x, y, w, 17, c));
+      op(pdfTexteOp(x + w / 2 - 3, y + 5, String(n), 10, true, [1, 1, 1]));
+    });
+    const segD = [[t.F, ROSE], [t.enfantsF, VERT], [t.autre, GRIS], [t.enfantsAutre, [0.40, 0.73, 0.42]]];
+    x = centre + 52;
+    segD.forEach(([n, c]) => {
+      if (!n) return;
+      const w = Math.max(16, demi * n / maxP);
+      op(pdfRectOp(x, y, w, 17, c));
+      op(pdfTexteOp(x + w / 2 - 3, y + 5, String(n), 10, true, [1, 1, 1]));
+      x += w;
+    });
+  });
+  // Assemblage PDF
+  const objets = [];
+  const ajouterObjet = (contenu) => { objets.push(contenu); return objets.length; };
+  const fontNormale = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontGrasse = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesIds = [];
+  pages.forEach((page, pi) => {
+    let flux = '0.10 0.42 0.66 rg 0 822 595 20 re f\n' + page.join('');
+    flux += pdfTexteOp(48, 30, 'Page ' + (pi + 1) + ' / ' + pages.length, 9, false, GRIS);
+    const contenuId = ajouterObjet('<< /Length ' + Buffer.byteLength(flux, 'latin1') + ' >>\nstream\n' + flux + 'endstream');
+    pagesIds.push(ajouterObjet('<< /Type /Page /Parent PAGES_ID /MediaBox [0 0 595 842] ' +
+      '/Resources << /Font << /F1 ' + fontNormale + ' 0 R /F2 ' + fontGrasse + ' 0 R >> >> /Contents ' + contenuId + ' 0 R >>'));
+  });
+  const pagesRacine = ajouterObjet('<< /Type /Pages /Kids [' + pagesIds.map(i => i + ' 0 R').join(' ') + '] /Count ' + pagesIds.length + ' >>');
+  const catalogue = ajouterObjet('<< /Type /Catalog /Pages ' + pagesRacine + ' 0 R >>');
+  let pdf = '%PDF-1.4\n'; const offsets = [0];
+  objets.forEach((o, i) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += (i + 1) + ' 0 obj\n' + o.replace('PAGES_ID', pagesRacine + ' 0 R') + '\nendobj\n';
+  });
+  const xref = Buffer.byteLength(pdf, 'latin1');
+  pdf += 'xref\n0 ' + (objets.length + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= objets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + (objets.length + 1) + ' /Root ' + catalogue + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return Buffer.from(pdf, 'latin1');
+}
+app.get('/api/admin/stats-visuel.pdf', requireAuth, requireAdmin, (req, res) => {
+  const style = ['pictogrammes', 'camemberts', 'barres'].includes(req.query.style) ? req.query.style : 'pictogrammes';
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', 'attachment; filename="statistiques-chb-' + style + '.pdf"');
+  res.send(genererPdfVisuel(style, calculerStats()));
+});
+/* Liste des adhérents en encarts arrondis : une famille par encart
+   (référent, conjoint et rattachés, enfants en vert) quand on cherche
+   par résidence ou toute la liste ; en recherche par commission, seule
+   la personne de la commission, sans conjoint ni enfants. */
+function pdfEncartOp(x, yBas, w, h, couleur) {
+  const r = 10, k = 0.5523 * r, yHaut = yBas + h;
+  return pdfCouleur(couleur) + ' RG 1.2 w ' +
+    (x + r).toFixed(1) + ' ' + yBas.toFixed(1) + ' m ' +
+    (x + w - r).toFixed(1) + ' ' + yBas.toFixed(1) + ' l ' +
+    (x + w - r + k).toFixed(1) + ' ' + yBas.toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + (yBas + r - k).toFixed(1) + ' ' + (x + w).toFixed(1) + ' ' + (yBas + r).toFixed(1) + ' c ' +
+    (x + w).toFixed(1) + ' ' + (yHaut - r).toFixed(1) + ' l ' +
+    (x + w).toFixed(1) + ' ' + (yHaut - r + k).toFixed(1) + ' ' + (x + w - r + k).toFixed(1) + ' ' + yHaut.toFixed(1) + ' ' + (x + w - r).toFixed(1) + ' ' + yHaut.toFixed(1) + ' c ' +
+    (x + r).toFixed(1) + ' ' + yHaut.toFixed(1) + ' l ' +
+    (x + r - k).toFixed(1) + ' ' + yHaut.toFixed(1) + ' ' + x.toFixed(1) + ' ' + (yHaut - r + k).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (yHaut - r).toFixed(1) + ' c ' +
+    x.toFixed(1) + ' ' + (yBas + r).toFixed(1) + ' l ' +
+    x.toFixed(1) + ' ' + (yBas + r - k).toFixed(1) + ' ' + (x + r - k).toFixed(1) + ' ' + yBas.toFixed(1) + ' ' + (x + r).toFixed(1) + ' ' + yBas.toFixed(1) + ' c S\n';
+}
+function decouperLigne(texte, maxChars) {
+  const mots = String(texte).split(' '); const morceaux = []; let courant = '';
+  mots.forEach(mot => {
+    if (courant && (courant + ' ' + mot).length > maxChars) { morceaux.push(courant); courant = mot; }
+    else courant = courant ? courant + ' ' + mot : mot;
+  });
+  if (courant) morceaux.push(courant);
+  return morceaux.length ? morceaux : [''];
+}
+function genererPdfAdherents(choix, sousTitre, groupes) {
+  // groupes : [{ titreGroupe|null, personnes: [{ nom, details, commissions, enfants: [] }] }]
+  const pages = [[]]; let y = 800;
+  const op = (o) => pages[pages.length - 1].push(o);
+  op(pdfTexteOp(48, y, 'Liste des adhérents', 19, true, BLEU)); y -= 22;
+  op(pdfTexteOp(48, y, 'Comité des habitants de Beaulieu (Monteux) — ' +
+    new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), 10, false, GRIS)); y -= 16;
+  if (choix) { decouperLigne(choix, 52).forEach(l => { y -= 22; op(pdfTexteOp(48, y, l, 16, true, BLEU)); }); }
+  y -= 18; op(pdfTexteOp(48, y, sousTitre, 11, false, GRIS)); y -= 8;
+  let titreCourant = null;
+  groupes.forEach(g => {
+    if (g.titreGroupe && g.titreGroupe !== titreCourant) {
+      titreCourant = g.titreGroupe;
+      if (y - 40 < 56) { pages.push([]); y = 800; }
+      y -= 24; op(pdfTexteOp(48, y, titreCourant, 14, true, BLEU)); y -= 8;
+    }
+    // Hauteur de l'encart
+    const blocs = g.personnes.map(p => {
+      const lignes = [];
+      const premiere = p.nom + (p.details ? '   ·   ' + p.details : '');
+      if (premiere.length <= 88) lignes.push({ segments: [
+        { texte: p.nom, gras: true }, ...(p.details ? [{ texte: '   ·   ' + p.details, gras: false }] : [])],
+        taille: 11.5 });
+      else {
+        lignes.push({ texte: p.nom, gras: true, couleur: null, taille: 11.5 });
+        decouperLigne(p.details, 92).forEach(l =>
+          lignes.push({ texte: l, gras: false, couleur: GRIS, taille: 10.5 }));
+      }
+      if (p.commissions) decouperLigne('Commissions : ' + p.commissions, 92)
+        .forEach(l => lignes.push({ texte: l, gras: false, couleur: GRIS, taille: 10.5 }));
+      (p.enfants || []).forEach(e => lignes.push({ texte: e, gras: false, couleur: VERT, taille: 10.5 }));
+      return lignes;
+    });
+    const nbLignes = blocs.reduce((t, b) => t + b.length, 0);
+    const hauteur = nbLignes * 16 + (g.personnes.length - 1) * 8 + 20;
+    if (y - hauteur - 12 < 56) { pages.push([]); y = 800; }
+    y -= 12;
+    op(pdfEncartOp(48, y - hauteur, 499, hauteur, [0.62, 0.76, 0.85]));
+    let ly = y - 22;
+    blocs.forEach((lignes, bi) => {
+      lignes.forEach(l => {
+        if (l.segments) {
+          let x = 62;
+          l.segments.forEach(seg => {
+            op(pdfTexteOp(x, ly, seg.texte, l.taille, seg.gras, null));
+            x += seg.texte.length * l.taille * (seg.gras ? 0.58 : 0.52);
+          });
+        } else op(pdfTexteOp(62, ly, l.texte, l.taille, l.gras, l.couleur));
+        ly -= 16;
+      });
+      if (bi < blocs.length - 1) ly -= 8;
+    });
+    y -= hauteur;
+  });
+  if (!groupes.length) { y -= 24; op(pdfTexteOp(48, y, 'Aucun adhérent pour ce choix.', 11.5, false, GRIS)); }
+  const objets = [];
+  const ajouterObjet = (contenu) => { objets.push(contenu); return objets.length; };
+  const fontNormale = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontGrasse = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesIds = [];
+  pages.forEach((page, pi) => {
+    let flux = '0.10 0.42 0.66 rg 0 822 595 20 re f\n' + page.join('');
+    flux += pdfTexteOp(48, 30, 'Page ' + (pi + 1) + ' / ' + pages.length, 9, false, GRIS);
+    const contenuId = ajouterObjet('<< /Length ' + Buffer.byteLength(flux, 'latin1') + ' >>\nstream\n' + flux + 'endstream');
+    pagesIds.push(ajouterObjet('<< /Type /Page /Parent PAGES_ID /MediaBox [0 0 595 842] ' +
+      '/Resources << /Font << /F1 ' + fontNormale + ' 0 R /F2 ' + fontGrasse + ' 0 R >> >> /Contents ' + contenuId + ' 0 R >>'));
+  });
+  const pagesRacine = ajouterObjet('<< /Type /Pages /Kids [' + pagesIds.map(i => i + ' 0 R').join(' ') + '] /Count ' + pagesIds.length + ' >>');
+  const catalogue = ajouterObjet('<< /Type /Catalog /Pages ' + pagesRacine + ' 0 R >>');
+  let pdf = '%PDF-1.4\n'; const offsets = [0];
+  objets.forEach((o, i) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += (i + 1) + ' 0 obj\n' + o.replace('PAGES_ID', pagesRacine + ' 0 R') + '\nendobj\n';
+  });
+  const xref = Buffer.byteLength(pdf, 'latin1');
+  pdf += 'xref\n0 ' + (objets.length + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= objets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + (objets.length + 1) + ' /Root ' + catalogue + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return Buffer.from(pdf, 'latin1');
+}
 app.get('/api/admin/members.pdf', requireAuth, requireAdmin, (req, res) => {
   const tri = ['nom', 'residence', 'commission'].includes(req.query.tri) ? req.query.tri : 'nom';
   const filtreResidence = clean(req.query.residence, 120);
@@ -1351,33 +1648,46 @@ app.get('/api/admin/members.pdf', requireAuth, requireAdmin, (req, res) => {
   const cle = (m) => tri === 'residence' ? (m.residence || '(résidence non renseignée)')
     : tri === 'commission' ? ((m.commissions || [])[0] || '(sans commission)') : '';
   membres.sort((a, b) => cle(a).localeCompare(cle(b), 'fr') || parNom(a, b));
-  const lignes = [];
-  const libelleTri = tri === 'residence' ? 'classés par résidence' : tri === 'commission' ? 'classés par commission' : 'par ordre alphabétique';
-  lignes.push({ texte: membres.length + ' adhérent(s), ' + libelleTri +
-    (filtreResidence ? ', résidence : ' + filtreResidence : '') +
-    (filtreCommission ? ', commission : ' + (filtreCommission === '__sans__' ? 'sans commission' : filtreCommission) : ''),
-    taille: 11, couleur: GRIS });
-  let groupe = null;
-  membres.forEach(m => {
-    if (tri !== 'nom' && cle(m) !== groupe) {
-      groupe = cle(m);
-      lignes.push({ texte: groupe, taille: 14, gras: true, couleur: BLEU, espaceAvant: 14 });
-    }
-    const type = m.membership === 'famille' ? 'Famille 20 EUR' : m.membership === 'famille-membre' ? 'Membre rattaché' : 'Personne 15 EUR';
-    lignes.push({ texte: (m.firstName + ' ' + m.lastName).trim() + (m.active ? '' : ' (inactif)'),
-      taille: 12, gras: true, espaceAvant: 8 });
-    const details = [type, m.residence, m.phone, m.email,
-      (m.commissions || []).length ? 'Commissions : ' + m.commissions.join(', ') : ''].filter(Boolean).join('  ·  ');
-    if (details) lignes.push({ texte: '    ' + details, taille: 10.5, couleur: GRIS });
-    (m.enfants || []).forEach(e => lignes.push({
-      texte: '    Enfant rattaché : ' + (e.firstName + ' ' + e.lastName).trim() +
-        (ageAns(e.birthDate) !== null ? ', ' + ageAns(e.birthDate) + ' ans' : ''),
-      taille: 10.5, couleur: VERT }));
+  const modeCommission = tri === 'commission' || !!filtreCommission;
+  const personne = (m, avecEnfants) => ({
+    nom: (m.firstName + ' ' + m.lastName).trim() + (m.active ? '' : ' (inactif)'),
+    details: [m.residence, m.phone, m.email].filter(Boolean).join('  ·  '),
+    commissions: (m.commissions || []).join(', '),
+    enfants: avecEnfants ? (m.enfants || []).map(e =>
+      'Enfant rattaché : ' + (e.firstName + ' ' + e.lastName).trim() +
+      (ageAns(e.birthDate) !== null ? ', ' + ageAns(e.birthDate) + ' ans' : '')) : [],
   });
-  if (!membres.length) lignes.push({ texte: 'Aucun adhérent pour ce choix.', taille: 11.5, couleur: GRIS, espaceAvant: 12 });
-  envoyerPdf(res, 'adherents-chb.pdf', 'Liste des adhérents', lignes);
+  let groupes;
+  if (modeCommission) {
+    // Recherche par commission : seule la personne concernée, ni conjoint ni enfants
+    groupes = membres.map(m => ({ titreGroupe: tri === 'commission' ? cle(m) : null,
+      personnes: [personne(m, false)] }));
+  } else {
+    // Toute la liste ou par résidence : une famille par encart
+    const parFamille = new Map();
+    membres.forEach(m => {
+      const racine = m.familyHeadId || m.id;
+      if (!parFamille.has(racine)) parFamille.set(racine, []);
+      parFamille.get(racine).push(m);
+    });
+    groupes = [...parFamille.values()].map(famille => {
+      const triee = famille.slice().sort((a, b) =>
+        (a.familyHeadId ? 1 : 0) - (b.familyHeadId ? 1 : 0) || parNom(a, b));
+      return { titreGroupe: tri === 'residence' ? cle(triee[0]) : null,
+        personnes: triee.map(m => personne(m, true)), _tri: triee[0] };
+    }).sort((a, b) => cle(a._tri).localeCompare(cle(b._tri), 'fr') || parNom(a._tri, b._tri));
+  }
+  const libelleTri = tri === 'residence' ? 'classés par résidence' : tri === 'commission' ? 'classés par commission' : 'par ordre alphabétique';
+  const choix = [];
+  if (tri === 'residence') choix.push('Classés par résidence');
+  if (tri === 'commission') choix.push('Classés par commission');
+  if (filtreResidence) choix.push('Résidence : ' + filtreResidence);
+  if (filtreCommission) choix.push('Commission : ' + (filtreCommission === '__sans__' ? 'sans commission' : filtreCommission));
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', 'attachment; filename="adherents-chb.pdf"');
+  res.send(genererPdfAdherents(choix.join('   ·   '),
+    membres.length + ' adhérent(s), ' + libelleTri, groupes));
 });
-
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }));
 
 if (require.main === module) {
