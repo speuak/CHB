@@ -48,7 +48,7 @@ body[data-theme="sombre"] .carte.element{background:#1d2a44;border-left-color:#5
 h2{font-family:"Bricolage Grotesque","Public Sans",sans-serif;margin:4px 0 12px;font-size:22px;letter-spacing:-.01em}h3{margin:0 0 6px;font-size:18px}
 .meta{color:var(--gris);font-size:14px}.petit{font-size:14px}
 button.btn,input,select,textarea{font:inherit}
-.btn{background:var(--bleu);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px}
+.btn{background:var(--bleu);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;min-height:48px;display:inline-block;max-width:100%;box-sizing:border-box;white-space:normal;text-align:center;line-height:1.35;text-decoration:none;vertical-align:middle}
 .btn.vert{background:var(--vert)}.btn.orange{background:var(--orange);color:#3a2400}.btn.gris{background:#e3edf2;color:var(--texte)}
 .btn.rouge{background:#fbe9e7;color:var(--rouge)}.btn.petit{padding:8px 12px;min-height:40px;font-size:15px}
 input,select,textarea{width:100%;padding:12px;border:1.5px solid #b9cdd8;border-radius:10px;margin:4px 0 12px;background:#fff}
@@ -2100,7 +2100,7 @@ async function rendreAdmin(){
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
     :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     carteCotisations+
-    '<div class="carte" style="position:sticky;top:0;z-index:5"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
+    '<div class="carte" style="position:sticky;top:150px;z-index:5"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
     '<label>Rechercher un adhérent</label><input id="recherche-adherent" placeholder="Nom, téléphone ou mail…" value="'+esc(RECHERCHE_ADHERENT)+'">'+
     '<label>Classer par</label><select id="tri-adherents">'+
     '<option value="nom"'+(TRI_ADHERENTS==='nom'?' selected':'')+'>Ordre alphabétique</option>'+
@@ -2264,7 +2264,7 @@ async function rendreStats(){
     '<button class="btn '+(style==='camemberts'?'vert':'gris')+'" data-stats-style="camemberts"><img class="camembert-icone" alt="" src="data:image/webp;base64,UklGRi4DAABXRUJQVlA4ICIDAACwFACdASqAAIAAPmEuk0ckIqGhJhK6AIAMCWUA04FQyRbcLnjtOA3nHIVbrvXj/s7EQDLxIOGXiQHcCJiQ/xr1ZbAd4xCMpKsWxzeB/WDhF8FoXwodxW8fd/03z6qsnabGnm/5zKbfbQTVENoISvSzL/LEZfubEioO/eqoLXm8Xx8XwnTQIa6x3l0q5uCHeXbCnyl4qSSF4nMlFa50JL9V8vd5HXwQQ+58GM/WX4AA/vxwn/XFzZEQeP8roJxW/zNDQOx/Pm6e/k/mtjwIzdpAxyG3JwpFnGxTRMHfC/6244k1FBqT9ZhWeEcKb1VQpBq6G5bAJKact5AUG66A7Dq2Udnn6GUM/VyeeLMfz4P/WaHyQQjXMmR63yviH3IXyt18zj29pQwKHTrAIvlmtNxnrFqtTZoOBLfZFqxBa8Uep/uV5RVODnZoS2uZspob2VmMdhpptefoNJv7POjKgOKV9UH8EK3XE1qGRcktE0uBM7sEDkKxzD4eerjv+nyWzAaM5ujqE+b4FFMTyH4qDBsiTcph2/MNdK96ZlhB4xfV54Y1cXzuFolyg11ZVYG8wLXgzGOSYqKTWFDrothSOh8QJQaSux+Zyxz/cswvCGaP+OiofF2fpq3UvS/AfuaFKrvlBUy7+U5NgruB1+/G6U5KbBeCm8qxyl6eGk+KmAj3cMnnAC78TAkPBADffX0nRnBcjbbcnQAV0Ms8gplRHml/zlCA5FHE/UDdSKBZ7V6ouvqDL+P1s/mHmHviUIkwY6XsJQFZ028Sezm3HulLo/JvTcFMU8eNqyozdYAWO6sX+RPgG7wIkonOt23rZ/dlc8YT4LotQdm+8mQCs2kYn/uk4d9quSjYGqDUKjv6jg3jWTHcF4Is2Kogu0xwSFLEHxz5T/4cYasZxLVSJOb0AmlgOZ/iLOKokVVi6xDB2LJ46F+djLOMza3D/426n7pZ0A18oFHudrPO2q8bt8QQTJLvd95ILrmxJzADw12ZwUXz67TcjyZC56X9HupXw84zhqmK888hkwJ3EIG33T2+JPx09hhpSiQqaIcZSPI6gAAAAAAA">Camemberts</button>'+
     '<button class="btn '+(style==='barres'?'vert':'gris')+'" data-stats-style="barres">📊 Barres</button></div>'+
     '<p class="petit meta">Le choix est gardé sur cet appareil. Dites au comité quelle présentation vous préférez : elle pourra devenir celle par défaut.</p></div>'+
-    '<p><a class="btn vert" href="/api/admin/stats-visuel.pdf?style='+style+'">📄 Exporter en PDF dans la présentation choisie ('+style+')</a></p>'+
+    '<p><a class="btn vert" style="display:block;width:100%;white-space:nowrap;font-size:clamp(13px,4.2vw,17px);padding-left:8px;padding-right:8px" href="/api/admin/stats-visuel.pdf?style='+style+'">📄 Exporter en PDF ('+style+')</a></p>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
     '<div class="carte"><h3>♀♂🧒 Femmes, hommes et enfants</h3>'+vizSelonStyle(partsSexe,'personne',style)+
     (s.parSexe.nonRenseigne?'<p class="petit meta">Sexe non renseigné pour '+s.parSexe.nonRenseigne+' personne(s) : champ facultatif des fiches.</p>':'')+'</div>'+
