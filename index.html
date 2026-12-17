@@ -200,6 +200,17 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
       <input id="login-email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.fr">
       <button class="btn" id="btn-login" style="width:100%">Recevoir mon lien de connexion</button>
       <p class="petit meta">Pas encore adhérent ? L’adhésion est de 15 € par personne ou 20 € par famille (assurance, statuts et frais de base). Contactez le comité : <a id="contact-mail" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a></p>
+      <div id="adhesion-zone" class="cache" style="border-top:1px solid #e6eef2;margin-top:14px;padding-top:14px">
+        <h3>Rejoindre le comité</h3>
+        <p class="petit">Laissez vos coordonnées, le comité vous répondra très vite. Adhésion 15 € par personne, 20 € par famille.</p>
+        <label>Prénom</label><input id="adh-prenom" autocomplete="given-name">
+        <label>Nom</label><input id="adh-nom" autocomplete="family-name">
+        <label>Email</label><input id="adh-email" type="email" autocomplete="email">
+        <label>Téléphone</label><input id="adh-tel" type="tel" autocomplete="tel">
+        <label>Résidence / bâtiment</label><input id="adh-residence">
+        <button class="btn vert" id="btn-adhesion" style="width:100%">Envoyer ma demande d’adhésion</button>
+      </div>
+      <p style="margin-top:12px"><button class="btn gris" id="btn-montrer-adhesion">Pas encore adhérent ? Rejoindre le comité</button></p>
     </div>
   </section>
 
@@ -1825,13 +1836,13 @@ function rendre(){
       function vignette(m){return '<div><button type="button" class="media-carte" data-voir-media="'+m.id+'"><img loading="lazy" src="'+mediaUrl(m,true)+'" alt="'+esc(m.title)+'"><div class="media-texte"><b>'+esc(m.title)+'</b><span class="meta">par '+esc(m.authorName||'')+'</span></div></button>'+
         ((estAdmin()&&m.status==='pending')?'<button class="btn vert petit" data-valider-photo="'+m.id+'" style="margin-top:6px">✓ Valider</button> ':'')+
         ((estAdmin()||m.authorId===DATA.me.id)?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>'}
-      return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
+      return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+(e.annule?' <span class="badge" style="background:#c62828;color:#fff">❌ Annulée</span>':'')+badgePublication(e)+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
       '<div class="interets">'+btnInteret('interested','👍','Intéressé')+btnInteret('maybe','❓','Peut-être')+btnInteret('not','👎','Pas intéressé')+'</div></div>'+
       '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
       (estAdmin()&&interets.length?'<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
       '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
       boutonsPublication('event',e.id,e)+
-      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
+      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn orange petit" data-annuler-ev="'+e.id+'">'+(e.annule?'Rétablir l’animation':'Annuler l’animation')+'</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
       '<h4 style="margin:14px 0 8px">📸 Photos de l’événement</h4>'+
       (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
       (enAttente.length?'<p class="petit"><b>⏳ En attente de validation</b> '+(estAdmin()?'(administrateurs : validez ou supprimez)':'(vos photos, visibles après validation par un administrateur)')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
@@ -1899,8 +1910,20 @@ function rendreAide(){
 }
 
 var RESIDENCES=[],COMMISSIONS=[];
-var TRI_ADHERENTS='nom',FILTRE_RESIDENCE='',FILTRE_COMMISSION='';
+var TRI_ADHERENTS='nom',FILTRE_RESIDENCE='',FILTRE_COMMISSION='',RECHERCHE_ADHERENT='';
 var ANNEE_COTISATION=2027,ONGLET_COTISATION='aregler';
+var TEXTE_RELANCE='Bonjour {prenom},\n\n'+
+'Petit rappel du comité des habitants de Beaulieu : votre cotisation {annee} '+
+'({montant} EUR) n’apparaît pas encore comme réglée dans nos listes. C’est peut-être déjà '+
+'fait de votre côté, ou simplement un oubli, aucun souci dans les deux cas.\n\n'+
+'Si ce n’est pas encore fait et que vous souhaitez rester adhérent(e), vous pouvez régler '+
+'auprès d’un membre du bureau lors d’une prochaine animation, ou nous répondre à ce mail '+
+'pour convenir ensemble du plus simple.\n\n'+
+'Et si vous ne souhaitez plus faire partie du comité, dites-le-nous simplement en répondant '+
+'à ce mail, ou en cliquant sur le lien ci-dessous : nous retirerons votre fiche, sans aucun '+
+'reproche, et vous resterez bien sûr le ou la bienvenu(e) aux animations du quartier.\n\n'+
+'{lienDesinscription}\n\nMerci, et à très bientôt dans le quartier !\n'+
+'Le comité des habitants de Beaulieu';
 function champResidence(prefixe,valeur){
   var options='<option value="">(non renseignée)</option>'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'"'+(r===valeur?' selected':'')+'>'+esc(r)+'</option>'}).join('')+
     '<option value="__nouvelle__">➕ Ajouter une nouvelle résidence…</option>';
@@ -1965,6 +1988,11 @@ function badgeAdhesion(m){
 }
 function trierMembres(membres){
   var liste=membres.slice();
+  if(RECHERCHE_ADHERENT){
+    var q=RECHERCHE_ADHERENT.toLowerCase();
+    liste=liste.filter(function(m){
+      return (m.firstName+' '+m.lastName+' '+(m.email||'')+' '+(m.phone||'')).toLowerCase().indexOf(q)>=0});
+  }
   if(FILTRE_RESIDENCE)liste=liste.filter(function(m){return (m.residence||'')===FILTRE_RESIDENCE});
   if(FILTRE_COMMISSION==='__sans__')liste=liste.filter(function(m){return !(m.commissions||[]).length});
   else if(FILTRE_COMMISSION)liste=liste.filter(function(m){return (m.commissions||[]).indexOf(FILTRE_COMMISSION)>=0});
@@ -2005,10 +2033,13 @@ async function rendreAdmin(){
     try{cotis=await api('GET','/api/admin/cotisations?annee='+ANNEE_COTISATION)}catch(e){}
     var anneesCotis=[];for(var a=2027;a<=Math.max(2035,ANNEE_COTISATION+2);a++)anneesCotis.push(a);
     var lignesCotis=cotis?cotis.lignes.filter(function(l){return ONGLET_COTISATION==='tous'||(ONGLET_COTISATION==='ajour')===l.paye}):[];
-    var carteCotisations='<div class="carte"><h3>💶 Cotisations</h3>'+
+    var carteCotisations='<div id="zone-cotisations" class="carte'+(superAdmin?' cache':'')+'"><h3>💶 Cotisations</h3>'+
     '<label>Année</label><select id="annee-cotisation">'+anneesCotis.map(function(a){
       return '<option value="'+a+'"'+(a===ANNEE_COTISATION?' selected':'')+'>'+a+'</option>'}).join('')+'</select>'+
-    (cotis?'<p class="petit meta">'+cotis.aJour+' à jour · '+cotis.aRegler+' à régler · payé '+cotis.totalPaye+' € sur '+cotis.totalAttendu+' € attendus. Personne seule 15 €, famille 20 €, membres rattachés et enfants couverts.</p>'+
+    (cotis?'<p style="font-size:20px;margin:8px 0"><b>'+cotis.totalPaye+' € payés</b> sur '+cotis.totalAttendu+' € attendus · reste <b>'+(cotis.totalAttendu-cotis.totalPaye)+' €</b></p>'+
+    '<p class="petit meta">'+cotis.aJour+' à jour · '+cotis.aRegler+' à régler. Personne seule 15 €, famille 20 €, membres rattachés et enfants couverts.</p>'+
+    ((cotis.historique&&cotis.historique.length>1)?'<p class="petit meta">Par année : '+cotis.historique.map(function(h){
+      return h.annee+' : '+h.totalPaye+' € / '+h.totalAttendu+' € ('+h.aJour+' à jour)'}).join(' · ')+'</p>':'')+
     '<div class="stats-choix">'+
     '<button class="btn '+(ONGLET_COTISATION==='ajour'?'vert':'gris')+'" data-onglet-cotisation="ajour">✅ Cotisations à jour ('+cotis.aJour+')</button>'+
     '<button class="btn '+(ONGLET_COTISATION==='aregler'?'orange':'gris')+'" data-onglet-cotisation="aregler">⏳ Cotisations à régler ('+cotis.aRegler+')</button>'+
@@ -2022,12 +2053,32 @@ async function rendreAdmin(){
         '<input type="date" data-cotisation-date="'+l.id+'" value="'+esc(l.datePaiement||'')+'" style="width:auto"'+(superAdmin?'':' disabled')+'></div>'
         :'<div class="petit" style="color:'+(l.paye?'#2e7d4f':'#e67e22')+'">'+(l.paye?'✅ À jour via le référent':'⏳ En attente du paiement du référent')+'</div>')+
       '</div>'}).join(''):'<p class="meta">Personne dans cette liste.</p>')+
-    '<p style="margin-top:12px"><a class="btn vert" href="/api/admin/cotisations.pdf?annee='+ANNEE_COTISATION+'&statut='+ONGLET_COTISATION+'">📄 Exporter cette liste en PDF</a></p>'
+    '<p style="margin-top:12px"><a class="btn vert" href="/api/admin/cotisations.pdf?annee='+ANNEE_COTISATION+'&statut='+ONGLET_COTISATION+'">📄 Exporter cette liste en PDF</a></p>'+
+    (superAdmin?'<button class="btn orange" id="btn-relance-cotisation">💌 Relancer les « à régler » ('+cotis.aRegler+')</button>'+
+    '<div id="relance-zone" class="cache" style="margin-top:10px">'+
+    '<p class="petit meta">Texte envoyé par mail et notification aux seuls adhérents à régler pour '+ANNEE_COTISATION+', '+
+    'à relire et modifier avant envoi. {prenom}, {annee}, {montant} et {lienDesinscription} sont remplacés pour chacun. '+
+    'Le lien permet de quitter le comité en un clic confirmé, sans reproche ; répondre au mail arrive sur la boîte du comité.</p>'+
+    '<textarea id="relance-texte" rows="12">'+esc(TEXTE_RELANCE)+'</textarea>'+
+    '<div class="rangee"><button class="btn vert" id="btn-relance-envoyer">Envoyer la relance</button>'+
+    '<button class="btn gris" id="btn-relance-annuler">Annuler</button></div></div>':'')
     :'<p class="meta">Cotisations indisponibles.</p>')+'</div>';
     $('onglet-admin').innerHTML='<h2>Adhérents ('+(superAdmin?'super administrateurs':'admins, lecture seule')+')</h2>'+
     (superAdmin?
-    '<div class="carte"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
-    '<div class="carte"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
+    '<div class="rangee" style="margin-bottom:12px">'+
+    '<button class="btn vert" data-replier="zone-ajout-adherent">＋ Ajouter un adhérent</button>'+
+    '<button class="btn" data-replier="zone-cotisations">💶 Cotisations</button>'+
+    '<button class="btn orange" data-replier="zone-notification">🔔 Notification</button>'+
+    '<button class="btn gris" data-replier="zone-email-auto">✉️ Email automatique</button>'+
+    '<button class="btn gris" data-replier="zone-qr">📷 QR code d’adhésion</button></div>'+
+    '<div id="zone-qr" class="carte cache"><h3>📷 QR code d’adhésion</h3>'+
+    '<p class="petit meta">QR code direct : il encode l’adresse de cette application, sans plateforme intermédiaire. '+
+    'À afficher ou imprimer ; en le scannant, la personne arrive sur le formulaire « Rejoindre le comité », '+
+    'et sa demande vous attendra ici, à valider.</p>'+
+    '<p style="text-align:center"><img src="/api/qr-adhesion.png" alt="QR code d’adhésion au comité" style="width:240px;max-width:80%"></p>'+
+    '<p style="text-align:center"><a class="btn vert" href="/api/qr-adhesion.png">Télécharger le QR code (PNG)</a></p></div>'+
+    '<div id="zone-email-auto" class="carte cache"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
+    '<div id="zone-notification" class="carte cache"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Sondages !"></textarea>'+
@@ -2039,7 +2090,7 @@ async function rendreAdmin(){
     '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
     '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
     '<div id="push-rappels"></div></div>'+
-    '<div class="carte"><h3>Ajouter un adhérent</h3>'+
+    '<div id="zone-ajout-adherent" class="carte cache"><h3>Ajouter un adhérent</h3>'+
     '<label>Prénom</label><input id="m-prenom"><label>Nom</label><input id="m-nom">'+
     '<label>Résidence</label>'+champResidence('m','')+
     '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+champsFiche('m')+
@@ -2049,7 +2100,8 @@ async function rendreAdmin(){
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
     :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
     carteCotisations+
-    '<div class="carte"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
+    '<div class="carte" style="position:sticky;top:0;z-index:5"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
+    '<label>Rechercher un adhérent</label><input id="recherche-adherent" placeholder="Nom, téléphone ou mail…" value="'+esc(RECHERCHE_ADHERENT)+'">'+
     '<label>Classer par</label><select id="tri-adherents">'+
     '<option value="nom"'+(TRI_ADHERENTS==='nom'?' selected':'')+'>Ordre alphabétique</option>'+
     '<option value="residence"'+(TRI_ADHERENTS==='residence'?' selected':'')+'>Résidence</option>'+
@@ -2061,9 +2113,13 @@ async function rendreAdmin(){
     '<option value="__sans__"'+(FILTRE_COMMISSION==='__sans__'?' selected':'')+'>Sans commission</option></select>'+
     '<p style="margin-top:12px"><a class="btn vert" href="'+urlPdfAdherents()+'">📄 Exporter cette liste en PDF</a></p>'+
     '<p class="petit meta">Le PDF contient exactement la liste affichée : même classement, même résidence ou commission choisie.</p>'+
+    (superAdmin?'<label>Importer une liste d’adhérents (Excel .xlsx ou CSV)</label>'+
+    '<p class="petit meta">Première ligne : titres des colonnes (prénom, nom, email, téléphone, résidence, sexe, date de naissance, propriétaire/locataire, commissions, type personne ou famille), puis une ligne par adhérent. Aucune invitation n’est envoyée automatiquement.</p>'+
+    '<input id="import-adherents" type="file" accept=".xlsx,.csv,.txt">'+
+    '<button class="btn vert" id="btn-import-adherents">📥 Importer le fichier</button>':'')+
     membres.map(function(m){
       var rattache=!!m.familyHeadId;
-      return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>')+
+      return '<div class="membre" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+(m.role!=='adherent'?' <span class="badge admin">'+libelleRole(m.role)+'</span>':'')+(m.demandeAdhesion?' <span class="badge" style="background:#fff3e0;color:#e65100">🙋 Demande d’adhésion</span>':(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>'))+
       '<div class="petit">🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.role!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       ((m.enfants&&m.enfants.length)?'<div class="petit" style="margin-top:6px">'+m.enfants.map(function(e){
         return '🧒 <b>'+esc(e.firstName+' '+e.lastName)+'</b> <span class="badge">Enfant rattaché à '+esc(m.firstName+' '+m.lastName)+'</span>'+(ageDe(e)!==null?' · '+ageDe(e)+' ans':'')+
@@ -2077,6 +2133,13 @@ async function rendreAdmin(){
       }).join('<br>')+'</div>':'')+
       '<div class="actions">'+(m.email?'<button class="btn petit" data-invite="'+m.id+'">Envoyer l’invitation</button>':'')+
       '<button class="btn vert petit" data-ajout-enfant="'+m.id+'">🧒 Ajouter un enfant</button>'+
+      (m.demandeAdhesion?'<button class="btn vert petit" data-valider-adhesion="'+m.id+'">✅ Valider l’adhésion</button>'+
+      '<button class="btn petit" data-repondre-adhesion="'+m.id+'">✉️ Répondre</button>'+
+      '<button class="btn rouge petit" data-refuser-adhesion="'+m.id+'">Refuser</button>'+
+      '<div id="reponse-adhesion-'+m.id+'" class="cache" style="margin-top:8px">'+
+      '<label>Réponse à envoyer par mail à '+esc(m.firstName+' '+m.lastName)+' ('+esc(m.email||'')+')</label>'+
+      '<textarea id="reponse-texte-'+m.id+'" rows="5" placeholder="Bonjour, merci pour votre demande…"></textarea>'+
+      '<button class="btn vert petit" data-envoyer-reponse="'+m.id+'">Envoyer la réponse</button></div>':'')+
       '<button class="btn gris petit" data-modifier="'+m.id+'">✏️ Modifier la fiche</button>'+
       (!rattache&&m.membership==='famille'?'<button class="btn vert petit" data-ajout-famille="'+m.id+'">👨‍👩‍👧 Ajouter un membre à la famille</button>':'')+
       (rattache?'<button class="btn gris petit" data-detacher="'+m.id+'">Détacher (personne 15 €)</button><button class="btn gris petit" data-referent="'+m.id+'" data-head="'+m.familyHeadId+'">Devenir référent</button>':'')+
@@ -2208,6 +2271,11 @@ async function rendreStats(){
     '<div class="carte"><h3>🏠 Propriétaires et locataires</h3>'+vizSelonStyle(partsTenure,'maison',style)+
     (s.parTenure.nonRenseigne?'<p class="petit meta">Non renseigné pour '+s.parTenure.nonRenseigne+' personne(s) : champ facultatif des fiches.</p>':'')+'</div>'+
     '<div class="carte"><h3>🎂 Pyramide des âges</h3>'+pyramideHtml(s)+'</div>'+
+    '<div class="carte"><h3>🎉 Anniversaires du mois</h3>'+
+    ((s.anniversaires&&s.anniversaires.length)?
+      '<ul class="stats-lignes">'+s.anniversaires.map(function(a){
+        return '<li><span>'+(a.enfant?'🧒 ':'')+esc(a.nom)+'</span><span class="points"></span><b>le '+a.jour+' · '+a.age+' ans</b></li>'}).join('')+'</ul>'
+      :'<p class="meta">Aucun anniversaire ce mois-ci parmi les dates de naissance renseignées.</p>')+'</div>'+
     '<div class="carte"><h3>🏘️ Répartition par résidence</h3>'+vizSelonStyle(partsResidences,'maison',style)+
     '<table><tr><th>Résidence</th><th>Personnes</th><th>Foyers</th></tr>'+
     residences.map(function(r){return '<tr><td>'+esc(r)+'</td><td><b>'+s.parResidence[r]+'</b></td><td>'+(s.parResidenceFoyers[r]||0)+'</td></tr>'}).join('')+'</table>'+
@@ -2257,11 +2325,18 @@ function brancherActions(){
     zone.classList.remove('cache');
     monterPicker(zone,(ev&&ev.icone)||'',function(emoji){faire(function(){return api('PUT','/api/events/'+el.dataset.iconeEv,{icone:emoji})},emoji?'Icône mise à jour':'Icône du thème rétablie')});
   });
-  on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ?'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
+  on('[data-del-ev]',function(el){if(confirm('Supprimer cet événement ? Si l’animation est à venir, tout le monde sera prévenu de l’annulation, intéressés ou non.'))faire(function(){return api('DELETE','/api/events/'+el.dataset.delEv)})});
+  on('[data-annuler-ev]',function(el){
+    var ev=DATA.events.filter(function(x){return x.id===el.dataset.annulerEv})[0];
+    var annule=!(ev&&ev.annule);
+    if(!confirm(annule?'Annuler cette animation ? Tout le monde sera prévenu par notification et par mail, intéressés, pas intéressés et sans réponse.':'Rétablir cette animation ? Tout le monde sera prévenu par notification et par mail.'))return;
+    faire(function(){return api('POST','/api/events/'+el.dataset.annulerEv+'/annuler',{annule:annule})},
+      annule?'Animation annulée, tout le monde prévenu':'Animation rétablie, tout le monde prévenu');
+  });
   on('[data-edit-ev]',function(el){var ev=DATA.events.filter(function(x){return x.id===el.dataset.editEv})[0];
     var d=prompt('Date de début (AAAA-MM-JJ), vide = à confirmer',ev?ev.date:'');if(d===null)return;
     var f=prompt('Date de fin (AAAA-MM-JJ), vide = un seul jour',ev?(ev.dateEnd||''):'');if(f===null)return;
-    faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d,dateEnd:f})},'Dates mises à jour')});
+    faire(function(){return api('PUT','/api/events/'+el.dataset.editEv,{date:d,dateEnd:f})},'Dates mises à jour — si l’animation est déplacée, tout le monde est prévenu')});
   b=$('btn-prop');if(b)b.onclick=function(){faire(function(){return api('POST','/api/proposals',{title:$('prop-titre').value,body:$('prop-texte').value})},'Proposition envoyée, merci !')};
   on('[data-support]',function(el){faire(function(){return api('POST','/api/proposals/'+el.dataset.support+'/support',{})})});
   on('[data-com-prop]',function(el){var id=el.dataset.comProp;faire(function(){return api('POST','/api/proposals/'+id+'/comments',{body:$('com-prop-'+id).value})})});
@@ -2332,6 +2407,48 @@ function brancherAdmin(membres){
         msg('Date de paiement mise à jour');rendre();
       }catch(e){msg(e.message);rendre()}
     }});
+  var brc=$('btn-relance-cotisation');
+  if(brc)brc.onclick=function(){$('relance-zone').classList.toggle('cache')};
+  var bra=$('btn-relance-annuler');
+  if(bra)bra.onclick=function(){$('relance-zone').classList.add('cache')};
+  var bre=$('btn-relance-envoyer');
+  if(bre)bre.onclick=async function(){
+    if(!confirm('Envoyer la relance cotisation '+ANNEE_COTISATION+' aux adhérents à régler, avec ce texte ?'))return;
+    try{var r=await api('POST','/api/admin/cotisations/relance',
+      {annee:ANNEE_COTISATION,texte:$('relance-texte').value});
+      msg('Relance envoyée : '+r.mailsEnvoyes+' mail(s), '+r.pushEnvoyees+' notification(s), '+
+        r.destinataires+' destinataire(s)'+(r.sansEmail?', '+r.sansEmail+' sans email':''));
+      rendre();
+    }catch(e){msg(e.message)}
+  };
+  var bia=$('btn-import-adherents');
+  if(bia)bia.onclick=function(){
+    var champ=$('import-adherents');
+    var fichier=champ&&champ.files&&champ.files[0];
+    if(!fichier){msg('Choisissez d’abord un fichier Excel (.xlsx) ou CSV');return}
+    if(!confirm('Importer les adhérents du fichier « '+fichier.name+' » ? Aucune invitation ne sera envoyée automatiquement.'))return;
+    var lecteur=new FileReader();
+    lecteur.onload=async function(){
+      try{
+        var base64=String(lecteur.result).split(',')[1]||'';
+        var r=await api('POST','/api/admin/members/import',{filename:fichier.name,dataBase64:base64});
+        await charger();
+        msg('Import terminé : '+r.crees+' adhérent(s) créé(s)'+(r.ignores?', '+r.ignores+' ligne(s) ignorée(s)':'')+
+          (r.avertissements&&r.avertissements.length?' · ⚠️ '+r.avertissements.join(' · '):''));
+      }catch(e){msg(e.message)}
+    };
+    lecteur.readAsDataURL(fichier);
+  };
+  document.querySelectorAll('[data-replier]').forEach(function(el){
+    el.onclick=function(){var z=$(el.dataset.replier);if(z)z.classList.toggle('cache')}});
+  var rech=$('recherche-adherent');
+  if(rech)rech.oninput=function(){
+    RECHERCHE_ADHERENT=rech.value;
+    clearTimeout(rech._t);rech._t=setTimeout(function(){
+      rendre().then(function(){var r2=$('recherche-adherent');
+        if(r2){r2.focus();r2.setSelectionRange(r2.value.length,r2.value.length)}});
+    },350);
+  };
   var triSel=$('tri-adherents');
   if(triSel)triSel.onchange=function(){TRI_ADHERENTS=triSel.value;rendre()};
   var fr=$('filtre-residence');
@@ -2379,10 +2496,38 @@ function brancherAdmin(membres){
     zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même (SMS, WhatsApp, email).')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div><button class="btn gris petit" data-copier="1">Copier le lien</button>';
     zone.querySelector('[data-copier]').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(r.link);msg('Lien copié')};
   }
+  function avertirDoublons(r,succes){
+    if(r&&r.avertissements&&r.avertissements.length)
+      msg('⚠️ '+r.avertissements.join(' · ')+'. '+succes);
+    else msg(succes);
+  }
   var bm=$('btn-membre');if(bm)bm.onclick=async function(){
-    try{await api('POST','/api/admin/members',Object.assign({firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:lireResidence('m'),phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value},lireFiche('m')));
-      msg('Adhérent créé. Envoyez-lui maintenant son invitation.');await charger();}catch(e){msg(e.message)}
+    try{var r=await api('POST','/api/admin/members',Object.assign({firstName:$('m-prenom').value,lastName:$('m-nom').value,residence:lireResidence('m'),phone:$('m-tel').value,email:$('m-email').value,membership:$('m-type').value,role:$('m-role').value},lireFiche('m')));
+      await charger();avertirDoublons(r,'Adhérent créé. Envoyez-lui maintenant son invitation.');}catch(e){msg(e.message)}
   };
+  on('[data-valider-adhesion]',async function(el){
+    try{var r=await api('POST','/api/admin/members/'+el.dataset.validerAdhesion+'/valider-adhesion',{});
+      await charger();msg(r.emailSent?'Adhésion validée, invitation envoyée par email':'Adhésion validée');
+    }catch(e){msg(e.message)}
+  });
+  on('[data-refuser-adhesion]',async function(el){
+    if(!confirm('Refuser cette demande d’adhésion et supprimer la fiche ?'))return;
+    try{await api('DELETE','/api/admin/members/'+el.dataset.refuserAdhesion);
+      msg('Demande refusée, fiche supprimée');await charger();
+    }catch(e){msg(e.message)}
+  });
+  on('[data-repondre-adhesion]',function(el){
+    var z=$('reponse-adhesion-'+el.dataset.repondreAdhesion);
+    if(z)z.classList.toggle('cache');
+  });
+  on('[data-envoyer-reponse]',async function(el){
+    var id=el.dataset.envoyerReponse;
+    try{await api('POST','/api/admin/members/'+id+'/repondre-adhesion',
+      {texte:$('reponse-texte-'+id).value});
+      msg('Réponse envoyée par mail à la personne');
+      var z=$('reponse-adhesion-'+id);if(z)z.classList.add('cache');
+    }catch(e){msg(e.message)}
+  });
   on('[data-invite]',async function(el){
     try{var r=await api('POST','/api/admin/members/'+el.dataset.invite+'/invite',{});afficherLien(el.dataset.invite,r)}
     catch(e){msg(e.message)}
@@ -2395,7 +2540,7 @@ function brancherAdmin(membres){
       residence:lireResidence('e-'+id),phone:$('e-'+id+'-tel').value,email:$('e-'+id+'-email').value,
       role:$('e-'+id+'-role').value,active:$('e-'+id+'-actif').checked},lireFiche('e-'+id));
     var type=$('e-'+id+'-type');if(type)corps.membership=type.value;
-    try{await api('PUT','/api/admin/members/'+id,corps);msg('Fiche mise à jour');await charger()}catch(e){msg(e.message)}
+    try{var r=await api('PUT','/api/admin/members/'+id,corps);await charger();avertirDoublons(r,'Fiche mise à jour')}catch(e){msg(e.message)}
   });
   on('[data-ajout-famille]',function(el){var z=$('famille-'+el.dataset.ajoutFamille);if(z)z.classList.toggle('cache')});
   on('[data-annuler-famille]',function(el){var z=$('famille-'+el.dataset.annulerFamille);if(z)z.classList.add('cache')});
@@ -2404,8 +2549,8 @@ function brancherAdmin(membres){
     try{var r=await api('POST','/api/admin/members/'+id+'/family-members',
       Object.assign({firstName:$('f-'+id+'-prenom').value,lastName:$('f-'+id+'-nom').value,
        residence:lireResidence('f-'+id),phone:$('f-'+id+'-tel').value,email:$('f-'+id+'-email').value},lireFiche('f-'+id)));
-      msg('Membre ajouté à la famille, sans paiement supplémentaire.');
       await charger();
+      avertirDoublons(r,'Membre ajouté à la famille, sans paiement supplémentaire.');
       var zone=$('lien-'+r.member.id);
       if(zone&&r.link){zone.innerHTML='<p class="petit">'+(r.emailSent?'✅ Invitation envoyée par email.':'⚠️ Email non envoyé'+(r.emailReason?' ('+esc(r.emailReason)+')':'')+' : copiez ce lien et envoyez-le vous-même.')+' Lien valable '+r.expiresInDays+' jours :</p><div class="lien-copie">'+esc(r.link)+'</div>'}
       else if(zone){zone.innerHTML='<p class="petit">✅ Membre sans email : il figure dans les listes et les statistiques, sans compte de connexion. Ajoutez un email à sa fiche le jour où il lui en faudra un.</p>'}
@@ -2469,6 +2614,17 @@ async function demarrer(){
     $('contact-mail').href='mailto:'+CONFIG.contactEmail;$('contact-mail').textContent=CONFIG.contactEmail;
     $('contact-mail2').href='mailto:'+CONFIG.contactEmail;$('contact-mail2').textContent=CONFIG.contactEmail;
   }catch(e){}
+  var desinscription=new URLSearchParams(location.search).get('desinscription');
+  if(desinscription){
+    try{
+      var rd=await api('POST','/api/desinscription',{token:desinscription});
+      history.replaceState({},'',location.pathname);
+      if(rd.confirmationRequise&&confirm('Bonjour '+rd.nom+', confirmez-vous que vous ne souhaitez plus être adhérent(e) au comité des habitants de Beaulieu ? Votre fiche sera retirée, sans aucun reproche.')){
+        await api('POST','/api/desinscription',{token:desinscription,confirmer:true});
+        alert('C’est fait, votre fiche a été retirée. Merci pour le temps passé avec nous, et vous resterez le ou la bienvenu(e) aux animations du quartier !');
+      }
+    }catch(e){history.replaceState({},'',location.pathname);alert(e.message)}
+  }
   var token=new URLSearchParams(location.search).get('token');
   if(token){
     try{await api('POST','/api/auth/redeem',{token:token});history.replaceState({},'',location.pathname);msg('Bienvenue ! Vous êtes connecté.')}
@@ -2484,6 +2640,14 @@ async function demarrer(){
     $('vue-login').classList.remove('cache');$('vue-app').classList.add('cache');$('nav').classList.add('cache');$('barre-moi').classList.add('cache');
   }
 }
+if(new URLSearchParams(location.search).get('adhesion'))$('adhesion-zone').classList.remove('cache');
+$('btn-montrer-adhesion').onclick=function(){$('adhesion-zone').classList.toggle('cache')};
+$('btn-adhesion').onclick=async function(){
+  try{var r=await api('POST','/api/adhesion',{firstName:$('adh-prenom').value,lastName:$('adh-nom').value,
+    email:$('adh-email').value,phone:$('adh-tel').value,residence:$('adh-residence').value});
+    msg(r.message);$('adhesion-zone').classList.add('cache');
+  }catch(e){msg(e.message)}
+};
 $('btn-login').onclick=async function(){
   try{var r=await api('POST','/api/auth/request-link',{email:$('login-email').value});msg(r.message)}
   catch(e){msg(e.message)}

@@ -41,8 +41,10 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   r = await call('POST', '/api/admin/members', { firstName: 'Marie', lastName: 'Dupont', residence: 'Beaulieu centre', phone: '0600000000', email: 'marie@test.fr', membership: 'famille' }, adminCookie);
   check('création adhérent par admin', r.status === 200 && r.j.member.membership === 'famille');
   const marieId = r.j.member.id;
-  r = await call('POST', '/api/admin/members', { firstName: 'X', lastName: 'Y', email: 'marie@test.fr' }, adminCookie);
-  check('email en double refusé (409)', r.status === 409);
+  r = await call('POST', '/api/admin/members', { firstName: 'X', lastName: 'Y', email: 'marie@test.fr', phone: '0600000000' }, adminCookie);
+  check('email et téléphone en double : avertissement non bloquant',
+    r.status === 200 && r.j.avertissements.length === 2);
+  await call('DELETE', '/api/admin/members/' + r.j.member.id, null, adminCookie);
   r = await call('POST', '/api/admin/members/' + marieId + '/invite', {}, adminCookie);
   check('invitation générée, lien rendu à l’admin (secours sans email)', r.status === 200 && !!r.j.link && r.j.emailSent === false);
   const inviteToken = tokenOf(r.j.link);
@@ -164,7 +166,9 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   r = await call('GET', '/api/admin/residences', null, sophieCookie);
   check('rattaché non-admin bloqué sur résidences admin (403)', r.status === 403);
   r = await call('POST', '/api/admin/members/' + paulId + '/family-members', { firstName: 'Double', lastName: 'Martin', email: 'sophie@test.fr' }, adminCookie);
-  check('email déjà existant refusé en ajout famille (409)', r.status === 409);
+  check('email partagé en ajout famille : avertissement non bloquant',
+    r.status === 200 && r.j.avertissements.length >= 1);
+  await call('DELETE', '/api/admin/members/' + r.j.member.id, null, adminCookie);
   r = await call('POST', '/api/admin/members/' + lucieId + '/family-members', { firstName: 'X', lastName: 'Y', email: 'xy@test.fr' }, adminCookie);
   check('ajout famille sur personne seule refusé (400)', r.status === 400);
   r = await call('POST', '/api/admin/members/' + sophieId + '/family-members', { firstName: 'X', lastName: 'Y', email: 'xy@test.fr' }, adminCookie);
@@ -278,6 +282,9 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     rp.texte.indexOf('Nadia Petit') >= 0 && rp.texte.indexOf('Nadia Petit') < rp.texte.indexOf('Léo Petit'));
   rp = await pdf('/api/admin/members.pdf?tri=commission&commission=Environnement', adminCookie);
   check('PDF adhérents filtrés par commission', rp.status === 200 && rp.texte.startsWith('%PDF'));
+  rp = await pdf('/api/admin/members.pdf?tri=commission', adminCookie);
+  check('PDF adhérents classés par commission : personne dans chaque commission',
+    rp.status === 200 && rp.texte.startsWith('%PDF') && rp.texte.includes('Class'));
   rp = await pdf('/api/admin/members.pdf?tri=residence&residence=' +
     encodeURIComponent('Les Jardins d’Atala') + '&commission=Environnement', adminCookie);
   check('PDF adhérents : ni type d’adhésion ni montant dans la liste',
@@ -311,6 +318,35 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('PDF cotisations à régler', rp.status === 200 && rp.texte.startsWith('%PDF'));
   r = await call('POST', '/api/admin/cotisations', { annee: 2027, memberId: payeur.id, paye: false }, adminCookie);
   check('cotisation remise à régler', r.status === 200 && r.j.lignes.find(l => l.id === payeur.id).paye === false);
+  r = await call('POST', '/api/admin/cotisations/relance', { annee: 2027 }, adminCookie);
+  check('relance cotisation aux à régler (mail non configuré en test)',
+    r.status === 200 && r.j.destinataires >= 1 && r.j.mailsEnvoyes === 0);
+  const jetonDesinscription = getState().tokens.find(t => t.kind === 'desinscription');
+  check('jeton de désinscription créé par la relance', !!jetonDesinscription);
+  r = await call('GET', '/api/admin/stats', null, adminCookie);
+  check('anniversaires du mois présents dans les stats', Array.isArray(r.j.anniversaires));
+  const csvImport = 'Prénom;Nom;Email;Téléphone;Résidence;Commissions;Type\n' +
+    'Zoé;Importée;zoe.import@test.fr;0612345678;Atala;Environnement, Festivités;famille\n' +
+    'Yan;Importé;;0698765432;Beaulieu centre;;personne\n;;;\n';
+  r = await call('POST', '/api/admin/members/import',
+    { filename: 'adherents.csv', dataBase64: Buffer.from(csvImport, 'utf8').toString('base64') }, adminCookie);
+  check('import CSV adhérents (2 créés, ligne vide ignorée)',
+    r.status === 200 && r.j.crees === 2 && r.j.ignores === 1);
+  r = await call('GET', '/api/admin/members', null, adminCookie);
+  r = await call('POST', '/api/adhesion',
+    { firstName: 'Nouvelle', lastName: 'Voisine', email: 'nouvelle.voisine@test.fr', phone: '0611111111', residence: 'Atala' }, null);
+  check('demande d’adhésion publique reçue', r.status === 200 && r.j.ok === true);
+  r = await call('GET', '/api/admin/members', null, adminCookie);
+  const demande = r.j.members.find(m => m.email === 'nouvelle.voisine@test.fr');
+  check('demande en attente, fiche inactive', !!demande && demande.demandeAdhesion === true && demande.active === false);
+  r = await call('POST', '/api/admin/members/' + demande.id + '/valider-adhesion', {}, adminCookie);
+  check('validation adhésion active la fiche', r.status === 200 && r.j.member.active === true && r.j.member.demandeAdhesion === false);
+  const qr = await fetch(base + '/api/qr-adhesion.png');
+  const qrBuf = Buffer.from(await qr.arrayBuffer());
+  check('QR code adhésion direct en PNG', qr.status === 200 && qrBuf.slice(1, 4).toString() === 'PNG');
+  r = await call('GET', '/api/admin/members', null, adminCookie);
+  check('adhérents importés visibles avec commissions et type',
+    r.j.members.some(m => m.firstName === 'Zoé' && m.membership === 'famille' && m.commissions.length === 2));
   r = await call('PUT', '/api/admin/members/' + leoId, { email: 'leo@test.fr', sexe: 'X', birthDate: '2999-01-01', tenure: 'squatteur' }, adminCookie);
   check('ajout email ultérieur + valeurs invalides nettoyées', r.status === 200 && r.j.member.email === 'leo@test.fr' && r.j.member.sexe === '' && r.j.member.birthDate === '' && r.j.member.tenure === '');
   r = await call('POST', '/api/admin/members/' + leoId + '/invite', {}, adminCookie);
@@ -323,6 +359,12 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('thème inconnu ramené à autre', r.j.event.theme === 'autre');
   r = await call('PUT', '/api/events/' + evId, { theme: 'vide-grenier' }, adminCookie);
   check('changement de thème événement', r.j.event.theme === 'vide-grenier');
+  r = await call('PUT', '/api/events/' + evId, { date: '2027-04-17' }, adminCookie);
+  check('animation déplacée : tout le monde prévenu', r.status === 200 && r.j.notification && r.j.notification.destinataires >= 1);
+  r = await call('POST', '/api/events/' + evId + '/annuler', { annule: true }, adminCookie);
+  check('animation annulée : tout le monde prévenu, badge annulée', r.status === 200 && r.j.event.annule === true && r.j.notification.destinataires >= 1);
+  r = await call('POST', '/api/events/' + evId + '/annuler', { annule: false }, adminCookie);
+  check('animation rétablie : tout le monde prévenu', r.status === 200 && r.j.event.annule === false && !!r.j.notification);
 
   // ---- v1.4.0 : icône d'événement (bibliothèque d'émojis) ----
   r = await call('POST', '/api/events', { title: 'Fête des voisins', theme: 'fete', icone: '🥳', date: '2027-05-29' }, adminCookie);
@@ -439,9 +481,9 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('commission déjà citée reproposée sous sa forme canonique', r.j.member.commissions.includes('Environnement') && r.j.member.commissions.includes('Communication'));
   r = await call('GET', '/api/admin/members', null, adminCookie);
   check('liste auto-construite des commissions', ['Environnement','Festivités','Communication'].every(c=>r.j.commissions.includes(c)));
-  check('ciblage push par commission', membresCibles({type:'commission',commission:'environnement'}).length===2);
+  check('ciblage push par commission', membresCibles({type:'commission',commission:'environnement'}).length>=2);
   r = await call('GET', '/api/admin/stats', null, adminCookie);
-  check('stats par commission (multiples comptées)', r.j.parCommission['Environnement']===2 && r.j.parCommission['Festivités']===1 && r.j.sansCommission>=1);
+  check('stats par commission (multiples comptées)', r.j.parCommission['Environnement']>=2 && r.j.parCommission['Festivités']>=1 && r.j.sansCommission>=1);
   r = await call('PUT', '/api/admin/members/' + comId, { commissions:['Communication'] }, adminCookie);
   check('modification des commissions dans la fiche', r.j.member.commissions.length===1 && r.j.member.commissions[0]==='Communication');
 
@@ -588,7 +630,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.3.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('présentation choisie') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
-      html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
+      html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
   }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');

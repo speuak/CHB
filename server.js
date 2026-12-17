@@ -50,6 +50,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const webpush = require('web-push');
+const QRCode = require('qrcode');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'xavier.guilloz@gmail.com').toLowerCase();
@@ -521,6 +522,7 @@ app.set('trust proxy', 1);
 app.use('/api/admin/media', express.json({ limit: '14mb' })); // PDF 8 Mo / image 5 Mo en base64
 app.use('/api/questions', express.json({ limit: '8mb' }));
 app.use('/api/events', express.json({ limit: '8mb' })); // photo d'événement adhérent // photo de signalement 5 Mo + vignette en base64
+app.use('/api/admin/members/import', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(__dirname, { index: 'index.html', extensions: ['html'] }));
 
@@ -535,7 +537,8 @@ function publicMember(m) {
     enfants: (state.enfants || []).filter(e => e.parentId === m.id)
       .sort((a, b) => (a.birthDate || '9999').localeCompare(b.birthDate || '9999') || (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName, 'fr'))
       .map(e => ({ id: e.id, firstName: e.firstName, lastName: e.lastName, sexe: e.sexe || '', birthDate: e.birthDate || '' })),
-    role: m.role, active: m.active, createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
+    role: m.role, active: m.active, demandeAdhesion: !!m.demandeAdhesion,
+    createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
 }
 function memberName(mid) { const m = state.members.find(x => x.id === mid); return m ? (m.firstName + ' ' + m.lastName).trim() : 'Ancien membre'; }
 
@@ -576,12 +579,55 @@ async function deliverLink(req, member, kind) {
   return { link, emailSent: mail.sent, emailReason: mail.reason };
 }
 
+/* QR code d'adhésion direct : il encode l'adresse de l'application
+   elle-même, sans plateforme intermédiaire ni redirection. */
+app.get('/api/qr-adhesion.png', async (req, res) => {
+  try {
+    const png = await QRCode.toBuffer(baseUrl(req) + '/?adhesion=1',
+      { type: 'png', width: 900, margin: 2, errorCorrectionLevel: 'M' });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', 'attachment; filename="qr-adhesion-chb.png"');
+    res.send(png);
+  } catch { res.status(500).json({ error: 'QR code indisponible' }); }
+});
+app.post('/api/adhesion', async (req, res) => {
+  const email = clean(req.body.email, 200).toLowerCase();
+  const firstName = clean(req.body.firstName, 80), lastName = clean(req.body.lastName, 80);
+  if (!firstName && !lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
+  if (!validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
+  if (state.members.some(m => m.email === email && m.active))
+    return res.json({ ok: true, message: 'Votre demande est bien reçue. Le comité vous répondra très vite.' });
+  if (state.members.some(m => m.email === email && m.demandeAdhesion))
+    return res.json({ ok: true, message: 'Votre demande est déjà entre les mains du comité, il vous répondra très vite.' });
+  const m = { id: id(), firstName, lastName, residence: normalizeResidence(req.body.residence),
+    phone: clean(req.body.phone, 40), email, membership: 'personne', familyHeadId: null,
+    sexe: '', birthDate: '', tenure: '', commissions: [],
+    alertSignalementMail: true, alertSignalementPush: true,
+    role: 'adherent', active: false, demandeAdhesion: true, createdAt: now(), lastLoginAt: null };
+  state.members.push(m); await save();
+  const nom = (firstName + ' ' + lastName).trim();
+  await envoyerPush('Nouvelle demande d’adhésion',
+    nom + ' souhaite rejoindre le comité. À valider dans l’onglet Adhérents.',
+    '/?onglet=admin', { type: 'superadmins' });
+  for (const admin of state.members.filter(x => x.active && estSuperAdmin(x) && x.email)) {
+    await sendEmail(admin.email, 'Nouvelle demande d’adhésion — Comité de Beaulieu',
+      'Bonjour ' + (admin.firstName || '') + ',\n\n' + nom +
+      ' souhaite rejoindre le comité des habitants de Beaulieu.' +
+      (m.residence ? '\nRésidence : ' + m.residence : '') +
+      (m.phone ? '\nTéléphone : ' + m.phone : '') +
+      '\nEmail : ' + email +
+      '\n\nÀ valider ou refuser dans l’onglet Adhérents de l’application.\n\nLe comité des habitants de Beaulieu');
+  }
+  res.json({ ok: true, message: 'Merci ! Votre demande est bien reçue. Le comité vous répondra très vite.' });
+});
 /* ---------- Auth ---------- */
 app.post('/api/auth/request-link', async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase();
-  const member = state.members.find(m => m.email === email && m.active);
+  // Un couple peut partager la même adresse : un lien par compte actif
+  // portant cette adresse, chacun se connecte avec le sien.
+  const membres = state.members.filter(m => m.email === email && m.active);
   // Réponse identique que le compte existe ou non (pas d'énumération)
-  if (member) {
+  for (const member of membres) {
     const r = await deliverLink(req, member, 'login');
     if (!r.emailSent) console.log('[LIEN DE CONNEXION pour ' + email + ' — email non envoyé (' + r.emailReason + ')] ' + r.link);
   }
@@ -640,6 +686,30 @@ app.get('/api/content', requireAuth, (req, res) => {
   });
 });
 
+// Animation annulée ou déplacée : prévenir tout le monde, intéressés ou
+// non, par notification et par mail. Jamais pour un brouillon, une
+// publication programmée pas encore visible, ou une date déjà passée.
+function dateFrancaise(d) {
+  return d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-FR',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'date à confirmer';
+}
+async function prevenirToutLeMondeAnimation(sujet, texte) {
+  const actifs = state.members.filter(m => m.active);
+  let mails = 0;
+  for (const m of actifs) {
+    if (!m.email) continue;
+    const mail = await sendEmail(m.email, sujet,
+      'Bonjour ' + (m.firstName || '') + ',\n\n' + texte +
+      '\n\nLe comité des habitants de Beaulieu');
+    if (mail.sent) mails++;
+  }
+  const push = await envoyerPush(sujet, texte, '/?onglet=calendrier', { type: 'tous' });
+  return { mails, pushEnvoyees: push.envoyees, destinataires: actifs.length };
+}
+function animationAVenir(e) {
+  const jour = new Date().toISOString().slice(0, 10);
+  return estPublie(e) && (!e.date || (e.dateEnd || e.date) >= jour);
+}
 // Calendrier + infos : administrateurs uniquement
 app.post('/api/events', requireAuth, requireSuperAdmin, async (req, res) => {
   const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
@@ -649,6 +719,7 @@ app.post('/api/events', requireAuth, requireSuperAdmin, async (req, res) => {
 });
 app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
+  const avant = { date: e.date, dateEnd: e.dateEnd, place: e.place, title: e.title };
   ['title', 'place', 'description'].forEach(k => { if (req.body[k] !== undefined) e[k] = clean(req.body[k], k === 'description' ? 2000 : 200); });
   if (req.body.date !== undefined) e.date = cleanDateJour(req.body.date);
   if (req.body.dateEnd !== undefined) e.dateEnd = cleanDateJour(req.body.dateEnd);
@@ -657,10 +728,51 @@ app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   if (req.body.draft !== undefined) e.draft = !!req.body.draft;
   if (req.body.theme !== undefined) e.theme = cleanTheme(req.body.theme);
   if (req.body.icone !== undefined) e.icone = cleanIcone(req.body.icone);
-  await save(); res.json({ ok: true, event: e });
+  await save();
+  let notification = null;
+  const deplacee = avant.date !== e.date || avant.dateEnd !== e.dateEnd || avant.place !== e.place;
+  if (deplacee && animationAVenir(e) && !e.annule) {
+    notification = await prevenirToutLeMondeAnimation(
+      'Animation déplacée : ' + e.title,
+      'L’animation « ' + e.title + ' » a été déplacée.\n' +
+      'Avant : ' + dateFrancaise(avant.date) + (avant.place ? ', ' + avant.place : '') + '.\n' +
+      'Maintenant : ' + dateFrancaise(e.date) + (e.place ? ', ' + e.place : '') + '.\n' +
+      'Nous prévenons tout le monde, intéressés ou non, pour que personne ne se déplace pour rien.');
+  }
+  res.json({ ok: true, event: e, notification });
+});
+app.post('/api/events/:id/annuler', requireAuth, requireSuperAdmin, async (req, res) => {
+  const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
+  const annule = req.body.annule !== false;
+  e.annule = annule;
+  await save();
+  let notification = null;
+  if (animationAVenir(e)) {
+    notification = await prevenirToutLeMondeAnimation(
+      (annule ? 'Animation annulée : ' : 'Animation rétablie : ') + e.title,
+      annule
+        ? 'L’animation « ' + e.title + ' », prévue le ' + dateFrancaise(e.date) +
+          (e.place ? ' à ' + e.place : '') + ', est annulée.\n' +
+          'Nous prévenons tout le monde, intéressés ou non, pour que personne ne se déplace pour rien. ' +
+          'Merci de votre compréhension, et à très bientôt pour une prochaine animation !'
+        : 'Bonne nouvelle : l’animation « ' + e.title + ' », prévue le ' + dateFrancaise(e.date) +
+          (e.place ? ' à ' + e.place : '') + ', est rétablie. À très bientôt !');
+  }
+  res.json({ ok: true, event: e, notification });
 });
 app.delete('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
-  state.events = state.events.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
+  const e = state.events.find(x => x.id === req.params.id);
+  state.events = state.events.filter(x => x.id !== req.params.id); await save();
+  let notification = null;
+  if (e && animationAVenir(e) && !e.annule) {
+    notification = await prevenirToutLeMondeAnimation(
+      'Animation annulée : ' + e.title,
+      'L’animation « ' + e.title + ' », prévue le ' + dateFrancaise(e.date) +
+      (e.place ? ' à ' + e.place : '') + ', est annulée.\n' +
+      'Nous prévenons tout le monde, intéressés ou non, pour que personne ne se déplace pour rien. ' +
+      'Merci de votre compréhension, et à très bientôt pour une prochaine animation !');
+  }
+  res.json({ ok: true, notification });
 });
 // Intéressé / peut-être / pas intéressé (recliquer le même choix l'annule)
 app.post('/api/events/:id/interest', requireAuth, async (req, res) => {
@@ -947,10 +1059,172 @@ app.get('/api/admin/residences', requireAuth, requireAdmin, (req, res) => res.js
 app.get('/api/admin/commissions', requireAuth, requireAdmin, (req, res) => res.json({ commissions: commissionsConnues() }));
 // État de l'email automatique, sans jamais exposer la clé API
 app.get('/api/admin/email-status', requireAuth, requireSuperAdmin, (req, res) => res.json(emailConfig()));
+// Avertissement non bloquant : email ou téléphone déjà présents chez un
+// autre adhérent (un couple peut partager la même adresse pour l'appli).
+function avertissementsDoublons(email, phone, exclureId) {
+  const avertissements = [];
+  const tel = String(phone || '').replace(/\D/g, '');
+  state.members.forEach(m => {
+    if (m.id === exclureId) return;
+    const nom = (m.firstName + ' ' + m.lastName).trim();
+    if (email && m.email === email)
+      avertissements.push('Email déjà utilisé par ' + nom + ' (partage possible, non bloquant)');
+    if (tel.length >= 6 && String(m.phone || '').replace(/\D/g, '') === tel)
+      avertissements.push('Téléphone déjà utilisé par ' + nom + ' (partage possible, non bloquant)');
+  });
+  return avertissements;
+}
+/* Import d'une liste d'adhérents Excel (.xlsx) ou CSV.
+   Colonnes reconnues, dans n'importe quel ordre : prénom, nom, email,
+   téléphone, résidence, sexe, date de naissance, propriétaire/locataire,
+   commissions (séparées par des virgules), type (personne/famille).
+   Ligne sans nom ni prénom ignorée ; email invalide ignoré mais la
+   personne est créée sans compte si elle a un nom ; doublons signalés
+   en avertissement, jamais bloquants. Aucune invitation envoyée. */
+const zlib = require('zlib');
+function lireZipEntrees(buf) {
+  const entrees = {};
+  let i = 0;
+  while (i + 30 <= buf.length) {
+    if (buf.readUInt32LE(i) !== 0x04034b50) break;
+    const methode = buf.readUInt16LE(i + 8);
+    const tailleComp = buf.readUInt32LE(i + 18);
+    const nomLen = buf.readUInt16LE(i + 26);
+    const extraLen = buf.readUInt16LE(i + 28);
+    const nom = buf.slice(i + 30, i + 30 + nomLen).toString('utf8');
+    const debut = i + 30 + nomLen + extraLen;
+    const donnees = buf.slice(debut, debut + tailleComp);
+    try {
+      entrees[nom] = methode === 8 ? zlib.inflateRawSync(donnees) : donnees;
+    } catch {}
+    i = debut + tailleComp;
+  }
+  return entrees;
+}
+function texteXml(s) {
+  return String(s || '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/&amp;/g, '&');
+}
+function lignesXlsx(buf) {
+  const entrees = lireZipEntrees(buf);
+  const partages = [];
+  if (entrees['xl/sharedStrings.xml']) {
+    const xml = entrees['xl/sharedStrings.xml'].toString('utf8');
+    xml.split(/<si>/).slice(1).forEach(si => {
+      partages.push([...si.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(m => texteXml(m[1])).join(''));
+    });
+  }
+  const nomFeuille = Object.keys(entrees).find(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  if (!nomFeuille) return [];
+  const xml = entrees[nomFeuille].toString('utf8');
+  const lignes = [];
+  for (const rowMatch of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cellules = [];
+    for (const c of rowMatch[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const attrs = c[1], contenu = c[2];
+      const ref = (attrs.match(/r="([A-Z]+)\d+"/) || [])[1] || '';
+      let col = 0;
+      for (const ch of ref) col = col * 26 + (ch.charCodeAt(0) - 64);
+      col = Math.max(0, col - 1);
+      let valeur = '';
+      if (/t="s"/.test(attrs)) {
+        const v = (contenu.match(/<v>([^<]*)<\/v>/) || [])[1];
+        valeur = partages[parseInt(v, 10)] || '';
+      } else if (/t="inlineStr"/.test(attrs)) {
+        valeur = [...contenu.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(m => texteXml(m[1])).join('');
+      } else {
+        valeur = texteXml((contenu.match(/<v>([^<]*)<\/v>/) || [])[1] || '');
+      }
+      cellules[col] = valeur.trim();
+    }
+    lignes.push(cellules);
+  }
+  return lignes;
+}
+function lignesCsv(texte) {
+  const lignesBrutes = String(texte).replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (!lignesBrutes.length) return [];
+  const sep = (lignesBrutes[0].match(/;/g) || []).length >= (lignesBrutes[0].match(/,/g) || []).length ? ';' : ',';
+  return lignesBrutes.map(l => {
+    const cellules = []; let courant = '', guillemets = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (guillemets) {
+        if (ch === '"' && l[i + 1] === '"') { courant += '"'; i++; }
+        else if (ch === '"') guillemets = false;
+        else courant += ch;
+      } else if (ch === '"') guillemets = true;
+      else if (ch === sep) { cellules.push(courant.trim()); courant = ''; }
+      else courant += ch;
+    }
+    cellules.push(courant.trim());
+    return cellules;
+  });
+}
+function cleColonne(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z]/g, '');
+}
+app.post('/api/admin/members/import', requireAuth, requireSuperAdmin, async (req, res) => {
+  const nomFichier = clean(req.body.filename, 200).toLowerCase();
+  const base64 = String(req.body.dataBase64 || '');
+  if (!base64) return res.status(400).json({ error: 'Aucun fichier reçu' });
+  const buf = Buffer.from(base64, 'base64');
+  if (buf.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Fichier trop gros (5 Mo maximum)' });
+  let lignes;
+  try {
+    lignes = nomFichier.endsWith('.csv') || nomFichier.endsWith('.txt')
+      ? lignesCsv(buf.toString('utf8')) : lignesXlsx(buf);
+  } catch { lignes = []; }
+  if (lignes.length < 2)
+    return res.status(400).json({ error: 'Fichier illisible ou vide : première ligne = titres des colonnes, puis une ligne par adhérent (.xlsx ou .csv)' });
+  const alias = {
+    prenom: 'firstName', firstname: 'firstName', nom: 'lastName', lastname: 'lastName',
+    email: 'email', mail: 'email', courriel: 'email',
+    telephone: 'phone', tel: 'phone', portable: 'phone', mobile: 'phone',
+    residence: 'residence', batiment: 'residence', immeuble: 'residence',
+    sexe: 'sexe', genre: 'sexe',
+    datedenaissance: 'birthDate', naissance: 'birthDate',
+    proprietairelocataire: 'tenure', tenure: 'tenure', statut: 'tenure',
+    commissions: 'commissions', commission: 'commissions',
+    type: 'membership', adhesion: 'membership', typedadhesion: 'membership',
+  };
+  const colonnes = lignes[0].map(h => alias[cleColonne(h)] || null);
+  if (!colonnes.includes('firstName') && !colonnes.includes('lastName'))
+    return res.status(400).json({ error: 'Colonnes prénom et/ou nom introuvables dans la première ligne' });
+  let crees = 0, ignores = 0;
+  const avertissements = [];
+  for (const cellules of lignes.slice(1)) {
+    const brut = {};
+    colonnes.forEach((champ, i) => { if (champ) brut[champ] = clean(cellules[i], 300); });
+    if (!brut.firstName && !brut.lastName) { ignores++; continue; }
+    const email = (brut.email || '').toLowerCase();
+    const m = { id: id(), firstName: clean(brut.firstName, 80), lastName: clean(brut.lastName, 80),
+      residence: normalizeResidence(brut.residence), phone: clean(brut.phone, 40),
+      email: validEmail(email) ? email : '',
+      membership: /famille/i.test(brut.membership || '') ? 'famille' : 'personne',
+      familyHeadId: null,
+      sexe: /^(f|femme|fille)$/i.test(brut.sexe || '') ? 'F' : /^(h|homme|garcon|garçon)$/i.test(brut.sexe || '') ? 'H' : '',
+      birthDate: cleanBirthDate(brut.birthDate),
+      tenure: /propri/i.test(brut.tenure || '') ? 'proprietaire' : /loca/i.test(brut.tenure || '') ? 'locataire' : '',
+      commissions: normalizeCommissions(String(brut.commissions || '').split(/[,;]/)),
+      alertSignalementMail: true, alertSignalementPush: true,
+      role: 'adherent', active: true, createdAt: now(), lastLoginAt: null };
+    avertissements.push(...avertissementsDoublons(m.email, m.phone, null)
+      .map(a => (m.firstName + ' ' + m.lastName).trim() + ' : ' + a));
+    if (brut.email && !m.email)
+      avertissements.push((m.firstName + ' ' + m.lastName).trim() + ' : email invalide ignoré (' + brut.email + ')');
+    state.members.push(m);
+    crees++;
+  }
+  await save();
+  res.json({ ok: true, crees, ignores, avertissements: avertissements.slice(0, 50) });
+});
 app.post('/api/admin/members', requireAuth, requireSuperAdmin, async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase();
   if (!validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
-  if (state.members.some(m => m.email === email)) return res.status(409).json({ error: 'Un adhérent avec cet email existe déjà' });
   if (req.body.membership === 'famille-membre') return res.status(400).json({ error: 'Un membre rattaché s’ajoute depuis la fiche du référent famille' });
   const m = { id: id(), firstName: clean(req.body.firstName, 80), lastName: clean(req.body.lastName, 80),
     residence: normalizeResidence(req.body.residence), phone: clean(req.body.phone, 40), email,
@@ -960,8 +1234,9 @@ app.post('/api/admin/members', requireAuth, requireSuperAdmin, async (req, res) 
     alertSignalementMail: cleanAlertPref(req.body.alertSignalementMail), alertSignalementPush: cleanAlertPref(req.body.alertSignalementPush),
     role: cleanRole(req.body.role), active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
+  const avertissements = avertissementsDoublons(m.email, m.phone, null);
   state.members.push(m); await save();
-  res.json({ ok: true, member: publicMember(m) });
+  res.json({ ok: true, member: publicMember(m), avertissements });
 });
 // Ajouter un membre à la famille d'un référent : même invitation, même
 // interface, aucun paiement supplémentaire (20 € portés par le référent).
@@ -974,7 +1249,6 @@ app.post('/api/admin/members/:id/family-members', requireAuth, requireSuperAdmin
   // téléphone) : il figure dans les listes et statistiques, sans compte de
   // connexion, jusqu'à ce qu'un email lui soit ajouté.
   if (email && !validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
-  if (email && state.members.some(m => m.email === email)) return res.status(409).json({ error: 'Un adhérent avec cet email existe déjà : modifiez sa fiche ou détachez-le plutôt que de créer un doublon' });
   const m = { id: id(), firstName: clean(req.body.firstName, 80), lastName: clean(req.body.lastName, 80),
     residence: normalizeResidence(req.body.residence !== undefined && clean(req.body.residence, 160) ? req.body.residence : head.residence),
     phone: clean(req.body.phone, 40), email,
@@ -983,10 +1257,11 @@ app.post('/api/admin/members/:id/family-members', requireAuth, requireSuperAdmin
     commissions: normalizeCommissions(req.body.commissions), alertSignalementMail: true, alertSignalementPush: true,
     role: 'adherent', active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
+  const avertissements = avertissementsDoublons(m.email, m.phone, null);
   state.members.push(m); await save();
-  if (!email) return res.json({ ok: true, member: publicMember(m), link: null, emailSent: false, emailReason: 'Membre sans email : aucun compte de connexion, il figure dans les listes et les statistiques.', expiresInDays: INVITE_DAYS });
+  if (!email) return res.json({ ok: true, member: publicMember(m), avertissements, link: null, emailSent: false, emailReason: 'Membre sans email : aucun compte de connexion, il figure dans les listes et les statistiques.', expiresInDays: INVITE_DAYS });
   const r = await deliverLink(req, m, 'invite');
-  res.json({ ok: true, member: publicMember(m), link: r.link, emailSent: r.emailSent, emailReason: r.emailReason, expiresInDays: INVITE_DAYS });
+  res.json({ ok: true, member: publicMember(m), avertissements, link: r.link, emailSent: r.emailSent, emailReason: r.emailReason, expiresInDays: INVITE_DAYS });
 });
 // Enfant rattaché à un adhérent, quelle que soit son adhésion (personne
 // 15 € comprise : la famille ne compte que les adultes). Ni compte de
@@ -1062,7 +1337,6 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
   if (req.body.email !== undefined) {
     const email = clean(req.body.email, 200).toLowerCase();
     if (email && !validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
-    if (email && state.members.some(x => x.id !== m.id && x.email === email)) return res.status(409).json({ error: 'Un adhérent avec cet email existe déjà' });
     if (!email && !estRattache(m)) return res.status(400).json({ error: 'Seul un membre rattaché à une famille peut être sans email' });
     m.email = email;
   }
@@ -1082,7 +1356,9 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
     m.active = !!req.body.active;
     if (!m.active) state.sessions = state.sessions.filter(s => s.memberId !== m.id);
   }
-  await save(); res.json({ ok: true, member: publicMember(m) });
+  await save();
+  res.json({ ok: true, member: publicMember(m),
+    avertissements: avertissementsDoublons(m.email, m.phone, m.id) });
 });
 app.post('/api/admin/members/:id/invite', requireAuth, requireSuperAdmin, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Introuvable' });
@@ -1160,7 +1436,24 @@ function calculerStats() {
   const parCommission = {}; let sansCommission = 0;
   active.forEach(m => { const cs = m.commissions || []; if (!cs.length) sansCommission++;
     cs.forEach(c=>{ parCommission[c]=(parCommission[c]||0)+1; }); });
-  return { total: state.members.length, actifs: active.length, familles, personnes, membresRattaches,
+  const moisCourant = aujourdhui.getMonth();
+  const anniversaires = [];
+  active.forEach(m => {
+    if (!m.birthDate) return;
+    const n = new Date(m.birthDate + 'T00:00:00');
+    if (n.getMonth() === moisCourant) anniversaires.push({
+      nom: (m.firstName + ' ' + m.lastName).trim(), jour: n.getDate(),
+      age: aujourdhui.getFullYear() - n.getFullYear(), enfant: false });
+  });
+  enfantsRattaches.forEach(e => {
+    if (!e.birthDate) return;
+    const n = new Date(e.birthDate + 'T00:00:00');
+    if (n.getMonth() === moisCourant) anniversaires.push({
+      nom: (e.firstName + ' ' + e.lastName).trim(), jour: n.getDate(),
+      age: aujourdhui.getFullYear() - n.getFullYear(), enfant: true });
+  });
+  anniversaires.sort((a, b) => a.jour - b.jour || a.nom.localeCompare(b.nom, 'fr'));
+  return { total: state.members.length, actifs: active.length, familles, personnes, membresRattaches, anniversaires,
     parCommission, sansCommission, commissions: commissionsConnues(),
     parSexe, parTenure, pyramide, agesRenseignes, sansEmail, enfants: enfantsRattaches.length,
     foyers: familles + personnes,
@@ -1268,7 +1561,13 @@ app.get('/api/admin/cotisations', requireAuth, requireAdmin, (req, res) => {
   const annee = anneeCotisation(req.query.annee || '2027');
   if (!annee) return res.status(400).json({ error: 'Année de cotisation invalide (2027 et suivantes)' });
   const lignes = lignesCotisations(annee);
-  res.json({ annee, lignes,
+  const historique = Object.keys(state.cotisations || {}).sort().map(a => {
+    const l = lignesCotisations(a);
+    return { annee: a, totalPaye: l.filter(x => x.paye).reduce((t, x) => t + x.montant, 0),
+      totalAttendu: l.reduce((t, x) => t + x.montant, 0),
+      aJour: l.filter(x => x.paye).length, aRegler: l.filter(x => !x.paye).length };
+  });
+  res.json({ annee, lignes, historique,
     aJour: lignes.filter(l => l.paye).length, aRegler: lignes.filter(l => !l.paye).length,
     totalAttendu: lignes.reduce((t, l) => t + l.montant, 0),
     totalPaye: lignes.filter(l => l.paye).reduce((t, l) => t + l.montant, 0) });
@@ -1290,6 +1589,91 @@ app.post('/api/admin/cotisations', requireAuth, requireSuperAdmin, async (req, r
   } else delete state.cotisations[annee][m.id];
   await save();
   res.json({ ok: true, annee, lignes: lignesCotisations(annee) });
+});
+const TEXTE_RELANCE_DEFAUT = 'Bonjour {prenom},\n\n' +
+  'Petit rappel du comité des habitants de Beaulieu : votre cotisation {annee} ' +
+  '({montant} EUR) n’apparaît pas encore comme réglée dans nos listes. C’est peut-être déjà ' +
+  'fait de votre côté, ou simplement un oubli, aucun souci dans les deux cas.\n\n' +
+  'Si ce n’est pas encore fait et que vous souhaitez rester adhérent(e), vous pouvez régler ' +
+  'auprès d’un membre du bureau lors d’une prochaine animation, ou nous répondre à ce mail ' +
+  'pour convenir ensemble du plus simple.\n\n' +
+  'Et si vous ne souhaitez plus faire partie du comité, dites-le-nous simplement en répondant ' +
+  'à ce mail, ou en cliquant sur le lien ci-dessous : nous retirerons votre fiche, sans aucun ' +
+  'reproche, et vous resterez bien sûr le ou la bienvenu(e) aux animations du quartier.\n\n' +
+  '{lienDesinscription}\n\nMerci, et à très bientôt dans le quartier !\n' +
+  'Le comité des habitants de Beaulieu';
+app.post('/api/admin/members/:id/valider-adhesion', requireAuth, requireSuperAdmin, async (req, res) => {
+  const m = state.members.find(x => x.id === req.params.id);
+  if (!m) return res.status(404).json({ error: 'Introuvable' });
+  m.active = true; m.demandeAdhesion = false;
+  await save();
+  const r = m.email ? await deliverLink(req, m, 'invite') : { link: null, emailSent: false };
+  res.json({ ok: true, member: publicMember(m), link: r.link, emailSent: r.emailSent });
+});
+app.post('/api/admin/members/:id/repondre-adhesion', requireAuth, requireSuperAdmin, async (req, res) => {
+  const m = state.members.find(x => x.id === req.params.id);
+  if (!m) return res.status(404).json({ error: 'Introuvable' });
+  const texte = clean(req.body.texte, 4000);
+  if (!texte) return res.status(400).json({ error: 'Texte de réponse vide' });
+  if (!m.email) return res.status(400).json({ error: 'Cette fiche n’a pas d’email' });
+  const mail = await sendEmail(m.email, 'Votre demande d’adhésion — Comité de Beaulieu',
+    'Bonjour ' + (m.firstName || '') + ',\n\n' + texte +
+    '\n\nLe comité des habitants de Beaulieu');
+  if (!mail.sent) return res.status(502).json({ error: 'Email non envoyé : ' + mail.reason });
+  m.derniereReponseAdhesion = { texte, at: now(), par: req.member.id };
+  await save();
+  res.json({ ok: true, emailEnvoye: true });
+});
+app.post('/api/admin/cotisations/relance', requireAuth, requireSuperAdmin, async (req, res) => {
+  const annee = anneeCotisation(req.body.annee);
+  if (!annee) return res.status(400).json({ error: 'Année de cotisation invalide (2027 et suivantes)' });
+  const texteModele = clean(req.body.texte, 4000) || TEXTE_RELANCE_DEFAUT;
+  const lignes = lignesCotisations(annee).filter(l => !l.paye && l.montant > 0 && l.active);
+  let mails = 0, sansEmail = 0;
+  const ids = [];
+  for (const l of lignes) {
+    const m = state.members.find(x => x.id === l.id);
+    if (!m) continue;
+    ids.push(m.id);
+    if (!m.email) { sansEmail++; continue; }
+    const token = newToken();
+    state.tokens = state.tokens.filter(t => !(t.memberId === m.id && t.kind === 'desinscription'));
+    state.tokens.push({ id: id(), memberId: m.id, kind: 'desinscription',
+      tokenHash: hash(token), expiresAt: now() + 90 * 864e5, usedAt: null });
+    const lien = baseUrl(req) + '/?desinscription=' + token;
+    const texte = texteModele
+      .replace(/\{prenom\}/g, m.firstName || '')
+      .replace(/\{annee\}/g, annee)
+      .replace(/\{montant\}/g, String(l.montant))
+      .replace(/\{lienDesinscription\}/g, lien);
+    const mail = await sendEmail(m.email,
+      'Comité de Beaulieu — petit rappel pour la cotisation ' + annee, texte);
+    if (mail.sent) mails++;
+  }
+  await save();
+  const push = ids.length ? await envoyerPush('Comité de Beaulieu',
+    'Petit rappel : votre cotisation ' + annee + ' n’apparaît pas encore comme réglée. ' +
+    'Aucun souci si c’est déjà fait !', '/?onglet=infos', { type: 'tous' }, { memberIds: ids })
+    : { envoyees: 0 };
+  res.json({ ok: true, annee, destinataires: lignes.length, mailsEnvoyes: mails,
+    sansEmail, pushEnvoyees: push.envoyees });
+});
+// Lien « je ne souhaite plus être adhérent » du mail de relance :
+// confirmation explicite, puis fiche désactivée (jamais supprimée d'office).
+app.post('/api/desinscription', async (req, res) => {
+  const token = clean(req.body.token, 200);
+  const t = state.tokens.find(x => x.kind === 'desinscription' &&
+    x.tokenHash === hash(token) && x.expiresAt > now() && !x.usedAt);
+  if (!t) return res.status(400).json({ error: 'Lien invalide ou expiré. Répondez simplement au mail du comité, nous nous en occuperons.' });
+  const m = state.members.find(x => x.id === t.memberId);
+  if (!m) return res.status(404).json({ error: 'Fiche introuvable' });
+  if (req.body.confirmer !== true)
+    return res.json({ ok: true, confirmationRequise: true, nom: (m.firstName + ' ' + m.lastName).trim() });
+  t.usedAt = now();
+  m.active = false;
+  state.sessions = state.sessions.filter(x => x.memberId !== m.id);
+  await save();
+  res.json({ ok: true, desinscrit: true, nom: (m.firstName + ' ' + m.lastName).trim() });
 });
 app.get('/api/admin/cotisations.pdf', requireAuth, requireAdmin, (req, res) => {
   const annee = anneeCotisation(req.query.annee || '2027');
@@ -1659,9 +2043,20 @@ app.get('/api/admin/members.pdf', requireAuth, requireAdmin, (req, res) => {
   });
   let groupes;
   if (modeCommission) {
-    // Recherche par commission : seule la personne concernée, ni conjoint ni enfants
-    groupes = membres.map(m => ({ titreGroupe: tri === 'commission' ? cle(m) : null,
-      personnes: [personne(m, false)] }));
+    // Recherche par commission : seule la personne concernée, ni conjoint
+    // ni enfants. Classés par commission, une personne dans plusieurs
+    // commissions apparaît dans chacune.
+    if (tri === 'commission' && !filtreCommission) {
+      groupes = [];
+      membres.forEach(m => {
+        const cs = (m.commissions || []).length ? m.commissions : ['(sans commission)'];
+        cs.forEach(c => groupes.push({ titreGroupe: c, personnes: [personne(m, false)], _tri: m }));
+      });
+      groupes.sort((a, b) => a.titreGroupe.localeCompare(b.titreGroupe, 'fr') || parNom(a._tri, b._tri));
+    } else {
+      groupes = membres.map(m => ({ titreGroupe: tri === 'commission' ? cle(m) : null,
+        personnes: [personne(m, false)] }));
+    }
   } else {
     // Toute la liste ou par résidence : une famille par encart
     const parFamille = new Map();
