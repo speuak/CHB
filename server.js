@@ -1,5 +1,14 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.2.0
+/* Comité de Beaulieu — application collaborative v2.3.0
+   v2.3.0 : statistiques allégées (plus de gros carrés en haut, seuls les
+   graphiques animés restent), Hommes/Femmes/Enfants sur une ligne,
+   pyramide segmentée hommes et garçons à gauche, femmes et filles à
+   droite, enfants en vert ; export PDF des statistiques et de la liste
+   des adhérents, triable par nom, résidence ou commission, avec filtres
+   déroulants résidence et commission (une seule à la fois), le PDF ne
+   contenant que la partie affichée ; onglet Cotisations par année
+   (2027, 2028, … sans limite), payé ou non avec la date de paiement,
+   listes « à jour » et « à régler », chacune exportable en PDF.
    v2.2.0 : enfants rattachés à un adhérent (bouton « Ajouter un enfant »
    sur chaque fiche, quelle que soit l'adhésion : la famille ne compte que
    les adultes, un adhérent personne 15 € peut rattacher son enfant sans
@@ -50,7 +59,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -306,6 +315,7 @@ function seedState() {
     ],
     proposals: [], questions: [], polls: [], pushSubscriptions: [], reminders: [], vapid: null, urgent: null,
     enfants: [], // enfants rattachés à un adhérent : ni compte, ni cotisation, ni propriétaire/locataire
+    cotisations: {}, // { '2027': { memberId: { paye, date, montant } } }
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
 }
@@ -335,6 +345,7 @@ async function initDb() {
   state.pushSubscriptions = state.pushSubscriptions || [];
   state.reminders = state.reminders || [];
   state.enfants = state.enfants || [];
+  state.cotisations = state.cotisations || {};
   // v1.2.0 : rattachement familial (null = personne seule ou référent famille)
   state.members.forEach(m => { if (m.familyHeadId === undefined) m.familyHeadId = null; });
   // v1.3.0 : champs optionnels des fiches + thème des événements
@@ -1099,7 +1110,7 @@ app.delete('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req,
   state.enfants = (state.enfants || []).filter(e => !ids.has(e.parentId));
   await save(); res.json({ ok: true, supprimes: ids.size });
 });
-app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
+function calculerStats() {
   const active = state.members.filter(m => m.active);
   // Comptage par foyer : 20 € par famille (référent), 15 € par personne
   // seule, 0 € pour les membres rattachés. Un foyer famille compte dès
@@ -1117,7 +1128,7 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
   const parSexe = { F: 0, H: 0, enfants: 0, nonRenseigne: 0 };
   const parTenure = { proprietaire: 0, locataire: 0, nonRenseigne: 0 };
   const tranches = [[0,17,'0-17 ans'],[18,29,'18-29 ans'],[30,44,'30-44 ans'],[45,59,'45-59 ans'],[60,74,'60-74 ans'],[75,999,'75 ans et +']];
-  const pyramide = tranches.map(t => ({ tranche: t[2], F: 0, H: 0, enfants: 0, autre: 0 }));
+  const pyramide = tranches.map(t => ({ tranche: t[2], F: 0, H: 0, enfants: 0, enfantsH: 0, enfantsF: 0, enfantsAutre: 0, autre: 0 }));
   let agesRenseignes = 0, sansEmail = 0;
   const aujourdhui = new Date();
   active.forEach(m => {
@@ -1141,12 +1152,13 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
     const age = ageAns(e.birthDate);
     if (age === null) return;
     const i = tranches.findIndex(t => age >= t[0] && age <= t[1]);
-    if (i >= 0) { agesRenseignes++; pyramide[i].enfants++; }
+    if (i >= 0) { agesRenseignes++; pyramide[i].enfants++;
+      pyramide[i][e.sexe === 'H' ? 'enfantsH' : e.sexe === 'F' ? 'enfantsF' : 'enfantsAutre']++; }
   });
   const parCommission = {}; let sansCommission = 0;
   active.forEach(m => { const cs = m.commissions || []; if (!cs.length) sansCommission++;
     cs.forEach(c=>{ parCommission[c]=(parCommission[c]||0)+1; }); });
-  res.json({ total: state.members.length, actifs: active.length, familles, personnes, membresRattaches,
+  return { total: state.members.length, actifs: active.length, familles, personnes, membresRattaches,
     parCommission, sansCommission, commissions: commissionsConnues(),
     parSexe, parTenure, pyramide, agesRenseignes, sansEmail, enfants: enfantsRattaches.length,
     foyers: familles + personnes,
@@ -1154,7 +1166,216 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => {
     administrateurs: active.filter(estAdminRole).length,
     adminsLectureSeule: active.filter(m => m.role === 'admin').length,
     superAdministrateurs: active.filter(estSuperAdmin).length,
-    parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length });
+    parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
+}
+app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => res.json(calculerStats()));
+
+/* ---------- v2.3.0 : exports PDF (statistiques, liste des adhérents) ---------- */
+function pdfEchapper(t) {
+  return String(t == null ? '' : t).replace(/œ/g, 'oe').replace(/Œ/g, 'OE').replace(/€/g, 'EUR')
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/–|—/g, '-').replace(/…/g, '...')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '')
+    .replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+// lignes : { texte, taille, gras, couleur:[r,g,b], espaceAvant }
+function genererPdf(titre, lignes) {
+  const pages = [[]]; let y = 800;
+  const ajouter = (l) => {
+    const h = (l.taille || 11) + 6 + (l.espaceAvant || 0);
+    if (y - h < 48) { pages.push([]); y = 800; }
+    y -= (l.espaceAvant || 0);
+    pages[pages.length - 1].push({ ...l, y });
+    y -= (l.taille || 11) + 6;
+  };
+  ajouter({ texte: titre, taille: 19, gras: true, couleur: [0.10, 0.42, 0.66] });
+  ajouter({ texte: 'Comité des habitants de Beaulieu (Monteux) — ' +
+    new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+    taille: 10, couleur: [0.42, 0.49, 0.55] });
+  lignes.forEach(ajouter);
+  const objets = [];
+  const ajouterObjet = (contenu) => { objets.push(contenu); return objets.length; };
+  const fontNormale = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontGrasse = ajouterObjet('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesIds = [];
+  pages.forEach((page, pi) => {
+    let flux = '0.10 0.42 0.66 rg 0 822 595 20 re f\n';
+    page.forEach(l => {
+      const c = l.couleur || [0.12, 0.16, 0.20];
+      flux += c.join(' ') + ' rg BT /' + (l.gras ? 'F2' : 'F1') + ' ' + (l.taille || 11) +
+        ' Tf 48 ' + l.y + ' Td (' + pdfEchapper(l.texte) + ') Tj ET\n';
+    });
+    flux += '0.42 0.49 0.55 rg BT /F1 9 Tf 48 30 Td (Page ' + (pi + 1) + ' / ' + pages.length + ') Tj ET\n';
+    const contenuId = ajouterObjet('<< /Length ' + Buffer.byteLength(flux, 'latin1') + ' >>\nstream\n' + flux + 'endstream');
+    pagesIds.push(ajouterObjet('<< /Type /Page /Parent PAGES_ID /MediaBox [0 0 595 842] ' +
+      '/Resources << /Font << /F1 ' + fontNormale + ' 0 R /F2 ' + fontGrasse + ' 0 R >> >> /Contents ' + contenuId + ' 0 R >>'));
+  });
+  const pagesRacine = ajouterObjet('<< /Type /Pages /Kids [' + pagesIds.map(i => i + ' 0 R').join(' ') + '] /Count ' + pagesIds.length + ' >>');
+  const catalogue = ajouterObjet('<< /Type /Catalog /Pages ' + pagesRacine + ' 0 R >>');
+  let pdf = '%PDF-1.4\n'; const offsets = [0];
+  objets.forEach((o, i) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += (i + 1) + ' 0 obj\n' + o.replace('PAGES_ID', pagesRacine + ' 0 R') + '\nendobj\n';
+  });
+  const xref = Buffer.byteLength(pdf, 'latin1');
+  pdf += 'xref\n0 ' + (objets.length + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= objets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + (objets.length + 1) + ' /Root ' + catalogue + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return Buffer.from(pdf, 'latin1');
+}
+function envoyerPdf(res, nomFichier, titre, lignes) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', 'attachment; filename="' + nomFichier + '"');
+  res.send(genererPdf(titre, lignes));
+}
+const BLEU = [0.10, 0.42, 0.66], ROSE = [0.91, 0.12, 0.39], VERT = [0.18, 0.49, 0.31], ORANGE = [0.95, 0.62, 0.17], GRIS = [0.42, 0.49, 0.55];
+/* Cotisations par année : 15 EUR personne seule, 20 EUR famille (référent),
+   membres rattachés et enfants couverts, sans cotisation propre. */
+function anneeCotisation(v) {
+  const a = parseInt(v, 10);
+  return (a >= 2027 && a <= 2100) ? String(a) : null;
+}
+function montantCotisation(m) {
+  return m.membership === 'famille' && !estRattache(m) ? 20 : m.membership === 'personne' ? 15 : 0;
+}
+function lignesCotisations(annee) {
+  const paiements = (state.cotisations || {})[annee] || {};
+  return state.members.map(m => {
+    const montant = montantCotisation(m);
+    const referent = m.familyHeadId ? state.members.find(x => x.id === m.familyHeadId) : null;
+    const payeur = montant > 0 ? m : referent;
+    const p = payeur ? paiements[payeur.id] : null;
+    return { id: m.id, firstName: m.firstName, lastName: m.lastName, residence: m.residence,
+      membership: m.membership, active: m.active, montant,
+      couvertPar: montant === 0 && referent ? (referent.firstName + ' ' + referent.lastName).trim() : null,
+      paye: !!(p && p.paye), datePaiement: p && p.paye ? (p.date || '') : '' };
+  }).sort((a, b) => (a.lastName + a.firstName).localeCompare(b.lastName + b.firstName, 'fr'));
+}
+app.get('/api/admin/cotisations', requireAuth, requireAdmin, (req, res) => {
+  const annee = anneeCotisation(req.query.annee || '2027');
+  if (!annee) return res.status(400).json({ error: 'Année de cotisation invalide (2027 et suivantes)' });
+  const lignes = lignesCotisations(annee);
+  res.json({ annee, lignes,
+    aJour: lignes.filter(l => l.paye).length, aRegler: lignes.filter(l => !l.paye).length,
+    totalAttendu: lignes.reduce((t, l) => t + l.montant, 0),
+    totalPaye: lignes.filter(l => l.paye).reduce((t, l) => t + l.montant, 0) });
+});
+app.post('/api/admin/cotisations', requireAuth, requireSuperAdmin, async (req, res) => {
+  const annee = anneeCotisation(req.body.annee);
+  if (!annee) return res.status(400).json({ error: 'Année de cotisation invalide (2027 et suivantes)' });
+  const m = state.members.find(x => x.id === req.body.memberId);
+  if (!m) return res.status(404).json({ error: 'Adhérent introuvable' });
+  if (montantCotisation(m) === 0)
+    return res.status(400).json({ error: 'Membre rattaché : sa cotisation est celle du référent de la famille' });
+  state.cotisations = state.cotisations || {};
+  state.cotisations[annee] = state.cotisations[annee] || {};
+  if (req.body.paye) {
+    const brut = clean(req.body.date, 10);
+    const date = (/^\d{4}-\d{2}-\d{2}$/.test(brut) && !isNaN(Date.parse(brut))) ? brut
+      : new Date().toISOString().slice(0, 10);
+    state.cotisations[annee][m.id] = { paye: true, date, montant: montantCotisation(m) };
+  } else delete state.cotisations[annee][m.id];
+  await save();
+  res.json({ ok: true, annee, lignes: lignesCotisations(annee) });
+});
+app.get('/api/admin/cotisations.pdf', requireAuth, requireAdmin, (req, res) => {
+  const annee = anneeCotisation(req.query.annee || '2027');
+  if (!annee) return res.status(400).json({ error: 'Année de cotisation invalide (2027 et suivantes)' });
+  const statut = req.query.statut === 'ajour' ? 'ajour' : req.query.statut === 'aregler' ? 'aregler' : 'tous';
+  const toutes = lignesCotisations(annee);
+  const lignes = toutes.filter(l => statut === 'tous' || (statut === 'ajour') === l.paye);
+  const titre = 'Cotisations ' + annee + (statut === 'ajour' ? ' — à jour' : statut === 'aregler' ? ' — à régler' : '');
+  const sortie = [{ texte: lignes.length + ' adhérent(s) sur ' + toutes.length +
+    '  ·  attendu : ' + toutes.reduce((t, l) => t + l.montant, 0) + ' EUR' +
+    '  ·  payé : ' + toutes.filter(l => l.paye).reduce((t, l) => t + l.montant, 0) + ' EUR',
+    taille: 11, couleur: GRIS }];
+  lignes.forEach(l => {
+    sortie.push({ texte: (l.firstName + ' ' + l.lastName).trim() + (l.active ? '' : ' (inactif)'),
+      taille: 12, gras: true, espaceAvant: 8 });
+    const details = [l.montant ? l.montant + ' EUR' : 'Couvert par la famille' + (l.couvertPar ? ' (' + l.couvertPar + ')' : ''),
+      l.residence,
+      l.paye ? 'Payé' + (l.datePaiement ? ' le ' + new Date(l.datePaiement + 'T00:00:00').toLocaleDateString('fr-FR') : '') : 'À régler']
+      .filter(Boolean).join('  ·  ');
+    sortie.push({ texte: '    ' + details, taille: 10.5, couleur: l.paye ? VERT : ORANGE });
+  });
+  if (!lignes.length) sortie.push({ texte: 'Personne dans cette liste.', taille: 11.5, couleur: GRIS, espaceAvant: 12 });
+  envoyerPdf(res, 'cotisations-' + annee + '-' + statut + '.pdf', titre, sortie);
+});
+app.get('/api/admin/stats.pdf', requireAuth, requireAdmin, (req, res) => {
+  const s = calculerStats();
+  const lignes = [];
+  const section = (t) => lignes.push({ texte: t, taille: 14, gras: true, couleur: BLEU, espaceAvant: 14 });
+  const ligne = (t, couleur) => lignes.push({ texte: t, taille: 11.5, couleur: couleur || null });
+  section('Foyers');
+  ligne('Familles (20 EUR) : ' + s.familles + '    Personnes seules (15 EUR) : ' + s.personnes +
+        '    Foyers : ' + s.foyers);
+  ligne('Personnes actives : ' + s.actifs + '    Membres rattachés : ' + s.membresRattaches +
+        '    Enfants rattachés : ' + s.enfants);
+  ligne('Cotisations attendues : ' + s.cotisationsAttendues + ' EUR');
+  section('Femmes, hommes et enfants');
+  ligne('Femmes : ' + s.parSexe.F, ROSE);
+  ligne('Hommes : ' + s.parSexe.H, BLEU);
+  ligne('Enfants : ' + s.parSexe.enfants, VERT);
+  if (s.parSexe.nonRenseigne) ligne('Sexe non renseigné : ' + s.parSexe.nonRenseigne, GRIS);
+  section('Propriétaires et locataires');
+  ligne('Propriétaires : ' + s.parTenure.proprietaire, VERT);
+  ligne('Locataires : ' + s.parTenure.locataire, ORANGE);
+  if (s.parTenure.nonRenseigne) ligne('Non renseigné : ' + s.parTenure.nonRenseigne, GRIS);
+  section('Pyramide des âges');
+  ligne('Hommes et garçons à gauche, femmes et filles à droite, enfants en vert.', GRIS);
+  [...s.pyramide].reverse().forEach(t => {
+    ligne(t.tranche + ' :  hommes ' + t.H + '  ·  garçons ' + t.enfantsH +
+          '  |  femmes ' + t.F + '  ·  filles ' + t.enfantsF +
+          (t.autre ? '  ·  non renseigné ' + t.autre : '') +
+          (t.enfantsAutre ? '  ·  enfants (sexe non renseigné) ' + t.enfantsAutre : ''));
+  });
+  section('Répartition par résidence');
+  Object.keys(s.parResidence).sort((a, b) => a.localeCompare(b, 'fr')).forEach(r =>
+    ligne(r + ' : ' + s.parResidence[r] + ' personne(s), ' + (s.parResidenceFoyers[r] || 0) + ' foyer(s)'));
+  section('Commissions');
+  const cs = Object.keys(s.parCommission).sort((a, b) => a.localeCompare(b, 'fr'));
+  if (!cs.length) ligne('Aucune commission renseignée pour l’instant.', GRIS);
+  cs.forEach(c => ligne(c + ' : ' + s.parCommission[c] + ' personne(s)'));
+  if (s.sansCommission) ligne('Sans commission : ' + s.sansCommission + ' personne(s)', GRIS);
+  envoyerPdf(res, 'statistiques-chb.pdf', 'Statistiques du comité', lignes);
+});
+app.get('/api/admin/members.pdf', requireAuth, requireAdmin, (req, res) => {
+  const tri = ['nom', 'residence', 'commission'].includes(req.query.tri) ? req.query.tri : 'nom';
+  const filtreResidence = clean(req.query.residence, 120);
+  const filtreCommission = clean(req.query.commission, 120);
+  let membres = state.members.map(publicMember);
+  if (filtreResidence) membres = membres.filter(m => residenceKey(m.residence) === residenceKey(filtreResidence));
+  if (filtreCommission === '__sans__') membres = membres.filter(m => !(m.commissions || []).length);
+  else if (filtreCommission) membres = membres.filter(m => (m.commissions || []).includes(filtreCommission));
+  const nom = (m) => (m.lastName + ' ' + m.firstName).trim();
+  const parNom = (a, b) => nom(a).localeCompare(nom(b), 'fr');
+  const cle = (m) => tri === 'residence' ? (m.residence || '(résidence non renseignée)')
+    : tri === 'commission' ? ((m.commissions || [])[0] || '(sans commission)') : '';
+  membres.sort((a, b) => cle(a).localeCompare(cle(b), 'fr') || parNom(a, b));
+  const lignes = [];
+  const libelleTri = tri === 'residence' ? 'classés par résidence' : tri === 'commission' ? 'classés par commission' : 'par ordre alphabétique';
+  lignes.push({ texte: membres.length + ' adhérent(s), ' + libelleTri +
+    (filtreResidence ? ', résidence : ' + filtreResidence : '') +
+    (filtreCommission ? ', commission : ' + (filtreCommission === '__sans__' ? 'sans commission' : filtreCommission) : ''),
+    taille: 11, couleur: GRIS });
+  let groupe = null;
+  membres.forEach(m => {
+    if (tri !== 'nom' && cle(m) !== groupe) {
+      groupe = cle(m);
+      lignes.push({ texte: groupe, taille: 14, gras: true, couleur: BLEU, espaceAvant: 14 });
+    }
+    const type = m.membership === 'famille' ? 'Famille 20 EUR' : m.membership === 'famille-membre' ? 'Membre rattaché' : 'Personne 15 EUR';
+    lignes.push({ texte: (m.firstName + ' ' + m.lastName).trim() + (m.active ? '' : ' (inactif)'),
+      taille: 12, gras: true, espaceAvant: 8 });
+    const details = [type, m.residence, m.phone, m.email,
+      (m.commissions || []).length ? 'Commissions : ' + m.commissions.join(', ') : ''].filter(Boolean).join('  ·  ');
+    if (details) lignes.push({ texte: '    ' + details, taille: 10.5, couleur: GRIS });
+    (m.enfants || []).forEach(e => lignes.push({
+      texte: '    Enfant rattaché : ' + (e.firstName + ' ' + e.lastName).trim() +
+        (ageAns(e.birthDate) !== null ? ', ' + ageAns(e.birthDate) + ' ans' : ''),
+      taille: 10.5, couleur: VERT }));
+  });
+  if (!membres.length) lignes.push({ texte: 'Aucun adhérent pour ce choix.', taille: 11.5, couleur: GRIS, espaceAvant: 12 });
+  envoyerPdf(res, 'adherents-chb.pdf', 'Liste des adhérents', lignes);
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue' }));

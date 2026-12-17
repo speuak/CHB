@@ -104,7 +104,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.2.0 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.2.0' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.3.0 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.3.0' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -224,7 +224,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.2.0', r.j.version === '2.2.0');
+  check('santé v2.3.0', r.j.version === '2.3.0');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -237,7 +237,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('stats v1.3.0 sexe/propriétaire/sans email', r.j.parSexe.F >= 1 && r.j.parSexe.H >= 1 && r.j.parTenure.proprietaire >= 1 && r.j.sansEmail === 1);
   check('pyramide des âges (enfant 0-17 H, Nadia 30-44 F)', r.j.pyramide[0].H === 1 && r.j.pyramide[2].F === 1 && r.j.agesRenseignes >= 2);
   check('cotisations inchangées avec enfant sans email (65 €)', r.j.cotisationsAttendues === 65);
-  // ---- v2.2.0 : enfant rattaché à un adhérent personne seule (15 €) ----
+  // ---- v2.3.0 : enfant rattaché à un adhérent personne seule (15 €) ----
   const adminMoi = getState().members.find(m => m.role === 'superadmin');
   const tenureAvant = r.j.parTenure.proprietaire + r.j.parTenure.locataire + r.j.parTenure.nonRenseigne;
   r = await call('POST', '/api/admin/members/' + adminMoi.id + '/enfants',
@@ -249,7 +249,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('enfant de 18 ans et plus refusé (400)', r.status === 400);
   r = await call('GET', '/api/admin/stats', null, adminCookie);
   check('stats enfants : catégorie Enfants quel que soit le sexe, pyramide 0-17',
-    r.j.enfants === 1 && r.j.parSexe.enfants === 1 && r.j.pyramide[0].enfants === 1);
+    r.j.enfants === 1 && r.j.parSexe.enfants === 1 && r.j.pyramide[0].enfants === 1 && r.j.pyramide[0].enfantsH === 1 && r.j.pyramide[0].enfantsF === 0);
   check('stats enfants : ni cotisation, ni foyer, ni propriétaire/locataire en plus',
     r.j.cotisationsAttendues === 65 &&
     (r.j.parTenure.proprietaire + r.j.parTenure.locataire + r.j.parTenure.nonRenseigne) === tenureAvant);
@@ -262,6 +262,42 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('enfant supprimable', r.status === 200);
   r = await call('GET', '/api/admin/stats', null, adminCookie);
   check('stats enfants retombées à zéro après suppression', r.j.enfants === 0 && r.j.parSexe.enfants === 0);
+  // ---- v2.3.0 : exports PDF statistiques et adhérents ----
+  async function pdf(url, cookie) {
+    const rr = await fetch(base + url, { headers: cookie ? { cookie } : {} });
+    return { status: rr.status, type: rr.headers.get('content-type') || '',
+      texte: Buffer.from(await rr.arrayBuffer()).toString('latin1') };
+  }
+  let rp = await pdf('/api/admin/stats.pdf', adminCookie);
+  check('PDF statistiques généré', rp.status === 200 && rp.type.includes('application/pdf') &&
+    rp.texte.startsWith('%PDF') && rp.texte.includes('Statistiques du comit'));
+  rp = await pdf('/api/admin/members.pdf?tri=residence', adminCookie);
+  check('PDF adhérents classés par résidence', rp.status === 200 && rp.texte.startsWith('%PDF') &&
+    rp.texte.includes('Liste des adh') && rp.texte.includes('Atala'));
+  rp = await pdf('/api/admin/members.pdf?tri=commission&commission=Environnement', adminCookie);
+  check('PDF adhérents filtrés par commission', rp.status === 200 && rp.texte.startsWith('%PDF'));
+  rp = await pdf('/api/admin/stats.pdf');
+  check('PDF statistiques refusé sans connexion (401)', rp.status === 401);
+  // ---- v2.3.0 : cotisations par année ----
+  r = await call('GET', '/api/admin/cotisations?annee=2027', null, adminCookie);
+  check('cotisations 2027 : liste complète, rien payé au départ',
+    r.status === 200 && r.j.annee === '2027' && r.j.aJour === 0 && r.j.aRegler === r.j.lignes.length && r.j.totalAttendu > 0);
+  const payeur = r.j.lignes.find(l => l.montant === 20) || r.j.lignes.find(l => l.montant > 0);
+  r = await call('POST', '/api/admin/cotisations',
+    { annee: 2027, memberId: payeur.id, paye: true, date: '2027-01-10' }, adminCookie);
+  check('cotisation marquée payée avec date', r.status === 200 &&
+    r.j.lignes.find(l => l.id === payeur.id).paye === true &&
+    r.j.lignes.find(l => l.id === payeur.id).datePaiement === '2027-01-10');
+  r = await call('GET', '/api/admin/cotisations?annee=2028', null, adminCookie);
+  check('cotisations 2028 indépendantes de 2027', r.j.aJour === 0);
+  r = await call('POST', '/api/admin/cotisations', { annee: 2026, memberId: payeur.id, paye: true }, adminCookie);
+  check('année avant 2027 refusée (400)', r.status === 400);
+  rp = await pdf('/api/admin/cotisations.pdf?annee=2027&statut=ajour', adminCookie);
+  check('PDF cotisations à jour', rp.status === 200 && rp.texte.startsWith('%PDF') && rp.texte.includes('Cotisations 2027'));
+  rp = await pdf('/api/admin/cotisations.pdf?annee=2027&statut=aregler', adminCookie);
+  check('PDF cotisations à régler', rp.status === 200 && rp.texte.startsWith('%PDF'));
+  r = await call('POST', '/api/admin/cotisations', { annee: 2027, memberId: payeur.id, paye: false }, adminCookie);
+  check('cotisation remise à régler', r.status === 200 && r.j.lignes.find(l => l.id === payeur.id).paye === false);
   r = await call('PUT', '/api/admin/members/' + leoId, { email: 'leo@test.fr', sexe: 'X', birthDate: '2999-01-01', tenure: 'squatteur' }, adminCookie);
   check('ajout email ultérieur + valeurs invalides nettoyées', r.status === 200 && r.j.member.email === 'leo@test.fr' && r.j.member.sexe === '' && r.j.member.birthDate === '' && r.j.member.tenure === '');
   r = await call('POST', '/api/admin/members/' + leoId + '/invite', {}, adminCookie);
@@ -536,7 +572,10 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('btn-vue-adherent') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.2.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants'));
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.3.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter cette liste en PDF') &&
+      html210.includes('Classer par') && !html210.includes('En résumé') &&
+      html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
   }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');
