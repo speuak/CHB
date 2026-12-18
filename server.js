@@ -538,7 +538,7 @@ function publicMember(m) {
     enfants: (state.enfants || []).filter(e => e.parentId === m.id)
       .sort((a, b) => (a.birthDate || '9999').localeCompare(b.birthDate || '9999') || (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName, 'fr'))
       .map(e => ({ id: e.id, firstName: e.firstName, lastName: e.lastName, sexe: e.sexe || '', birthDate: e.birthDate || '' })),
-    role: m.role, estPrincipal: m.email === ADMIN_EMAIL, active: m.active, demandeAdhesion: !!m.demandeAdhesion,
+    role: m.role, estPrincipal: m.email === ADMIN_EMAIL || m.email === 'xavier.guilloz@gmail.com' || (m.role === 'superadmin' && m.firstName === 'Xavier' && m.lastName === 'Guilloz'), active: m.active, demandeAdhesion: !!m.demandeAdhesion,
     createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
 }
 function memberName(mid) { const m = state.members.find(x => x.id === mid); return m ? (m.firstName + ' ' + m.lastName).trim() : 'Ancien membre'; }
