@@ -159,7 +159,7 @@ body[data-theme="sombre"] a{color:#cdbcf5}
 body[data-theme="sombre"] .lien-copie{background:#2b2145}
 body[data-theme="sombre"] td,body[data-theme="sombre"] th{border-color:#3b2f5e}
 body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
-#btn-vue-adherent{background:#fff;color:#4a2390}
+#btn-vue-adherent,#btn-vue-admin{background:#fff;color:#4a2390}
 .camembert-icone{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-7px;margin-right:4px}
 </style>
 <script>try{var t=localStorage.getItem('chb-theme');if(t==='sombre')document.addEventListener('DOMContentLoaded',function(){document.body.dataset.theme='sombre'});var g=localStorage.getItem('chb-gros');if(g)document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('gros-'+g)})}catch(e){}</script>
@@ -174,7 +174,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
   <span class="ava" id="moi-initiales" aria-hidden="true"></span>
   <span class="qui"><b id="moi-nom"></b><span>Bonjour et bienvenue</span></span>
   <span id="moi-role"></span>
-  <span class="actions-moi"><button class="btn cache" id="btn-vue-adherent" title="Voir l’application comme un adhérent simple">👀 Vue adhérent</button><button class="btn gris" id="btn-theme" title="Mode sombre / clair">🌙</button><button class="btn gris" id="btn-texte" title="Taille des caractères">A+</button><button class="btn orange" id="btn-notifs">🔔 Notifications</button><button class="btn" id="btn-logout">Se déconnecter</button></span>
+  <span class="actions-moi"><button class="btn cache" id="btn-vue-adherent" title="Voir l’application comme un adhérent simple">👀 Vue adhérent</button><button class="btn cache" id="btn-vue-admin" title="Voir l’application comme un administrateur">🛡️ Vue admin</button><button class="btn gris" id="btn-theme" title="Mode sombre / clair">🌙</button><button class="btn gris" id="btn-texte" title="Taille des caractères">A+</button><button class="btn orange" id="btn-notifs">🔔 Notifications</button><button class="btn" id="btn-logout">Se déconnecter</button></span>
 </div></header>
 <nav id="nav" class="cache" aria-label="Onglets de l’application">
   <button data-onglet="infos" class="actif"><span class="tic" aria-hidden="true">📰</span>Infos</button>
@@ -239,7 +239,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
 <div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
-var DATA=null, CONFIG=null, installPrompt=null, VUE_ADHERENT=false;
+var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null; /* null = vue réelle, 'adherent' ou 'admin' : aperçu réservé au compte principal */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
@@ -251,9 +251,10 @@ async function api(method,url,body){
   return j;
 }
 
-function estAdmin(){return !VUE_ADHERENT&&DATA&&(DATA.me.role==='admin'||DATA.me.role==='superadmin')}
-function estSuperAdmin(){return !VUE_ADHERENT&&DATA&&DATA.me.role==='superadmin'}
-function estSuperAdminReel(){return DATA&&DATA.me.role==='superadmin'}
+function estAdmin(){if(VUE_SIMULEE==='adherent')return false;if(VUE_SIMULEE==='admin')return true;return DATA&&(DATA.me.role==='admin'||DATA.me.role==='superadmin')}
+function estSuperAdmin(){return !VUE_SIMULEE&&DATA&&DATA.me.role==='superadmin'}
+function estPrincipal(){return DATA&&DATA.me.estPrincipal}
+function estAdminReel(){return DATA&&(DATA.me.role==='admin'||DATA.me.role==='superadmin')}
 /* ---------- v2.1.0 : publication programmée / brouillon ---------- */
 function badgePublication(x){
   if(x.draft)return ' <span class="badge attente">📝 Brouillon — non publié</span>';
@@ -271,7 +272,7 @@ function lirePublication(prefixe){
   return{publishAt:null,draft:false};
 }
 function boutonsPublication(type,id,x){
-  if(!estSuperAdmin()||(!x.draft&&!(x.publishAt&&x.publishAt>Date.now())))return '';
+  if(!estAdmin()||(!x.draft&&!(x.publishAt&&x.publishAt>Date.now())))return '';
   return '<div class="rangee" style="margin-top:8px"><button class="btn vert petit" data-publier-now="'+type+':'+id+'">Publier maintenant</button>'+
   '<button class="btn gris petit" data-programmer="'+type+':'+id+'">Programmer / modifier la date…</button></div>';
 }
@@ -1794,11 +1795,11 @@ function rendreGalerie(){
       (m.description?'<span class="petit">'+esc(m.description)+'</span><br>':'')+
       '<span class="meta">'+new Date(m.createdAt).toLocaleDateString('fr-FR')+' · '+tailleLisible(m.size)+' · toucher pour ouvrir en grand</span></div></button>'+
       badgePublication(m)+boutonsPublication('media',m.id,m)+
-      (estSuperAdmin()?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>';
+      (estAdmin()?'<button class="btn rouge petit" data-del-media="'+m.id+'" style="margin-top:6px">Supprimer</button>':'')+'</div>';
   }
   $('onglet-galerie').innerHTML='<h2>Newsletter & photos</h2>'+
     '<p class="meta">La newsletter du comité et les photos des événements, en petites vignettes : touchez pour lire ou voir en plein écran.</p>'+
-    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Publier une newsletter ou une photo</summary><div class="carte"><h3>Publier (super administrateurs)</h3>'+
+    (estAdmin()?'<details class="formulaire"><summary>＋ Publier une newsletter ou une photo</summary><div class="carte"><h3>Publier (administrateurs)</h3>'+
       '<label>Type</label><select id="media-kind"><option value="newsletter">📰 Newsletter (PDF, 8 Mo maximum)</option><option value="image">🖼️ Photo d’événement (compressée automatiquement)</option></select>'+
       '<label>Titre</label><input id="media-titre" placeholder="Ex. : Newsletter janvier 2026 / Fête du quartier">'+
       '<label>Description (facultative)</label><textarea id="media-desc" rows="2"></textarea>'+
@@ -1812,14 +1813,15 @@ function rendreGalerie(){
 function rendre(){
   $('moi-nom').textContent=(DATA.me.firstName+' '+DATA.me.lastName).trim();
   var ava=$('moi-initiales');ava.textContent=((DATA.me.firstName||' ')[0]+(DATA.me.lastName||' ')[0]).toUpperCase();ava.className='ava '+DATA.me.role;
-  $('moi-role').innerHTML='<span class="badge'+(estAdmin()?' admin':'')+'">'+(VUE_ADHERENT?'👀 Vue adhérent (aperçu)':libelleRole(DATA.me.role))+'</span>';
-  var bva=$('btn-vue-adherent');if(bva){bva.classList.toggle('cache',!estSuperAdminReel());bva.textContent=VUE_ADHERENT?'↩ Retour vue super admin':'👀 Vue adhérent'}
+  $('moi-role').innerHTML='<span class="badge'+(estAdmin()?' admin':'')+'">'+(VUE_SIMULEE==='adherent'?'👀 Vue adhérent (aperçu)':VUE_SIMULEE==='admin'?'🛡️ Vue admin (aperçu)':libelleRole(DATA.me.role))+'</span>';
+  var bva=$('btn-vue-adherent');if(bva){bva.classList.toggle('cache',!estAdminReel());bva.textContent=VUE_SIMULEE==='adherent'?'↩ Retour':'👀 Vue adhérent'}
+  var bvm=$('btn-vue-admin');if(bvm){bvm.classList.toggle('cache',!estPrincipal());bvm.textContent=VUE_SIMULEE==='admin'?'↩ Retour':'🛡️ Vue admin'}
   $('nav-admin').classList.toggle('cache',!estAdmin());
   $('nav-stats').classList.toggle('cache',!estAdmin());
-  $('nav-utilisation').classList.toggle('cache',!(DATA.me.email==='xavier.guilloz@gmail.com'&&!VUE_ADHERENT));
+  $('nav-utilisation').classList.toggle('cache',!(estPrincipal()&&!VUE_SIMULEE));
 
   // Infos
-  var urgentHtml=DATA.urgent?'<div class="urgent'+(DATA.urgent.level==='rouge'?' rouge':'')+'" role="alert"><h3>⚠️ '+esc(DATA.urgent.title)+'</h3>'+(DATA.urgent.body?'<p>'+esc(DATA.urgent.body).replace(/\n/g,'<br>')+'</p>':'')+'<div class="petit">Annonce valable jusqu’au '+new Date(DATA.urgent.expiresAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div>'+(estSuperAdmin()?'<button class="btn rouge petit" id="btn-urgent-del" style="margin-top:8px">Retirer l’annonce</button>':'')+'</div>':'';
+  var urgentHtml=DATA.urgent?'<div class="urgent'+(DATA.urgent.level==='rouge'?' rouge':'')+'" role="alert"><h3>⚠️ '+esc(DATA.urgent.title)+'</h3>'+(DATA.urgent.body?'<p>'+esc(DATA.urgent.body).replace(/\n/g,'<br>')+'</p>':'')+'<div class="petit">Annonce valable jusqu’au '+new Date(DATA.urgent.expiresAt).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div>'+(estAdmin()?'<button class="btn rouge petit" id="btn-urgent-del" style="margin-top:8px">Retirer l’annonce</button>':'')+'</div>':'';
   var carteHtml='<div class="carte carte-quartier"><h3>🗺️ Plan du quartier de Beaulieu</h3>'+
     '<svg class="plan-quartier" viewBox="0 0 640 360" role="img" aria-label="Plan schématique du quartier de Beaulieu à Monteux">'+
     '<rect width="640" height="360" fill="#eaf5e9"/><ellipse cx="470" cy="105" rx="140" ry="72" fill="#bfe3f2"/><text x="470" y="100" text-anchor="middle" font-size="19" font-weight="700" fill="#0f4c75">Le Lac</text><text x="470" y="124" text-anchor="middle" font-size="13" fill="#0f4c75">Monteux le Lac</text>'+
@@ -1835,14 +1837,23 @@ function rendre(){
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=parking+Spirou+Beaulieu+Monteux">📍 Parking Spirou</a>'+
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Beaulieu+84170+Monteux">📍 Quartier de Beaulieu</a></div></div>';
   $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+urgentHtml+
-    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Épingler une annonce urgente</summary><div class="carte"><h3>⚠️ Annonce urgente épinglée (super administrateurs)</h3><label>Titre</label><input id="urgent-titre" placeholder="Ex. : Coupure d’eau jeudi / Réunion déplacée"><label>Texte</label><textarea id="urgent-texte" rows="2"></textarea><label>Couleur</label><select id="urgent-niveau"><option value="jaune">Jaune — important</option><option value="rouge">Rouge — urgent</option></select><label>Visible jusqu’au</label><input id="urgent-expire" type="datetime-local"><button class="btn orange" id="btn-urgent">Épingler l’annonce</button><p class="petit meta">Elle s’affiche en haut des Infos avec de gros bords, puis disparaît toute seule à la date choisie.</p></div></details>':'')+
-    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Publier une information</summary><div class="carte"><h3>Publier une info (super administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+champPublication('news')+'<button class="btn" id="btn-news">Publier</button></div></details>':'')+
-    DATA.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+badgePublication(n)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estSuperAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml;
+    (estAdmin()?'<details class="formulaire"><summary>＋ Épingler une annonce urgente</summary><div class="carte"><h3>⚠️ Annonce urgente épinglée (administrateurs)</h3><label>Titre</label><input id="urgent-titre" placeholder="Ex. : Coupure d’eau jeudi / Réunion déplacée"><label>Texte</label><textarea id="urgent-texte" rows="2"></textarea><label>Couleur</label><select id="urgent-niveau"><option value="jaune">Jaune — important</option><option value="rouge">Rouge — urgent</option></select><label>Visible jusqu’au</label><input id="urgent-expire" type="datetime-local"><button class="btn orange" id="btn-urgent">Épingler l’annonce</button><p class="petit meta">Elle s’affiche en haut des Infos avec de gros bords, puis disparaît toute seule à la date choisie.</p></div></details>':'')+
+    (estAdmin()?'<details class="formulaire"><summary>＋ Publier une information</summary><div class="carte"><h3>Publier une info (administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+champPublication('news')+'<button class="btn" id="btn-news">Publier</button></div></details>':'')+
+    DATA.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+badgePublication(n)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml;
 
   // Calendrier
   $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
-    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (super administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
-    DATA.events.map(function(e){var th=THEMES_EV[e.theme]||THEMES_EV.autre;
+    (estAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
+    (function(){
+      var limite=Date.now()-7*864e5;
+      function estPasse(e){
+        var d=e.dateFin||e.date; if(!d)return false;
+        var t=new Date(d+'T23:59:59').getTime();
+        return !isNaN(t)&&t<limite;
+      }
+      var aVenir=DATA.events.filter(function(e){return !estPasse(e)});
+      var passes=DATA.events.filter(estPasse).slice().reverse();
+      function carteEvenement(e){var th=THEMES_EV[e.theme]||THEMES_EV.autre;
       var interets=e.interests||[];
       function nb(c){return interets.filter(function(i){return i.choice===c}).length}
       function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
@@ -1859,13 +1870,17 @@ function rendre(){
       (estAdmin()&&interets.length?'<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
       '<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>'+
       boutonsPublication('event',e.id,e)+
-      (estSuperAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn orange petit" data-annuler-ev="'+e.id+'">'+(e.annule?'Rétablir l’animation':'Annuler l’animation')+'</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
+      (estAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn orange petit" data-annuler-ev="'+e.id+'">'+(e.annule?'Rétablir l’animation':'Annuler l’animation')+'</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
       '<h4 style="margin:14px 0 8px">📸 Photos de l’événement</h4>'+
       (approuvees.length?'<div class="galerie">'+approuvees.map(vignette).join('')+'</div>':'<p class="petit meta">Pas encore de photo publiée pour cet événement.</p>')+
       (enAttente.length?'<p class="petit"><b>⏳ En attente de validation</b> '+(estAdmin()?'(administrateurs : validez ou supprimez)':'(vos photos, visibles après validation par un administrateur)')+'</p><div class="galerie">'+enAttente.map(vignette).join('')+'</div>':'')+
       '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
       '<input id="photo-ev-'+e.id+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'">Envoyer la photo</button>'+
-      '</div>'}).join('');
+      '</div>'}
+      return aVenir.map(carteEvenement).join('')+
+      (passes.length?'<div style="margin-top:18px"><button class="btn gris" id="btn-evenements-passes">🕰️ Événements passés ('+passes.length+')</button>'+
+      '<div id="zone-evenements-passes" class="cache" style="margin-top:12px">'+passes.map(carteEvenement).join('')+'</div></div>':'');
+    })();
 
   // Propositions
   $('onglet-propositions').innerHTML='<h2>Propositions d’événements</h2>'+
@@ -1895,13 +1910,13 @@ function rendre(){
 
   // Sondages
   $('onglet-sondages').innerHTML='<h2>Sondages</h2><p class="meta">Êtes-vous disponible pour tel événement ? Répondez oui ou non, pour savoir sur qui compter.</p>'+
-    (estSuperAdmin()?'<details class="formulaire"><summary>＋ Créer un sondage</summary><div class="carte"><h3>Créer un sondage (super administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div></details>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les super administrateurs créent les sondages.</p></div>')+
+    (estAdmin()?'<details class="formulaire"><summary>＋ Créer un sondage</summary><div class="carte"><h3>Créer un sondage (administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div></details>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les administrateurs créent les sondages.</p></div>')+
     DATA.polls.map(function(p){var oui=p.votes.filter(function(v){return v.choice==='oui'}),non=p.votes.filter(function(v){return v.choice==='non'});
       var mon=p.votes.filter(function(v){return v.memberId===DATA.me.id})[0];
       return '<div class="carte element"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
       '<div class="rangee"><button class="btn '+(mon&&mon.choice==='oui'?'vert':'gris')+'" data-vote-oui="'+p.id+'">Oui, je suis disponible ('+oui.length+')</button>'+
       '<button class="btn '+(mon&&mon.choice==='non'?'orange':'gris')+'" data-vote-non="'+p.id+'">Non ('+non.length+')</button>'+
-      ((p.authorId===DATA.me.id||estSuperAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
+      ((p.authorId===DATA.me.id||estAdmin())?'<button class="btn rouge petit" data-del-poll="'+p.id+'">Supprimer</button>':'')+'</div>'+
       (oui.length?'<p class="petit"><b>Disponibles :</b> '+oui.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+
       (non.length?'<p class="petit"><b>Non disponibles :</b> '+non.map(function(v){return esc(v.name)}).join(', ')+'</p>':'')+boutonsPublication('poll',p.id,p)+'</div>'}).join('');
 
@@ -2052,7 +2067,7 @@ async function rendreAdmin(){
     try{cotis=await api('GET','/api/admin/cotisations?annee='+ANNEE_COTISATION)}catch(e){}
     var anneesCotis=[];for(var a=2027;a<=Math.max(2035,ANNEE_COTISATION+2);a++)anneesCotis.push(a);
     var lignesCotis=cotis?cotis.lignes.filter(function(l){return ONGLET_COTISATION==='tous'||(ONGLET_COTISATION==='ajour')===l.paye}):[];
-    var carteCotisations='<div id="zone-cotisations" class="carte'+((superAdmin&&SOUS_ONGLET_ADMIN!=='cotisations')?' cache':'')+'"><h3>💶 Cotisations</h3>'+
+    var carteCotisations='<div id="zone-cotisations" class="carte'+(SOUS_ONGLET_ADMIN!=='cotisations'?' cache':'')+'"><h3>💶 Cotisations</h3>'+
     '<label>Année</label><select id="annee-cotisation">'+anneesCotis.map(function(a){
       return '<option value="'+a+'"'+(a===ANNEE_COTISATION?' selected':'')+'>'+a+'</option>'}).join('')+'</select>'+
     (cotis?'<p style="font-size:20px;margin:8px 0"><b>'+cotis.totalPaye+' € payés</b> sur '+cotis.totalAttendu+' € attendus · reste <b>'+(cotis.totalAttendu-cotis.totalPaye)+' €</b></p>'+
@@ -2083,21 +2098,23 @@ async function rendreAdmin(){
     '<button class="btn gris" id="btn-relance-annuler">Annuler</button></div></div>':'')
     :'<p class="meta">Cotisations indisponibles.</p>')+'</div>';
     $('onglet-admin').innerHTML='<h2>Adhérents ('+(superAdmin?'super administrateurs':'admins, lecture seule')+')</h2>'+
-    (superAdmin?
     '<div class="rangee" style="margin-bottom:12px">'+
     [['liste','btn','👥 Liste des adhérents'],['ajout','btn vert','＋ Ajouter un adhérent'],
      ['cotisations','btn gris','💶 Cotisations'],['notification','btn gris','🔔 Notification'],
      ['email','btn gris','✉️ Email automatique'],['qr','btn gris','📷 QR code d’adhésion']]
+    .filter(function(b){return superAdmin||['liste','cotisations','notification'].indexOf(b[0])>=0})
     .map(function(b){return '<button class="'+b[1]+'" data-sous-onglet="'+b[0]+'"'+
       (SOUS_ONGLET_ADMIN===b[0]?' style="outline:3px solid #000;outline-offset:2px"':'')+'>'+b[2]+'</button>'}).join('')+'</div>'+
+    (superAdmin?
     '<div id="zone-qr" class="carte'+(SOUS_ONGLET_ADMIN==='qr'?'':' cache')+'"><h3>📷 QR code d’adhésion</h3>'+
     '<p class="petit meta">QR code direct : il encode l’adresse de cette application, sans plateforme intermédiaire. '+
     'À afficher ou imprimer ; en le scannant, la personne arrive sur le formulaire « Rejoindre le comité », '+
     'et sa demande vous attendra ici, à valider.</p>'+
     '<p style="text-align:center"><img src="/api/qr-adhesion.png" alt="QR code d’adhésion au comité" style="width:240px;max-width:80%"></p>'+
     '<p style="text-align:center"><a class="btn vert" href="/api/qr-adhesion.png">Télécharger le QR code (PNG)</a></p></div>'+
-    '<div id="zone-email-auto" class="carte'+(SOUS_ONGLET_ADMIN==='email'?'':' cache')+'"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'+
-    '<div id="zone-notification" class="carte'+(SOUS_ONGLET_ADMIN==='notification'?'':' cache')+'"><h3>🔔 Envoyer une notification (super administrateurs)</h3>'+
+    '<div id="zone-email-auto" class="carte'+(SOUS_ONGLET_ADMIN==='email'?'':' cache')+'"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'
+    :'')+
+    '<div id="zone-notification" class="carte'+(SOUS_ONGLET_ADMIN==='notification'?'':' cache')+'"><h3>🔔 Envoyer une notification (administrateurs)</h3>'+
     '<p class="petit meta" id="push-appareils">Appareils abonnés : chargement…</p>'+
     '<label>Titre</label><input id="push-titre" placeholder="Ex. : Tournoi de pétanque dans une semaine">'+
     '<label>Message</label><textarea id="push-texte" rows="2" placeholder="Ex. : Pensez à vous inscrire dans l’onglet Sondages !"></textarea>'+
@@ -2109,17 +2126,18 @@ async function rendreAdmin(){
     '<label style="display:block;margin-top:14px">Ou programmer un rappel pour le</label><input id="push-date" type="datetime-local">'+
     '<button class="btn vert" id="btn-push-rappel">Programmer ce rappel</button>'+
     '<div id="push-rappels"></div></div>'+
+    (superAdmin?
     '<div id="zone-ajout-adherent" class="carte'+(SOUS_ONGLET_ADMIN==='ajout'?'':' cache')+'"><h3>Ajouter un adhérent</h3>'+
     '<label>Prénom</label><input id="m-prenom"><label>Nom</label><input id="m-nom">'+
     '<label>Résidence</label>'+champResidence('m','')+
     '<label>Téléphone</label><input id="m-tel" type="tel"><label>Email</label><input id="m-email" type="email">'+champsFiche('m')+
     '<label>Type d’adhésion</label><select id="m-type"><option value="personne">Personne — 15 €</option><option value="famille">Famille — 20 € (référent, membres ajoutés ensuite depuis sa fiche)</option></select>'+
-    '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Admin — reçoit les remontées, lecture seule</option><option value="superadmin">Super admin — peut tout modifier</option></select>'+champsAlertes('m')+
+    '<label>Rôle</label><select id="m-role"><option value="adherent">Adhérent</option><option value="admin">Admin — publie, notifie, reçoit les remontées</option><option value="superadmin">Super admin — peut tout modifier</option></select>'+champsAlertes('m')+
     '<button class="btn vert" id="btn-membre">Créer l’adhérent</button>'+
     '<p class="petit meta">Ensuite, touchez « Envoyer l’invitation » à côté de son nom : il recevra un lien par email, valable 7 jours, pour créer son accès sans mot de passe. Pour une famille, créez d’abord le référent en type « Famille », puis « Ajouter un membre à la famille » sur sa fiche : un seul paiement de 20 € pour tout le foyer.</p></div>'
-    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous ne pouvez rien modifier : fiches, rôles, publications, notifications et suppressions sont réservés aux super admins.</p></div>')+
+    :'<div class="carte"><h3>👀 Admin — lecture seule</h3><p>Vous recevez les questions, signalements et photos remontés par les adhérents (push et/ou mail selon les cases de votre fiche, réglées par un super admin), vous voyez leurs photos dans Questions / signalements, et vous consultez ici la liste des adhérents et les statistiques. Vous pouvez publier et supprimer infos, animations et sondages, annuler ou déplacer une animation et envoyer des notifications. Les fiches, rôles, cotisations et invitations restent réservés aux super admins.</p></div>')+
     carteCotisations+
-    '<div id="zone-liste" class="'+((superAdmin&&SOUS_ONGLET_ADMIN!=='liste')?'cache':'')+'">'+
+    '<div id="zone-liste" class="'+(SOUS_ONGLET_ADMIN!=='liste'?'cache':'')+'">'+
     '<div class="carte" style="position:sticky;top:150px;z-index:5"><h3>Liste des adhérents ('+membres.length+(membres.length!==r.members.length?' sur '+r.members.length:'')+')</h3>'+
     '<label>Rechercher un adhérent</label><input id="recherche-adherent" placeholder="Nom, téléphone ou mail…" value="'+esc(RECHERCHE_ADHERENT)+'">'+
     '<label>Classer par</label><select id="tri-adherents">'+
@@ -2175,7 +2193,7 @@ async function rendreAdmin(){
         '<label>Email'+(rattache?' (facultatif : vide = sans compte)':'')+'</label><input id="e-'+m.id+'-email" type="email" value="'+esc(m.email||'')+'">'+champsFiche('e-'+m.id,m)+
         (rattache?'<p class="petit meta">Type d’adhésion : membre rattaché à la famille de '+esc(m.familyHeadName||'')+' (détachez-le pour changer).</p>'
           :'<label>Type d’adhésion</label><select id="e-'+m.id+'-type"><option value="personne"'+(m.membership==='personne'?' selected':'')+'>Personne — 15 €</option><option value="famille"'+(m.membership==='famille'?' selected':'')+'>Famille — 20 € (référent)</option></select>')+
-        '<label>Rôle</label><select id="e-'+m.id+'-role"><option value="adherent"'+(m.role==='adherent'?' selected':'')+'>Adhérent</option><option value="admin"'+(m.role==='admin'?' selected':'')+'>Admin — reçoit les remontées, lecture seule</option><option value="superadmin"'+(m.role==='superadmin'?' selected':'')+'>Super admin — peut tout modifier</option></select>'+
+        '<label>Rôle</label><select id="e-'+m.id+'-role"><option value="adherent"'+(m.role==='adherent'?' selected':'')+'>Adhérent</option><option value="admin"'+(m.role==='admin'?' selected':'')+'>Admin — publie, notifie, reçoit les remontées</option><option value="superadmin"'+(m.role==='superadmin'?' selected':'')+'>Super admin — peut tout modifier</option></select>'+
         champsAlertes('e-'+m.id,m)+
         '<label><input type="checkbox" id="e-'+m.id+'-actif" style="width:auto"'+(m.active?' checked':'')+'> Compte actif</label><br>'+
         '<div class="rangee" style="margin-top:10px"><button class="btn vert petit" data-enregistrer="'+m.id+'">Enregistrer</button><button class="btn gris petit" data-annuler-edition="'+m.id+'">Annuler</button></div>'+
@@ -2483,6 +2501,8 @@ function brancherAdmin(membres){
     };
     lecteur.readAsDataURL(fichier);
   };
+  var bep=$('btn-evenements-passes');
+  if(bep)bep.onclick=function(){var z=$('zone-evenements-passes');if(z)z.classList.toggle('cache')};
   document.querySelectorAll('[data-sous-onglet]').forEach(function(el){
     el.onclick=function(){SOUS_ONGLET_ADMIN=el.dataset.sousOnglet;rendre()}});
   var rech=$('recherche-adherent');
@@ -2697,9 +2717,12 @@ $('btn-login').onclick=async function(){
   catch(e){msg(e.message)}
 };
 $('btn-notifs').onclick=basculerNotifs;
-$('btn-vue-adherent').onclick=function(){VUE_ADHERENT=!VUE_ADHERENT;
-  if(VUE_ADHERENT){var actif=document.querySelector('#nav button.actif');if(actif&&(actif.dataset.onglet==='admin'||actif.dataset.onglet==='stats'))ouvrirOnglet('infos')}
-  rendre();msg(VUE_ADHERENT?'👀 Vous voyez l’application comme un adhérent simple':'Retour à la vue super admin')};
+function basculerVue(v){VUE_SIMULEE=VUE_SIMULEE===v?null:v;
+  if(VUE_SIMULEE==='adherent'){var actif=document.querySelector('#nav button.actif');if(actif&&(actif.dataset.onglet==='admin'||actif.dataset.onglet==='stats'||actif.dataset.onglet==='utilisation'))ouvrirOnglet('infos')}
+  if(VUE_SIMULEE==='admin'){var actif2=document.querySelector('#nav button.actif');if(actif2&&actif2.dataset.onglet==='utilisation')ouvrirOnglet('infos')}
+  rendre();msg(VUE_SIMULEE==='adherent'?'👀 Aperçu adhérent — vos actions restent celles du super administrateur':VUE_SIMULEE==='admin'?'🛡️ Aperçu admin — vos actions restent celles du super administrateur':'Retour à la vue super admin')}
+$('btn-vue-adherent').onclick=function(){basculerVue('adherent')};
+$('btn-vue-admin').onclick=function(){basculerVue('admin')};
 $('btn-theme').onclick=function(){var sombre=document.body.dataset.theme!=='sombre';
   document.body.dataset.theme=sombre?'sombre':'clair';try{localStorage.setItem('chb-theme',sombre?'sombre':'clair')}catch(e){}
   $('btn-theme').textContent=sombre?'☀️':'🌙';msg(sombre?'Mode sombre activé':'Mode clair activé')};

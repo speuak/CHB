@@ -538,7 +538,7 @@ function publicMember(m) {
     enfants: (state.enfants || []).filter(e => e.parentId === m.id)
       .sort((a, b) => (a.birthDate || '9999').localeCompare(b.birthDate || '9999') || (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName, 'fr'))
       .map(e => ({ id: e.id, firstName: e.firstName, lastName: e.lastName, sexe: e.sexe || '', birthDate: e.birthDate || '' })),
-    role: m.role, active: m.active, demandeAdhesion: !!m.demandeAdhesion,
+    role: m.role, estPrincipal: m.email === ADMIN_EMAIL, active: m.active, demandeAdhesion: !!m.demandeAdhesion,
     createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
 }
 function memberName(mid) { const m = state.members.find(x => x.id === mid); return m ? (m.firstName + ' ' + m.lastName).trim() : 'Ancien membre'; }
@@ -728,13 +728,13 @@ function animationAVenir(e) {
   return estPublie(e) && (!e.date || (e.dateEnd || e.date) >= jour);
 }
 // Calendrier + infos : administrateurs uniquement
-app.post('/api/events', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/events', requireAuth, requireAdmin, async (req, res) => {
   const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
   if (!e.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.events.push(e); await save(); res.json({ ok: true, event: e });
 });
-app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.put('/api/events/:id', requireAuth, requireAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
   const avant = { date: e.date, dateEnd: e.dateEnd, place: e.place, title: e.title };
   ['title', 'place', 'description'].forEach(k => { if (req.body[k] !== undefined) e[k] = clean(req.body[k], k === 'description' ? 2000 : 200); });
@@ -758,7 +758,7 @@ app.put('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   }
   res.json({ ok: true, event: e, notification });
 });
-app.post('/api/events/:id/annuler', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/events/:id/annuler', requireAuth, requireAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id); if (!e) return res.status(404).json({ error: 'Introuvable' });
   const annule = req.body.annule !== false;
   e.annule = annule;
@@ -777,7 +777,7 @@ app.post('/api/events/:id/annuler', requireAuth, requireSuperAdmin, async (req, 
   }
   res.json({ ok: true, event: e, notification });
 });
-app.delete('/api/events/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/events/:id', requireAuth, requireAdmin, async (req, res) => {
   const e = state.events.find(x => x.id === req.params.id);
   state.events = state.events.filter(x => x.id !== req.params.id); await save();
   let notification = null;
@@ -818,7 +818,7 @@ app.post('/api/events/:id/photos', requireAuth, async (req, res) => {
   res.json({ ok: true, media: publicMedia(r.meta), enAttente: r.meta.status === 'pending' });
 });
 // Annonce urgente épinglée (super admin), expiration automatique
-app.post('/api/admin/urgent', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/urgent', requireAuth, requireAdmin, async (req, res) => {
   const title = clean(req.body.title, 160), body = clean(req.body.body, 1000);
   const expiresAt = cleanPublishAt(req.body.expiresAt);
   if (!title) return res.status(400).json({ error: 'Titre obligatoire' });
@@ -826,15 +826,15 @@ app.post('/api/admin/urgent', requireAuth, requireSuperAdmin, async (req, res) =
   state.urgent = { id: id(), title, body, level: req.body.level === 'rouge' ? 'rouge' : 'jaune', expiresAt, createdAt: now() };
   await save(); res.json({ ok: true, urgent: state.urgent });
 });
-app.delete('/api/admin/urgent', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/admin/urgent', requireAuth, requireAdmin, async (req, res) => {
   state.urgent = null; await save(); res.json({ ok: true });
 });
-app.post('/api/news', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/news', requireAuth, requireAdmin, async (req, res) => {
   const n = { id: id(), title: clean(req.body.title, 160), body: clean(req.body.body, 3000), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
   if (!n.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.news.push(n); await save(); res.json({ ok: true, news: n });
 });
-app.put('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.put('/api/news/:id', requireAuth, requireAdmin, async (req, res) => {
   const n = state.news.find(x => x.id === req.params.id); if (!n) return res.status(404).json({ error: 'Introuvable' });
   if (req.body.title !== undefined) n.title = clean(req.body.title, 160);
   if (req.body.body !== undefined) n.body = clean(req.body.body, 3000);
@@ -842,7 +842,7 @@ app.put('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   if (req.body.draft !== undefined) n.draft = !!req.body.draft;
   await save(); res.json({ ok: true, news: n });
 });
-app.delete('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/news/:id', requireAuth, requireAdmin, async (req, res) => {
   state.news = state.news.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
 });
 
@@ -850,7 +850,7 @@ app.delete('/api/news/:id', requireAuth, requireSuperAdmin, async (req, res) => 
 app.get('/api/media', requireAuth, (req, res) => {
   res.json({ media: mediaItems.filter(m=>(m.visibility||'public')==='public' && canSeeMedia(req.member,m)).map(publicMedia), limits: MEDIA_LIMITS, bytes: mediaUsage() });
 });
-app.post('/api/admin/media', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/media', requireAuth, requireAdmin, async (req, res) => {
   const kind = req.body.kind === 'newsletter' ? 'newsletter' : (req.body.kind === 'image' ? 'image' : '');
   if (!kind) return res.status(400).json({ error: 'Type invalide : newsletter ou image' });
   if (!clean(req.body.title,160)) return res.status(400).json({ error: 'Titre obligatoire' });
@@ -882,7 +882,7 @@ app.delete('/api/media/:id', requireAuth, async (req, res) => {
   await deleteMedia(meta.id);
   res.json({ ok:true, bytes:mediaUsage() });
 });
-app.put('/api/admin/media/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.put('/api/admin/media/:id', requireAuth, requireAdmin, async (req, res) => {
   const meta = mediaItems.find(m=>m.id===req.params.id);
   if (!meta) return res.status(404).json({ error:'Fichier introuvable' });
   if (req.body.title !== undefined) meta.title = clean(req.body.title,160) || meta.title;
@@ -900,7 +900,7 @@ app.post('/api/media/:id/validate', requireAuth, requireAdmin, async (req, res) 
   await updateMediaMeta(meta);
   res.json({ ok:true, media:publicMedia(meta) });
 });
-app.delete('/api/admin/media/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/admin/media/:id', requireAuth, requireAdmin, async (req, res) => {
   if (!mediaItems.some(m=>m.id===req.params.id)) return res.status(404).json({ error:'Fichier introuvable' });
   await deleteMedia(req.params.id);
   res.json({ ok:true, bytes:mediaUsage() });
@@ -991,7 +991,7 @@ app.delete('/api/questions/:id', requireAuth, async (req, res) => {
 
 // Sondages de disponibilité oui/non : créés par les super admins seulement,
 // adhérents et admins répondent (vote) sans en proposer.
-app.post('/api/polls', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/polls', requireAuth, requireAdmin, async (req, res) => {
   const p = { id: id(), authorId: req.member.id, title: clean(req.body.title, 200), description: clean(req.body.description, 2000), eventId: clean(req.body.eventId, 80) || null, votes: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
   if (!p.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.polls.push(p); await save(); res.json({ ok: true, poll: p });
@@ -1005,7 +1005,7 @@ app.post('/api/polls/:id/vote', requireAuth, async (req, res) => {
   await save();
   res.json({ ok: true, oui: p.votes.filter(v => v.choice === 'oui').length, non: p.votes.filter(v => v.choice === 'non').length });
 });
-app.put('/api/polls/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.put('/api/polls/:id', requireAuth, requireAdmin, async (req, res) => {
   const p = state.polls.find(x => x.id === req.params.id); if (!p) return res.status(404).json({ error: 'Introuvable' });
   if (req.body.title !== undefined) p.title = clean(req.body.title, 200);
   if (req.body.description !== undefined) p.description = clean(req.body.description, 2000);
@@ -1039,16 +1039,16 @@ app.post('/api/push/unsubscribe', requireAuth, async (req, res) => {
   state.pushSubscriptions = state.pushSubscriptions.filter(x => !(x.memberId === req.member.id && x.subscription.endpoint === ep));
   await save(); res.json({ ok: true });
 });
-app.post('/api/admin/push', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/push', requireAuth, requireAdmin, async (req, res) => {
   const title = clean(req.body.title, 120), body = clean(req.body.body, 300);
   if (!title) return res.status(400).json({ error: 'Titre obligatoire' });
   const r = await envoyerPush(title, body, clean(req.body.url, 300) || '/', req.body.target);
   res.json({ ok: true, ...r });
 });
-app.get('/api/admin/reminders', requireAuth, requireSuperAdmin, (req, res) => {
+app.get('/api/admin/reminders', requireAuth, requireAdmin, (req, res) => {
   res.json({ reminders: [...state.reminders].sort((a, b) => a.sendAt - b.sendAt), appareilsAbonnes: state.pushSubscriptions.length });
 });
-app.post('/api/admin/reminders', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/reminders', requireAuth, requireAdmin, async (req, res) => {
   const title = clean(req.body.title, 120), body = clean(req.body.body, 300);
   const sendAt = Number(req.body.sendAt);
   if (!title || !sendAt || sendAt < now() - 60000) return res.status(400).json({ error: 'Titre et date future obligatoires' });
@@ -1058,12 +1058,12 @@ app.post('/api/admin/reminders', requireAuth, requireSuperAdmin, async (req, res
   const r = { id: id(), title, body, url: clean(req.body.url, 300) || '/', target, sendAt, sentAt: null, createdBy: req.member.id, createdAt: now() };
   state.reminders.push(r); await save(); res.json({ ok: true, reminder: r });
 });
-app.delete('/api/admin/reminders/sent', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/admin/reminders/sent', requireAuth, requireAdmin, async (req, res) => {
   const avant = state.reminders.length;
   state.reminders = state.reminders.filter(x => !x.sentAt);
   await save(); res.json({ ok: true, supprimes: avant - state.reminders.length });
 });
-app.delete('/api/admin/reminders/:id', requireAuth, requireSuperAdmin, async (req, res) => {
+app.delete('/api/admin/reminders/:id', requireAuth, requireAdmin, async (req, res) => {
   state.reminders = state.reminders.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
 });
 
