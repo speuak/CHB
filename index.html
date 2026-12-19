@@ -239,7 +239,7 @@ body[data-theme="sombre"] .barre-h .barre-piste{background:#3b2f5e}
 <div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
-var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null; /* null = vue réelle, 'adherent' ou 'admin' : aperçu réservé au compte principal */
+var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null, VOIR_PASSES=false; /* calendrier : false = à venir, true = passés (tous conservés, sans limite) */ /* null = vue réelle, 'adherent' ou 'admin' : aperçu réservé au compte principal */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
@@ -1843,13 +1843,17 @@ function rendre(){
 
   // Calendrier
   $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Une animation par trimestre, pour faire vivre le quartier de Beaulieu.</p>'+
+    (function(){var auj=new Date();auj.setHours(0,0,0,0);
+      function estPasse0(e){var d=e.dateFin||e.date;if(!d)return false;var t=new Date(d+'T23:59:59').getTime();return !isNaN(t)&&t<auj.getTime()}
+      var nbPasses=DATA.events.filter(estPasse0).length, nbAVenir=DATA.events.length-nbPasses;
+      return '<div style="margin:10px 0 14px"><button class="btn gris" id="btn-evenements-passes">'+(VOIR_PASSES?'📅 Événements à venir ('+nbAVenir+')':'🕰️ Événements passés ('+nbPasses+')')+'</button></div>'})()+
     (estAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
     (function(){
-      var limite=Date.now()-7*864e5;
+      var auj=new Date();auj.setHours(0,0,0,0);
       function estPasse(e){
         var d=e.dateFin||e.date; if(!d)return false;
         var t=new Date(d+'T23:59:59').getTime();
-        return !isNaN(t)&&t<limite;
+        return !isNaN(t)&&t<auj.getTime();
       }
       var aVenir=DATA.events.filter(function(e){return !estPasse(e)});
       var passes=DATA.events.filter(estPasse).slice().reverse();
@@ -1877,9 +1881,9 @@ function rendre(){
       '<label class="petit">Envoyer une photo de cet événement (validée par un administrateur avant publication)</label>'+
       '<input id="photo-ev-'+e.id+'" type="file" accept="image/*"><button class="btn vert petit" data-envoyer-photo-ev="'+e.id+'">Envoyer la photo</button>'+
       '</div>'}
-      return aVenir.map(carteEvenement).join('')+
-      (passes.length?'<div style="margin-top:18px"><button class="btn gris" id="btn-evenements-passes">🕰️ Événements passés ('+passes.length+')</button>'+
-      '<div id="zone-evenements-passes" class="cache" style="margin-top:12px">'+passes.map(carteEvenement).join('')+'</div></div>':'');
+      var liste=VOIR_PASSES?passes:aVenir;
+      return liste.length?liste.map(carteEvenement).join(''):
+        '<div class="carte">'+(VOIR_PASSES?'Aucun événement passé pour le moment.':'Aucun événement à venir pour le moment.')+'</div>';
     })();
 
   // Propositions
@@ -2502,7 +2506,7 @@ function brancherAdmin(membres){
     lecteur.readAsDataURL(fichier);
   };
   var bep=$('btn-evenements-passes');
-  if(bep)bep.onclick=function(){var z=$('zone-evenements-passes');if(z)z.classList.toggle('cache')};
+  if(bep)bep.onclick=function(){VOIR_PASSES=!VOIR_PASSES;rendre()};
   document.querySelectorAll('[data-sous-onglet]').forEach(function(el){
     el.onclick=function(){SOUS_ONGLET_ADMIN=el.dataset.sousOnglet;rendre()}});
   var rech=$('recherche-adherent');
