@@ -249,7 +249,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.9<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.5.0<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook <span data-denom="de">de l’association</span></a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -375,7 +375,7 @@ function carteQr(){
   '<div class="rangee" style="justify-content:center"><button class="btn vert petit" data-qr-grand>Afficher en grand</button>'+
   '<button class="btn petit" data-qr-partager>Partager</button>'+
   '<a class="btn gris petit" href="/api/qr-adhesion.png">Télécharger (PNG)</a>'+
-  '<button class="btn gris petit" data-qr-imprimer>🖨️ Imprimer</button></div></div>';
+  '<a class="btn gris petit" href="/affiche-qr" target="_blank" rel="noopener">🖨️ Imprimer</a></div></div>';
 }
 /* Identité visuelle : les deux couleurs choisies deviennent les fonds
    de toute l'application. Les variantes foncées sont calculées pour
@@ -467,7 +467,7 @@ async function preparerPhotoInput(input){
   return {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename};
 }
 
-/* v2.4.9 : logo réduit/compressé sur l'appareil avant envoi.
+/* v2.5.0 : logo réduit/compressé sur l'appareil avant envoi.
    Un PNG ordinaire (souvent > 500 Ko, et > 200 Ko dès ~150 Ko en base64)
    passe ainsi sans erreur : max 1024 px, WebP/PNG en gardant la
    transparence, jusqu'à tenir sous 450 Ko. */

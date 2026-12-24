@@ -2022,6 +2022,20 @@ app.get('/api/qr-adhesion.png', async (req, res) => {
     res.send(png);
   } catch { res.status(500).json({ error: 'QR code indisponible' }); }
 });
+app.get('/affiche-qr', (req, res) => {
+  const a = identiteAssociation();
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Comité des Habitants Monteux le lac</title>
+<style>body{font-family:Georgia,serif;text-align:center;padding:40px 28px;color:#223}img.logo{max-height:150px;max-width:340px}h1{font-size:34px;margin:16px 0 6px}.slogan{font-style:italic;color:#567;font-size:18px}img.qr{width:340px;height:340px;margin:26px auto 10px;display:block}.scan{font-size:25px;font-weight:bold}ul{text-align:left;display:inline-block;font-size:18px;line-height:1.7}.pied{margin-top:30px;color:#567;font-size:15px;line-height:1.6}@media print{button{display:none}}</style></head><body>
+<img class="logo" src="${a.logoUrl}" alt="Logo de l'association">
+<h1>Comité des Habitants Monteux le lac</h1><div class="slogan">« Œuvrer ensemble pour le bien-être de tous »</div>
+<img class="qr" src="/api/qr-adhesion.png" alt="QR code">
+<div class="scan">Scannez pour nous rejoindre</div>
+<ul><li>Découvrir l'association et ses animations</li><li>Voir le calendrier ouvert à tous</li><li>Demander à adhérer, sans compte</li><li>Recevoir les nouvelles du quartier</li></ul>
+<div class="pied">Monteux, quartier de Beaulieu<br>Adhésion : 15 € par personne, 20 € par famille<br>comitehabitantsbeaulieu@outlook.fr</div>
+<p><button onclick="window.print()" style="font-size:17px;padding:10px 22px">🖨️ Imprimer cette affiche</button></p>
+</body></html>`);
+});
 app.post('/api/adhesion', async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase();
   const firstName = clean(req.body.firstName, 80), lastName = clean(req.body.lastName, 80);
