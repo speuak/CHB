@@ -638,7 +638,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.1 interface : Sondages, vue adhérent, sombre, carte, camembert',
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('select-vue-simulee') && html210.includes('data-theme="sombre"') &&
-      html210.includes('Plan du quartier de Beaulieu') && html210.includes('Horizon Provence') && html210.includes('Wave Island') && html210.includes('Maison du Lac') &&
+      html210.includes('Plan du quartier de Beaulieu') && html210.includes('plan-img') &&
       html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.9') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
