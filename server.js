@@ -2026,7 +2026,7 @@ app.get('/affiche-qr', (req, res) => {
   const a = identiteAssociation();
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.send(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Comité des Habitants Monteux le lac</title>
-<style>body{font-family:Georgia,serif;text-align:center;padding:40px 28px;color:#223}img.logo{max-height:150px;max-width:340px}h1{font-size:34px;margin:16px 0 6px}.slogan{font-style:italic;color:#567;font-size:18px}img.qr{width:340px;height:340px;margin:26px auto 10px;display:block}.scan{font-size:25px;font-weight:bold}ul{text-align:left;display:inline-block;font-size:18px;line-height:1.7}.pied{margin-top:30px;color:#567;font-size:15px;line-height:1.6}@media print{button{display:none}}</style></head><body>
+<style>body{font-family:Georgia,serif;text-align:center;padding:40px 28px;color:#223}img.logo{max-height:150px;max-width:340px}h1{font-size:34px;margin:16px 0 6px}.slogan{font-style:italic;color:#567;font-size:18px}img.qr{width:340px;height:340px;margin:26px auto 10px;display:block}.scan{font-size:25px;font-weight:bold}ul{text-align:left;display:inline-block;font-size:18px;line-height:1.7}.pied{margin-top:30px;color:#567;font-size:15px;line-height:1.6}@page{size:A4;margin:0}@media print{button{display:none}body{padding:24px 28px}img.logo{max-height:110px}img.qr{width:300px;height:300px;margin:18px auto 8px}h1{font-size:30px}ul{line-height:1.55}.pied{margin-top:20px}}</style></head><body>
 <img class="logo" src="${a.logoUrl}" alt="Logo de l'association">
 <h1>Comité des Habitants Monteux le lac</h1><div class="slogan">« Œuvrer ensemble pour le bien-être de tous »</div>
 <img class="qr" src="/api/qr-adhesion.png" alt="QR code">
