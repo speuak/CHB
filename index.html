@@ -3004,7 +3004,7 @@ function rendreAide(){
   carteQr()+
   (estAdmin()?
   '<div class="carte"><h3>Les rôles</h3><p><b>★ Premier de cordée</b> (étoile or) et <b>★ Compagnon de cordée</b> (étoile argent) : ils font tourner '+dLe()+', fiches, invitations, publications, modération. <b>Admin</b> : badge smiley '+dDu()+', droits cochés un par un. <b>Visiteur</b> : sans compte, infos ouvertes à tous, calendrier non privé et newsletter publique.<br><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas). Il ne voit ni Adhérents ni Statistiques.<br><b>Admin</b> : voit en plus Adhérents et Statistiques selon ses droits cochés, et reçoit les questions, signalements et photos (push et/ou mail selon les cases de sa fiche).<br><b>★ Premier de cordée</b> et <b>★ Compagnon de cordée</b> : fiches et grades, invitations, notifications, infos, calendrier, newsletter/photos, sondages, modération et suppressions.</p></div>'
-  : '<div class="carte"><h3>Les rôles</h3><p><b>★ Premier de cordée</b> (étoile or) et <b>★ Compagnon de cordée</b> (étoile argent) : ils font tourner '+dLe()+', <b>fiches, invitations, publications, modération</b>.<br><b>Admin</b> : badge smiley '+dDu()+', <b>droits cochés un par un</b>.<br><b>Adhérent</b> : voit <b>Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide</b>. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas).<br><b>Visiteur</b> : sans compte, infos ouvertes à tous, calendrier non privé et newsletter publique.</p></div>')+
+  : '<div class="carte"><h3>Les rôles</h3><p><b>★ Premier de cordée</b> (étoile or) et <b>★ Compagnon de cordée</b> (étoile argent) : ils font tourner '+dLe()+', fiches, invitations, publications, modération.<br><b>Admin</b> : badge smiley '+dDu()+', droits cochés un par un.<br><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas).<br><b>Visiteur</b> : sans compte, infos ouvertes à tous, calendrier non privé et newsletter publique.</p></div>')+
   '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier : un administrateur les valide avant publication.</p></div>'+
   '<div class="carte"><h3>'+dLeCap()+'</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
@@ -3792,7 +3792,7 @@ function brancherQrPublic(){
     var url=location.origin+'/?visiteur=1';
     if(navigator.share){try{await navigator.share({title:'Comité des habitants de Beaulieu',url:url})}catch(e){}}
     else{try{await navigator.clipboard.writeText(url);msg('Lien copié : '+url)}catch(e){msg(url)}}};});
-  document.querySelectorAll('[data-qr-imprimer]').forEach(function(el){el.onclick=function(){
+  if(!window.__qrImprimerBranche){window.__qrImprimerBranche=true;document.addEventListener('click',function(ev){var el=ev.target.closest('[data-qr-imprimer]');if(!el)return;
     var nom=(CONFIG&&CONFIG.associationNom)||'Comité des Habitants Monteux le lac';
     var imgLogo=$('logo-asso');var logo='<img src="'+esc(imgLogo?imgLogo.src:'/logo-chb.png')+'" style="max-height:110px;max-width:260px">';
     var w=window.open('','_blank');if(!w)return;
@@ -3803,7 +3803,7 @@ function brancherQrPublic(){
       +'<div class="pied">Monteux, quartier de Beaulieu · Adhésion : 15 € par personne, 20 € par famille<br>'+esc((CONFIG&&CONFIG.contactEmail)||'comitehabitantsbeaulieu@outlook.fr')+'</div>'
       +'<script>window.onload=function(){window.print()}<\/script></body></html>');
     w.document.close();
-  }});
+  });}
 }
 async function rendreVisiteur(){
   PUBLIC=await api('GET','/api/public');
@@ -3846,7 +3846,7 @@ async function rendreVisiteur(){
       '<span class="meta">'+new Date(m.createdAt).toLocaleDateString('fr-FR')+' · toucher pour lire</span></div></a></div>'}).join('')+'</div>'
       :'<div class="carte">Aucune newsletter publique pour le moment.</div>')+carteQr();
   $('onglet-aide').innerHTML='<h2>Aide</h2><div class="carte"><h3>'+dLeCap()+'</h3>'+
-    '<p>Vous voyez la vue visiteur : <b>infos ouvertes à tous, calendrier non privé et newsletter publique</b>. '+
+    '<p>Vous voyez la vue visiteur : infos ouvertes à tous, calendrier non privé et newsletter publique. '+
     'Déjà adhérent ? Demandez votre lien de connexion dans l’onglet Infos, sans mot de passe. '+
     'Pas encore adhérent ? Demandez à adhérer depuis le même onglet.</p></div>'+carteQr();
   $('v-btn-login').onclick=async function(){
