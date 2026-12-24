@@ -74,7 +74,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.4.6';
+const VERSION = '2.4.7';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -349,6 +349,58 @@ const estCordee = (m) => estPremier(m) || estCompagnon(m);
 const aDroit = (m,d) => estCordee(m) || estRoot(m) || (!!m && m.role==='admin' && !!(m.droitsAdmin&&m.droitsAdmin[d]));
 const cleanSmiley = (v) => { const t=String(v==null?'':v).trim(); if(!t||t.length>32) return ''; return /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f\u{E0020}-\u{E007E}#*0-9]+$/u.test(t) ? t : ''; };
 const cleanCouleur = (v,defaut) => /^#[0-9a-fA-F]{6}$/.test(clean(v,7)) ? clean(v,7).toLowerCase() : defaut;
+
+/* ---------- v2.4.7 : dénomination configurable ----------
+   Le Premier de cordée saisit le mot (association, club, comité,
+   amicale…) ; l'article et les contractions suivent automatiquement :
+   de l'association / du club / du comité / de l'amicale, le/la/l',
+   au/à la/à l', des, aux. Jamais « l'comité ». Genre automatique
+   quand il est sûr (dictionnaire + terminaisons), choix manuel
+   le/la en secours si le mot est ambigu. */
+const DENOMINATIONS_CONNUES = {
+  'association':'f','amicale':'f','société':'f','union':'f','fédération':'f','ligue':'f',
+  'troupe':'f','chorale':'f','école':'f','maison':'f','section':'f','équipe':'f',
+  'compagnie':'f','harmonie':'f','fanfare':'f','bibliothèque':'f','confrérie':'f',
+  'coopérative':'f','mutuelle':'f','fondation':'f','académie':'f','communauté':'f',
+  'club':'m','comité':'m','collectif':'m','groupe':'m','cercle':'m','atelier':'m',
+  'centre':'m','ensemble':'m','orchestre':'m','théâtre':'m','conseil':'m','bureau':'m',
+  'réseau':'m','mouvement':'m','syndicat':'m','parti':'m','foyer':'m','patronage':'m'
+};
+function genreDenomination(mot){
+  const m = String(mot||'').toLowerCase();
+  if(DENOMINATIONS_CONNUES[m]) return DENOMINATIONS_CONNUES[m];
+  if(/(tion|sion|ité|té|ée|ette|elle|ance|ence|ude|oire)$/.test(m) && m!=='comité') return 'f';
+  if(/(age|ment|eau|oir|isme|ard|et|ot|in|on)$/.test(m)) return 'm';
+  if(/(e|a)$/.test(m)) return 'f';
+  return 'm';
+}
+function cleanDenomination(v){
+  if(!v || typeof v!=='object') return null;
+  const mot = String(v.mot==null?'':v.mot).trim().toLowerCase().replace(/\s+/g,' ');
+  if(mot.length<2 || mot.length>30) return null;
+  if(!/^[\p{L}][\p{L}'’\- ]*$/u.test(mot)) return null;
+  const article = ['le','la'].includes(v.article) ? v.article : 'auto';
+  return { mot, article };
+}
+function formesDenomination(d){
+  const propre = cleanDenomination(d) || { mot:'association', article:'auto' };
+  const mot = propre.mot;
+  const genre = propre.article==='le' ? 'm' : propre.article==='la' ? 'f' : genreDenomination(mot);
+  const elision = /^[aàâäeéèêëiîïoôöuùûüyh]/i.test(mot);
+  const article = elision ? "l’" : (genre==='f' ? 'la' : 'le');
+  const le = elision ? "l’"+mot : article+' '+mot;
+  const de = elision ? "de l’"+mot : (genre==='f' ? 'de la '+mot : 'du '+mot);
+  const a = elision ? "à l’"+mot : (genre==='f' ? 'à la '+mot : 'au '+mot);
+  const pluriel = /[sxz]$/.test(mot) ? mot : mot+'s';
+  const cap = (t)=>t.charAt(0).toUpperCase()+t.slice(1);
+  return { mot, articleChoix: propre.article, genre, article,
+    le, de, a, les:'les '+pluriel, des:'des '+pluriel, aux:'aux '+pluriel,
+    un:(elision||genre==='m'?'un ':'une ')+mot,
+    Le:cap(le), De:cap(de), A:cap(a) };
+}
+function denominationActuelle(){
+  return formesDenomination((state && state.association && state.association.denomination) || { mot:'association', article:'auto' });
+}
 const cleanVisibilite = (v) => v === 'ouvert' ? 'ouvert' : 'prive';
 const LOGO_DEFAUT_NOUICI = '/logo-nouici-bleu-blanc.png';
 function modeLogo(a){
@@ -361,6 +413,7 @@ function identiteAssociation(){
   return { couleur1: cleanCouleur(a.couleur1,'#4a2390'), couleur2: cleanCouleur(a.couleur2,'#7c4dff'),
     smileyAdmin: cleanSmiley(a.smileyAdmin) || '🧩',
     newsletterPublique: a.newsletterPublique !== false,
+    denomination: formesDenomination(a.denomination || { mot:'association', article:'auto' }),
     logoMode: mode,
     logoUrl: mode==='perso' ? '/api/logo-association' : mode==='nouici' ? LOGO_DEFAUT_NOUICI : '/logo-chb.png' };
 }
@@ -373,7 +426,8 @@ const peutAdmissions = (m) => estPremier(m) || (!!m && ((m.postes||[]).includes(
 // aucune cotisation. Xavier (root) et Marielle Lafont : Premier de cordée.
 function migrerCordee(st){
   let change=false;
-  if(!st.association){ st.association={ couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb' }; change=true; }
+  if(!st.association){ st.association={ couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } }; change=true; }
+  if(!st.association.denomination){ st.association.denomination={ mot:'association', article:'auto' }; change=true; } // défaut générique « association », même pour le comité : le Premier de cordée le modifie dans l'identité visuelle
   if(!st.association.logoMode){ st.association.logoMode=st.association.logoData?'perso':'chb'; change=true; }
   if(!st.etageSuperieur){ st.etageSuperieur={ actif:false }; change=true; } // caché, serveur seulement, jamais exposé par l'API
   (st.members||[]).forEach(m=>{
@@ -411,7 +465,7 @@ function seedState() {
     enfants: [], // enfants rattachés à un adhérent : ni compte, ni cotisation, ni propriétaire/locataire
     cotisations: {}, // { '2027': { memberId: { paye, date, montant } } }
     usage: {}, // suivi d'utilisation par compte, visible du seul compte principal
-    association: { couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb' },
+    association: { couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } },
     etageSuperieur: { actif:false }, // caché, déblocable côté serveur seulement
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
@@ -581,7 +635,7 @@ async function traiterRappels() {
       const pasInteresses=new Set((e.interests||[]).filter(i=>i.choice==='not').map(i=>i.memberId));
       const ids=state.members.filter(m=>m.active&&!pasInteresses.has(m.id)).map(m=>m.id);
       await envoyerPush('📅 Demain : '+e.title,
-        (e.place?e.place+' · ':'')+'Pensez à l’animation du comité ! Touchez pour ouvrir le calendrier.',
+        (e.place?e.place+' · ':'')+'Pensez à l’animation '+denominationActuelle().de+' ! Touchez pour ouvrir le calendrier.',
         '/?onglet=calendrier',{type:'tous'},{memberIds:ids});
       e.reminderSentAt=now();rappelEv=true;
     }
@@ -1948,9 +2002,9 @@ app.post('/api/adhesion', async (req, res) => {
   if (!firstName && !lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   if (!validEmail(email)) return res.status(400).json({ error: 'Adresse email invalide' });
   if (state.members.some(m => m.email === email && m.active))
-    return res.json({ ok: true, message: 'Votre demande est bien reçue. Le comité vous répondra très vite.' });
+    return res.json({ ok: true, message: 'Votre demande est bien reçue. '+denominationActuelle().Le+' vous répondra très vite.' });
   if (state.members.some(m => m.email === email && m.demandeAdhesion))
-    return res.json({ ok: true, message: 'Votre demande est déjà entre les mains du comité, il vous répondra très vite.' });
+    return res.json({ ok: true, message: 'Votre demande est déjà entre les mains '+denominationActuelle().de+', on vous répondra très vite.' });
   const m = { id: id(), firstName, lastName, residence: normalizeResidence(req.body.residence),
     phone: clean(req.body.phone, 40), email, membership: 'personne', familyHeadId: null,
     sexe: '', birthDate: '', tenure: '', commissions: [],
@@ -1960,7 +2014,7 @@ app.post('/api/adhesion', async (req, res) => {
   const nom = (firstName + ' ' + lastName).trim();
   const destinataires = responsablesAdmissions();
   await envoyerPush('Nouvelle demande d’adhésion',
-    nom + ' souhaite rejoindre le comité. À valider dans l’onglet Adhérents.',
+    nom + ' souhaite rejoindre '+denominationActuelle().le+'. À valider dans l’onglet Adhérents.',
     '/?onglet=admin', { type: 'tous' }, { memberIds: destinataires.map(x=>x.id) });
   for (const admin of destinataires.filter(x => x.email)) {
     await sendEmail(admin.email, 'Nouvelle demande d’adhésion — Comité de Beaulieu',
@@ -1971,7 +2025,7 @@ app.post('/api/adhesion', async (req, res) => {
       '\nEmail : ' + email + (m.messageAdhesion ? '\nPetit mot : ' + m.messageAdhesion : '') +
       '\n\nÀ valider ou refuser dans l’onglet Adhérents de l’application.\n\nLe comité des habitants de Beaulieu');
   }
-  res.json({ ok: true, message: 'Merci ! Votre demande est bien reçue. Le comité vous répondra très vite.' });
+  res.json({ ok: true, message: 'Merci ! Votre demande est bien reçue. '+denominationActuelle().Le+' vous répondra très vite.' });
 });
 /* ---------- Auth ---------- */
 app.post('/api/auth/request-link', async (req, res) => {
@@ -1997,7 +2051,7 @@ app.post('/api/auth/request-link', async (req, res) => {
     const r = await deliverLink(req, member, 'login');
     if (!r.emailSent) console.log('[LIEN DE CONNEXION pour ' + email + ' — email non envoyé (' + r.emailReason + ')] ' + r.link);
   }
-  res.json({ ok: true, message: 'Si cette adresse est connue du comité, un lien de connexion vient d’être envoyé. Pensez à vérifier les courriers indésirables.' });
+  res.json({ ok: true, message: 'Si cette adresse est connue '+denominationActuelle().de+', un lien de connexion vient d’être envoyé. Pensez à vérifier les courriers indésirables.' });
 });
 
 app.post('/api/auth/redeem', async (req, res) => {
@@ -2005,7 +2059,7 @@ app.post('/api/auth/redeem', async (req, res) => {
   const t = state.tokens.find(x => x.tokenHash === hash(token) && !x.usedAt && x.expiresAt > now());
   if (!t) return res.status(400).json({ error: 'Lien invalide ou expiré. Demandez un nouveau lien de connexion.' });
   const member = state.members.find(m => m.id === t.memberId);
-  if (!member || !member.active) return res.status(403).json({ error: 'Compte inactif. Contactez un administrateur du comité.' });
+  if (!member || !member.active) return res.status(403).json({ error: 'Compte inactif. Contactez un administrateur '+denominationActuelle().de+'.' });
   t.usedAt = now();
   const sessionToken = newToken();
   state.sessions.push({ id: id(), memberId: member.id, tokenHash: hash(sessionToken), expiresAt: now() + SESSION_DAYS * 864e5, createdAt: now() });
@@ -2038,7 +2092,7 @@ app.get('/api/me', (req, res) => {
   }
   res.json({ member: m ? publicMember(m) : null, vueSimulee: null, peutSimulerVues: estRoot(m) });
 });
-app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
+app.get('/api/config', (req, res) => res.json({ denomination: denominationActuelle(), name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
 app.get('/api/health', (req, res) => { traiterRappels(); res.json({ ok: true, version: VERSION, database: pgPool ? 'postgres' : 'fichier-local', notifications: state ? state.pushSubscriptions.length : 0, emailConfigured: emailConfig().configured, keepAlive: KEEP_ALIVE_ACTIF, media: mediaItems.length, mediaBytes: mediaUsage() }); });
 
 /* ---------- Vue Visiteur publique (sans compte) ----------
@@ -2488,6 +2542,11 @@ app.put('/api/admin/identite', requireAuth, requirePremier, async (req,res)=>{
     a.smileyAdmin=smiley;
   }
   if(req.body.newsletterPublique!==undefined) a.newsletterPublique=!!req.body.newsletterPublique;
+  if(req.body.denomination!==undefined){
+    const denom=cleanDenomination(req.body.denomination);
+    if(!denom) return res.status(400).json({error:'Dénomination invalide : un mot en lettres (association, club, comité, amicale…), 30 caractères maximum'});
+    a.denomination=denom;
+  }
   if(req.body.supprimerLogo===true || req.body.logoData===null){
     // Suppression du logo de l'association : jamais de vide, repli sur
     // le logo Nouici bleu et blanc par défaut.
@@ -3211,7 +3270,7 @@ app.post('/api/desinscription', async (req, res) => {
   const token = clean(req.body.token, 200);
   const t = state.tokens.find(x => x.kind === 'desinscription' &&
     x.tokenHash === hash(token) && x.expiresAt > now() && !x.usedAt);
-  if (!t) return res.status(400).json({ error: 'Lien invalide ou expiré. Répondez simplement au mail du comité, nous nous en occuperons.' });
+  if (!t) return res.status(400).json({ error: 'Lien invalide ou expiré. Répondez simplement au mail '+denominationActuelle().de+', nous nous en occuperons.' });
   const m = state.members.find(x => x.id === t.memberId);
   if (!m) return res.status(404).json({ error: 'Fiche introuvable' });
   if (req.body.confirmer !== true)
@@ -3283,7 +3342,7 @@ app.get('/api/admin/stats.pdf', requireAuth, requireAdmin, (req, res) => {
   if (!cs.length) ligne('Aucune commission renseignée pour l’instant.', GRIS);
   cs.forEach(c => ligne(c + ' : ' + s.parCommission[c] + ' personne(s)'));
   if (s.sansCommission) ligne('Sans commission : ' + s.sansCommission + ' personne(s)', GRIS);
-  envoyerPdf(res, 'statistiques-chb.pdf', 'Statistiques du comité', lignes);
+  envoyerPdf(res, 'statistiques-chb.pdf', 'Statistiques '+denominationActuelle().de, lignes);
 });
 /* Export visuel des statistiques, dans le style choisi à l'écran :
    pictogrammes dimensionnés, camemberts ou barres. Le PDF brut et
@@ -3350,7 +3409,7 @@ function genererPdfVisuel(style, s) {
   const pages = [[]]; let y = 800;
   const place = (h) => { if (y - h < 56) { pages.push([]); y = 800; } };
   const op = (o) => pages[pages.length - 1].push(o);
-  op(pdfTexteOp(48, y, 'Statistiques du comité', 19, true, BLEU)); y -= 22;
+  op(pdfTexteOp(48, y, 'Statistiques '+denominationActuelle().de, 19, true, BLEU)); y -= 22;
   op(pdfTexteOp(48, y, 'Comité des habitants de Beaulieu (Monteux) — ' +
     new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) +
     ' — présentation : ' + style, 10, false, GRIS)); y -= 14;
@@ -3638,4 +3697,4 @@ if (require.main === module) {
   initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, migrerCordee, VUES_SIMULEES, membreSimule, estPremier, estCompagnon, appliquerGrade, libelleGrade, cleanSmiley, roleDepuisGrade, gradeDepuisRole, peutAdmissions, responsablesAdmissions, identiteAssociation, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
+module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, migrerCordee, VUES_SIMULEES, membreSimule, estPremier, estCompagnon, appliquerGrade, libelleGrade, cleanSmiley, roleDepuisGrade, gradeDepuisRole, peutAdmissions, responsablesAdmissions, identiteAssociation, cleanDenomination, formesDenomination, genreDenomination, denominationActuelle, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };

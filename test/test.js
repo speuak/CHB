@@ -4,7 +4,7 @@ const fs = require('fs'); const os = require('os'); const path = require('path')
 process.env.DATA_FILE = path.join(os.tmpdir(), 'chb-test-' + Date.now() + '.json');
 process.env.ADMIN_EMAIL = 'admin@test.fr'; process.env.ADMIN_NAME = 'Admin Test';
 delete process.env.DATABASE_URL; delete process.env.BREVO_API_KEY; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
-const { app, initDb, getState, membresCibles, migrerRoles } = require('../server.js');
+const { app, initDb, getState, membresCibles, migrerRoles, formesDenomination, cleanDenomination } = require('../server.js');
 let ok = 0, ko = 0;
 function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } else { ko++; console.log('  ✗ ÉCHEC : ' + name); } }
 (async () => {
@@ -106,7 +106,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.6 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.6' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.4.7 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.7' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -228,7 +228,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.6', r.j.version === '2.4.6');
+  check('santé v2.4.7', r.j.version === '2.4.7');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -274,7 +274,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   }
   let rp = await pdf('/api/admin/stats.pdf', adminCookie);
   check('PDF statistiques généré', rp.status === 200 && rp.type.includes('application/pdf') &&
-    rp.texte.startsWith('%PDF') && rp.texte.includes('Statistiques du comit'));
+    rp.texte.startsWith('%PDF') && rp.texte.includes('Statistiques de l'));
   rp = await pdf('/api/admin/members.pdf?tri=residence', adminCookie);
   check('PDF adhérents classés par résidence', rp.status === 200 && rp.texte.startsWith('%PDF') &&
     rp.texte.includes('Liste des adh') && rp.texte.includes('Atala'));
@@ -639,7 +639,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('select-vue-simulee') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.6') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.7') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
@@ -700,7 +700,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4 interface cordée, visiteur, QR pour tous',
       html24.includes('Premier de cordée') && html24.includes('Compagnon de cordée') &&
       html24.includes('Déjà inscrit ? Saisissez votre adresse mail') &&
-      html24.includes('Demander à adhérer au comité') && html24.includes('carteQr') &&
+      html24.includes('Demander à adhérer '+"'+dAu()+'") && html24.includes('carteQr') &&
       html24.includes('Responsable des admissions') && !html24.includes('btn-presentation'));
   }
 
@@ -732,11 +732,11 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4.2 interface : grade unique, Compagnon proposé, filtre grade, grand choix smileys',
       html241.includes("optionsGrade(m.grade)") && html241.includes('★ Compagnon de cordée') &&
       html241.includes('filtre-grade') && html241.includes('id-smiley-picker') &&
-      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.6'));
+      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.7'));
     check('v2.4.2 interface : aucun ancien titre visible',
       !/Super admin|super administrateur|super adhérent|m-role|-role\\'/.test(html241));
-    check('v2.4.6 interface : smiley de l’association, générique',
-      html241.includes('Smiley actuel de l’association') && html241.includes('badge smiley de l’association') &&
+    check('v2.4.7 interface : smiley suit la dénomination, générique',
+      html241.includes("Smiley actuel '+dDu()+'") && html241.includes("badge smiley '+dDu()+'") &&
       !/Smiley actuel du (club|comité)|badge smiley du (club|comité)/i.test(html241));
   }
 
@@ -840,7 +840,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html244.includes('btn-identite-fermer') && html244.includes('PANNEAU_IDENTITE_OUVERT=false;rendre()'));
     check('v2.4.4 interface : bouton et panneau réservés au Premier de cordée',
       html244.includes("function carteIdentite(){\n  if(!DATA||!DATA.me||DATA.me.grade!=='premier')return '';") &&
-      html244.includes('v2.4.6'));
+      html244.includes('v2.4.7'));
     const sim=(vue)=>({'x-vue-simulee':vue});
     r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('compagnon'));
     check('v2.4.4 Compagnon : identité toujours refusée côté serveur (403)', r.status===403);
@@ -887,19 +887,81 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4.5 Compagnon : couleurs toujours refusées côté serveur (403)', r.status===403);
     r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim245('visiteur'));
     check('v2.4.5 Visiteur : couleurs toujours refusées côté serveur (403)', r.status===403);
-    check('v2.4.6 interface : sélecteurs couleur grandes pastilles visibles sur mobile Android',
+    check('v2.4.7 interface : sélecteurs couleur grandes pastilles visibles sur mobile Android',
       html245.includes('input[type=color]{-webkit-appearance:none;appearance:none;height:60px') &&
       html245.includes('input[type=color]::-webkit-color-swatch') &&
       html245.includes('pastille-couleur1') && html245.includes('touchez la grande pastille pour changer'));
-    check('v2.4.6 interface : grille émojis contenue, séquences longues réduites, mobile 5 colonnes',
+    check('v2.4.7 interface : grille émojis contenue, séquences longues réduites, mobile 5 colonnes',
       html245.includes('grid-template-columns:repeat(5,minmax(0,1fr))') &&
       html245.includes('.picker-grille button.longue{font-size:19px}') &&
       html245.includes('.picker-grille button.tres-longue{font-size:15px}') &&
       html245.includes('overflow-x:hidden') && html245.includes('tres-longue'));
-    check('v2.4.6 interface : bouton identité net, onglets opaques sans superposition',
+    check('v2.4.7 interface : bouton identité net, onglets opaques sans superposition',
       html245.includes('#btn-identite-ouvrir{position:relative;z-index:1;background:linear-gradient') &&
       html245.includes('nav{position:sticky;top:0;z-index:30;background:#fff') &&
       html245.includes('PANNEAU_IDENTITE_OUVERT=false'));
+  }
+
+
+  // ---- v2.4.7 : dénomination configurable, défaut association ----
+  {
+    const cas = [
+      ['association',"l’association","de l’association","à l’association"],
+      ['club','le club','du club','au club'],
+      ['comité','le comité','du comité','au comité'],
+      ['amicale',"l’amicale","de l’amicale","à l’amicale"],
+      ['collectif','le collectif','du collectif','au collectif'],
+      ['école',"l’école","de l’école","à l’école"],
+      ['troupe','la troupe','de la troupe','à la troupe'],
+    ];
+    for (const [mot,le,de,a] of cas) {
+      const f = formesDenomination({mot,article:'auto'});
+      check('v2.4.7 formes '+mot+' : '+le+' / '+de+' / '+a,
+        f.le===le && f.de===de && f.a===a && f.des==='des '+mot+'s' && f.aux==='aux '+mot+'s' && !f.le.includes("l’comité"));
+    }
+    check('v2.4.7 article manuel le/la en secours',
+      formesDenomination({mot:'xylo',article:'la'}).de==='de la xylo' &&
+      formesDenomination({mot:'xylo',article:'le'}).a==='au xylo');
+    check('v2.4.7 dénomination invalide refusée par le nettoyage',
+      cleanDenomination({mot:'<script>'})===null && cleanDenomination({mot:'a'})===null &&
+      cleanDenomination({mot:'club'})!==null);
+    r = await call('GET','/api/public');
+    check('v2.4.7 défaut générique association (même pour le comité)',
+      r.j.association.denomination.mot==='association' &&
+      r.j.association.denomination.de==="de l’association" &&
+      r.j.association.denomination.le==="l’association");
+    r = await call('GET','/api/config');
+    check('v2.4.7 config expose la dénomination par défaut association',
+      r.j.denomination && r.j.denomination.mot==='association');
+    const sim247=(vue)=>({'x-vue-simulee':vue});
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'club',article:'auto'}},adminCookie,sim247('compagnon'));
+    check('v2.4.7 Compagnon : dénomination refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'club',article:'auto'}},adminCookie,sim247('adherent'));
+    check('v2.4.7 Adhérent : dénomination refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'club',article:'auto'}},adminCookie,sim247('visiteur'));
+    check('v2.4.7 Visiteur : dénomination refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'<b>club</b>',article:'auto'}},adminCookie);
+    check('v2.4.7 Premier : dénomination invalide refusée (400)', r.status===400);
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'comité',article:'auto'}},adminCookie);
+    check('v2.4.7 Premier : dénomination comité enregistrée, formes du/au',
+      r.status===200 && r.j.association.denomination.mot==='comité' &&
+      r.j.association.denomination.de==='du comité' && r.j.association.denomination.a==='au comité' &&
+      getState().association.denomination.mot==='comité');
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'amicale',article:'auto'}},adminCookie,sim247('premier'));
+    check('v2.4.7 Premier : dénomination amicale, formes de l’/à l’',
+      r.status===200 && r.j.association.denomination.de==="de l’amicale" &&
+      r.j.association.denomination.a==="à l’amicale");
+    r = await call('PUT','/api/admin/identite',{denomination:{mot:'association',article:'auto'}},adminCookie);
+    check('v2.4.7 retour au défaut association', r.status===200 && r.j.association.denomination.mot==='association');
+    const html247 = await (await fetch(base + '/')).text();
+    check('v2.4.7 interface : champ dénomination, article, aperçu en direct',
+      html247.includes('id-denomination') && html247.includes('id-denomination-article') &&
+      html247.includes('id-denomination-apercu') && html247.includes('majApercuDenom') &&
+      html247.includes('Automatique (recommandé)'));
+    check('v2.4.7 interface : textes génériques branchés sur la dénomination',
+      html247.includes("Infos '+dDu()+'") && html247.includes("Écrire '+dAu()+'") &&
+      html247.includes("Partagez '+dLe()+'") && html247.includes('data-denom="le">l’association') &&
+      html247.includes('function formesDenomination') && html247.includes('appliquerDenominationStatique'));
   }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');

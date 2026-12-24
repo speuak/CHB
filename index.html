@@ -216,14 +216,14 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   <section id="vue-login" class="cache">
     <div class="carte">
       <h2>Se connecter, sans mot de passe</h2>
-      <p>Entrez l’adresse email que vous avez donnée au comité. Vous recevrez un lien de connexion valable 15 minutes. Aucun mot de passe à retenir.</p>
+      <p>Entrez l’adresse email que vous avez donnée <span data-denom="a">à l’association</span>. Vous recevrez un lien de connexion valable 15 minutes. Aucun mot de passe à retenir.</p>
       <label for="login-email">Votre adresse email</label>
       <input id="login-email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.fr">
       <button class="btn" id="btn-login" style="width:100%">Recevoir mon lien de connexion</button>
-      <p class="petit meta">Pas encore adhérent ? L’adhésion est de 15 € par personne ou 20 € par famille (assurance, statuts et frais de base). Contactez le comité : <a id="contact-mail" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a></p>
+      <p class="petit meta">Pas encore adhérent ? L’adhésion est de 15 € par personne ou 20 € par famille (assurance, statuts et frais de base). Contactez <span data-denom="le">l’association</span> : <a id="contact-mail" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a></p>
       <div id="adhesion-zone" class="cache" style="border-top:1px solid #e6eef2;margin-top:14px;padding-top:14px">
-        <h3>Rejoindre le comité</h3>
-        <p class="petit">Laissez vos coordonnées, le comité vous répondra très vite. Adhésion 15 € par personne, 20 € par famille.</p>
+        <h3>Rejoindre <span data-denom="le">l’association</span></h3>
+        <p class="petit">Laissez vos coordonnées, <span data-denom="le">l’association</span> vous répondra très vite. Adhésion 15 € par personne, 20 € par famille.</p>
         <label>Prénom</label><input id="adh-prenom" autocomplete="given-name">
         <label>Nom</label><input id="adh-nom" autocomplete="family-name">
         <label>Email</label><input id="adh-email" type="email" autocomplete="email">
@@ -231,7 +231,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
         <label>Résidence / bâtiment</label><input id="adh-residence"><label>Petit mot (facultatif)</label><textarea id="adh-message" rows="2"></textarea>
         <button class="btn vert" id="btn-adhesion" style="width:100%">Envoyer ma demande d’adhésion</button>
       </div>
-      <p style="margin-top:12px"><button class="btn gris" id="btn-montrer-adhesion">Pas encore adhérent ? Rejoindre le comité</button></p>
+      <p style="margin-top:12px"><button class="btn gris" id="btn-montrer-adhesion">Pas encore adhérent ? Rejoindre <span data-denom="le">l’association</span></button></p>
     </div>
   </section>
 
@@ -249,8 +249,8 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.6<br>
-    <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook du comité</a> ·
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.7<br>
+    <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook <span data-denom="de">de l’association</span></a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
 </main>
@@ -307,6 +307,43 @@ function datesEvenement(e){
 function optionsGrade(sel){return [['premier','★ Premier de cordée'],['compagnon','★ Compagnon de cordée'],['admin','Admin'],['adherent','Adhérent']].map(function(g){return '<option value="'+g[0]+'"'+(sel===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')}
 /* v2.4.0 cordée */
 function smileyAdmin(){return (DATA&&DATA.association&&DATA.association.smileyAdmin)||(PUBLIC&&PUBLIC.association&&PUBLIC.association.smileyAdmin)||'🧩'}
+
+/* v2.4.7 : dénomination configurable (association, club, comité,
+   amicale…) définie par le Premier de cordée dans l'identité
+   visuelle. Articles et contractions automatiques, jamais
+   « l'comité » : de l'association / du club / de l'amicale. */
+var DENOMINATIONS_CONNUES={'association':'f','amicale':'f','société':'f','union':'f','fédération':'f','ligue':'f','troupe':'f','chorale':'f','école':'f','maison':'f','section':'f','équipe':'f','compagnie':'f','harmonie':'f','fanfare':'f','bibliothèque':'f','confrérie':'f','coopérative':'f','mutuelle':'f','fondation':'f','académie':'f','communauté':'f','club':'m','comité':'m','collectif':'m','groupe':'m','cercle':'m','atelier':'m','centre':'m','ensemble':'m','orchestre':'m','théâtre':'m','conseil':'m','bureau':'m','réseau':'m','mouvement':'m','syndicat':'m','parti':'m','foyer':'m','patronage':'m'};
+function genreDenomination(mot){var m=String(mot||'').toLowerCase();
+  if(DENOMINATIONS_CONNUES[m])return DENOMINATIONS_CONNUES[m];
+  if(/(tion|sion|ité|té|ée|ette|elle|ance|ence|ude|oire)$/.test(m)&&m!=='comité')return 'f';
+  if(/(age|ment|eau|oir|isme|ard|et|ot|in|on)$/.test(m))return 'm';
+  if(/(e|a)$/.test(m))return 'f';return 'm'}
+function formesDenomination(mot,articleChoix){
+  mot=String(mot||'').trim().toLowerCase().replace(/\s+/g,' ')||'association';
+  var genre=articleChoix==='le'?'m':articleChoix==='la'?'f':genreDenomination(mot);
+  var elision=/^[aàâäeéèêëiîïoôöuùûüyh]/i.test(mot);
+  var article=elision?'l’':(genre==='f'?'la':'le');
+  var le=elision?'l’'+mot:article+' '+mot;
+  var de=elision?'de l’'+mot:(genre==='f'?'de la '+mot:'du '+mot);
+  var a=elision?'à l’'+mot:(genre==='f'?'à la '+mot:'au '+mot);
+  var pluriel=/[sxz]$/.test(mot)?mot:mot+'s';
+  function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
+  return {mot:mot,articleChoix:articleChoix||'auto',genre:genre,article:article,le:le,de:de,a:a,
+    les:'les '+pluriel,des:'des '+pluriel,aux:'aux '+pluriel,Le:cap(le),De:cap(de),A:cap(a)};
+}
+function denom(){
+  var d=(DATA&&DATA.association&&DATA.association.denomination)||(PUBLIC&&PUBLIC.association&&PUBLIC.association.denomination)||(CONFIG&&CONFIG.denomination);
+  return d&&d.le?d:formesDenomination('association','auto');
+}
+function dMot(){return esc(denom().mot)}
+function dLe(){return esc(denom().le)}
+function dDu(){return esc(denom().de)}
+function dAu(){return esc(denom().a)}
+function dLeCap(){return esc(denom().Le)}
+function appliquerDenominationStatique(){
+  var f=denom();
+  document.querySelectorAll('[data-denom]').forEach(function(el){el.textContent=f[el.dataset.denom]||f.le});
+}
 function badgeGrade(m){
   if(!m)return '';
   if(m.grade==='premier')return ' <span class="badge or" title="Premier de cordée">★</span>';
@@ -327,9 +364,9 @@ function postesHtml(m){
   return ((m&&m.postes)||[]).map(function(x){return ' <span class="badge">'+lib[x]+'</span>'}).join('');
 }
 function carteQr(){
-  return '<div class="carte qr-carte encadre-qr"><h3>📷 Partagez le comité</h3>'+
-  '<p class="petit">Scannez ce QR code pour découvrir le comité : infos, calendrier ouvert à tous et demande d’adhésion, sans compte.</p>'+
-  '<img src="/api/qr-adhesion.png" alt="QR code du comité, vers la vue visiteur">'+
+  return '<div class="carte qr-carte encadre-qr"><h3>📷 Partagez '+dLe()+'</h3>'+
+  '<p class="petit">Scannez ce QR code pour découvrir '+dLe()+' : infos, calendrier ouvert à tous et demande d’adhésion, sans compte.</p>'+
+  '<img src="/api/qr-adhesion.png" alt="QR code '+dDu()+', vers la vue visiteur">'+
   '<div class="rangee" style="justify-content:center"><button class="btn vert petit" data-qr-grand>Afficher en grand</button>'+
   '<button class="btn petit" data-qr-partager>Partager</button>'+
   '<a class="btn gris petit" href="/api/qr-adhesion.png">Télécharger (PNG)</a>'+
@@ -2739,7 +2776,7 @@ function rendreGalerie(){
   }
   $('onglet-galerie').innerHTML='<h2>Newsletter & photos</h2>'+
     ((DATA.me.grade==='premier'||DATA.me.grade==='compagnon')?'<div class="carte"><label class="case"><input type="checkbox" id="newsletter-publique"'+(DATA.association&&DATA.association.newsletterPublique?' checked':'')+'> Newsletter publique : visible des visiteurs sans compte</label></div>':'')+
-    '<p class="meta">La newsletter du comité et les photos des événements, en petites vignettes : touchez pour lire ou voir en plein écran.</p>'+
+    '<p class="meta">La newsletter '+dDu()+' et les photos des événements, en petites vignettes : touchez pour lire ou voir en plein écran.</p>'+
     (estAdmin()?'<details class="formulaire"><summary>＋ Publier une newsletter ou une photo</summary><div class="carte"><h3>Publier (administrateurs)</h3>'+
       '<label>Type</label><select id="media-kind"><option value="newsletter">📰 Newsletter (PDF, 8 Mo maximum)</option><option value="image">🖼️ Photo d’événement (compressée automatiquement)</option></select>'+
       '<label>Titre</label><input id="media-titre" placeholder="Ex. : Newsletter janvier 2026 / Fête du quartier">'+
@@ -2756,10 +2793,14 @@ function carteIdentite(){
   if(!DATA||!DATA.me||DATA.me.grade!=='premier')return '';
   var a=DATA.association||{};
   var mode=a.logoMode||'chb';
-  var libMode=mode==='perso'?'logo personnalisé de l’association':mode==='nouici'?'logo Nouici bleu et blanc par défaut':'logo du CHB';
+  var libMode=mode==='perso'?'logo personnalisé '+dDu():mode==='nouici'?'logo Nouici bleu et blanc par défaut':'logo du CHB';
+  var denomA=a.denomination||formesDenomination('association','auto');
   return '<div style="margin:0 0 12px"><button class="btn gris" id="btn-identite-ouvrir" type="button" aria-expanded="'+(PANNEAU_IDENTITE_OUVERT?'true':'false')+'">🎨 Modifier l’identité visuelle</button></div>'+
-    (PANNEAU_IDENTITE_OUVERT?'<div class="carte" id="panneau-identite"><h3>🎨 Logo et couleurs du comité</h3>'+
-    '<p class="petit"><img src="'+esc(a.logoUrl||'/logo-chb.png')+'" alt="Logo actuel du comité" style="width:72px;height:72px;object-fit:contain;vertical-align:middle;border-radius:12px"> <span class="meta">Logo actuel : '+libMode+'.</span></p>'+
+    (PANNEAU_IDENTITE_OUVERT?'<div class="carte" id="panneau-identite"><h3>🎨 Logo et couleurs '+dDu()+'</h3>'+
+    '<p class="petit"><img src="'+esc(a.logoUrl||'/logo-chb.png')+'" alt="Logo actuel '+dDu()+'" style="width:72px;height:72px;object-fit:contain;vertical-align:middle;border-radius:12px"> <span class="meta">Logo actuel : '+libMode+'.</span></p>'+
+    '<label>Dénomination — le mot utilisé partout dans l’application (association, club, comité, amicale…)</label><input id="id-denomination" value="'+esc(denomA.mot)+'" maxlength="30" placeholder="Ex. : association, club, comité, amicale">'+
+    '<label>Article</label><select id="id-denomination-article"><option value="auto"'+(denomA.articleChoix==='auto'?' selected':'')+'>Automatique (recommandé)</option><option value="le"'+(denomA.articleChoix==='le'?' selected':'')+'>le — masculin (le club, du club, au club)</option><option value="la"'+(denomA.articleChoix==='la'?' selected':'')+'>la — féminin (la troupe, de la troupe, à la troupe)</option></select>'+
+    '<p class="petit meta" id="id-denomination-apercu">Aperçu : Infos '+dDu()+' · Rejoindre '+dLe()+' · Écrire '+dAu()+' · Smiley '+dDu()+'</p>'+
     '<label><span class="pastille-couleur" id="pastille-couleur1" style="background:'+esc(a.couleur1||'#4a2390')+'"></span>Couleur 1 <span class="meta" id="id-couleur1-hex">'+esc(a.couleur1||'#4a2390')+'</span> — touchez la grande pastille pour changer</label><input type="color" id="id-couleur1" aria-label="Choisir la couleur 1" value="'+esc(a.couleur1||'#4a2390')+'">'+
     '<label><span class="pastille-couleur" id="pastille-couleur2" style="background:'+esc(a.couleur2||'#7c4dff')+'"></span>Couleur 2 <span class="meta" id="id-couleur2-hex">'+esc(a.couleur2||'#7c4dff')+'</span> — touchez la grande pastille pour changer</label><input type="color" id="id-couleur2" aria-label="Choisir la couleur 2" value="'+esc(a.couleur2||'#7c4dff')+'">'+
     '<div class="apercu-identite" id="apercu-identite" aria-label="Aperçu des couleurs choisies">'+
@@ -2770,10 +2811,10 @@ function carteIdentite(){
     '<p class="petit meta" style="margin:10px 0 0">Aperçu en direct : toute l’application change pendant que vous choisissez. Rien n’est enregistré tant que vous n’avez pas touché « Enregistrer l’identité » ; refermer sans enregistrer rétablit les couleurs actuelles.</p>'+
     '</div></div>'+
     '<label>Smiley des admins — très grand choix façon WhatsApp, cherchez par mot ou par catégorie</label>'+
-    '<p class="petit">Smiley actuel de l’association : <span id="id-smiley-actuel" style="font-size:28px">'+esc(smileyAdmin())+'</span> '+
+    '<p class="petit">Smiley actuel '+dDu()+' : <span id="id-smiley-actuel" style="font-size:28px">'+esc(smileyAdmin())+'</span> '+
     '<span class="meta">affiché après le nom de chaque Admin. Touchez un smiley ci-dessous pour le choisir, puis « Enregistrer l’identité ».</span></p>'+
     '<input type="hidden" id="id-smiley" value="'+esc(smileyAdmin())+'"><div id="id-smiley-picker"></div>'+
-    '<label>Logo de l’association (image, 500 Ko maximum)</label><input id="id-logo" type="file" accept="image/*">'+
+    '<label>Logo '+dDu()+' (image, 500 Ko maximum)</label><input id="id-logo" type="file" accept="image/*">'+
     '<p class="petit meta">Supprimer le logo ne laisse jamais de vide : le logo Nouici bleu et blanc s’affiche par défaut.</p>'+
     '<div class="rangee"><button class="btn rouge petit" id="btn-logo-supprimer" type="button">Supprimer le logo</button>'+
     (mode!=='chb'?'<button class="btn gris petit" id="btn-logo-chb" type="button">Remettre le logo du CHB</button>':'')+'</div>'+
@@ -2812,7 +2853,7 @@ function rendre(){
     '<div class="rangee"><a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Maison+du+Lac+Beaulieu+Monteux">📍 Maison du Lac</a>'+
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=parking+Spirou+Beaulieu+Monteux">📍 Parking Spirou</a>'+
     '<a class="btn gris petit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Beaulieu+84170+Monteux">📍 Quartier de Beaulieu</a></div></div>';
-  $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+urgentHtml+carteIdentite()+
+  $('onglet-infos').innerHTML='<h2>Infos '+dDu()+'</h2>'+urgentHtml+carteIdentite()+
     (estAdmin()?'<details class="formulaire"><summary>＋ Épingler une annonce urgente</summary><div class="carte"><h3>⚠️ Annonce urgente épinglée (administrateurs)</h3><label>Titre</label><input id="urgent-titre" placeholder="Ex. : Coupure d’eau jeudi / Réunion déplacée"><label>Texte</label><textarea id="urgent-texte" rows="2"></textarea><label>Couleur</label><select id="urgent-niveau"><option value="jaune">Jaune — important</option><option value="rouge">Rouge — urgent</option></select><label>Visible jusqu’au</label><input id="urgent-expire" type="datetime-local"><button class="btn orange" id="btn-urgent">Épingler l’annonce</button><p class="petit meta">Elle s’affiche en haut des Infos avec de gros bords, puis disparaît toute seule à la date choisie.</p></div></details>':'')+
     (estAdmin()?'<details class="formulaire"><summary>＋ Publier une information</summary><div class="carte"><h3>Publier une info (administrateurs)</h3><label>Titre</label><input id="news-titre"><label>Texte</label><textarea id="news-texte" rows="3"></textarea>'+'<label>Visibilité</label><select id="news-visibilite"><option value="prive">Privée — adhérents seulement (par défaut)</option><option value="ouvert">Ouverte à tous — visible des visiteurs</option></select>'+champPublication('news')+'<button class="btn" id="btn-news">Publier</button></div></details>':'')+
     DATA.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+badgePublication(n)+(n.visibilite==='ouvert'?' <span class="badge">Ouverte à tous</span>':' <span class="badge attente">Privée</span>')+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p>'+boutonsPublication('news',n.id,n)+(estAdmin()?'<button class="btn rouge petit" data-del-news="'+n.id+'">Supprimer</button>':'')+'</div>'}).join('')+carteHtml+carteQr();
@@ -2876,13 +2917,13 @@ function rendre(){
 
   // Questions / signalements
   $('onglet-questions').innerHTML='<h2>Questions / signalements</h2>'+
-    '<details class="formulaire"><summary>＋ Écrire au comité</summary><div class="carte"><h3>Écrire au comité</h3>'+
-    '<p>Une question, ou <b>un problème dans le quartier à faire remonter</b> : éclairage en panne, dépôt sauvage, voirie, propreté, sécurité… Décrivez-le ici, <b>avec une photo si possible</b> : les administrateurs du comité la recevront et pourront la voir en plein écran. La photo n’est visible que par vous et les administrateurs.</p>'+
+    '<details class="formulaire"><summary>＋ Écrire '+dAu()+'</summary><div class="carte"><h3>Écrire '+dAu()+'</h3>'+
+    '<p>Une question, ou <b>un problème dans le quartier à faire remonter</b> : éclairage en panne, dépôt sauvage, voirie, propreté, sécurité… Décrivez-le ici, <b>avec une photo si possible</b> : les administrateurs '+dDu()+' la recevront et pourront la voir en plein écran. La photo n’est visible que par vous et les administrateurs.</p>'+
     '<label>Sujet</label><input id="q-titre" placeholder="Ex. : Lampadaire en panne rue… / Question sur…">'+
     '<label>Détails (lieu précis, depuis quand…)</label><textarea id="q-texte" rows="3"></textarea>'+
     '<label>📸 Photo du problème (facultative)</label><input id="q-photo" type="file" accept="image/*">'+
     '<p class="petit meta">La photo est réduite automatiquement avant envoi. Une notification prévient les administrateurs.</p>'+
-    '<button class="btn vert" id="btn-q">Envoyer au comité</button></div></details>'+
+    '<button class="btn vert" id="btn-q">Envoyer '+dAu()+'</button></div></details>'+
     DATA.questions.map(function(q){return '<div class="carte element"><h3>'+esc(q.title)+'</h3><div class="meta">'+esc(q.authorName)+' · '+new Date(q.createdAt).toLocaleDateString('fr-FR')+'</div>'+(q.body?'<p>'+esc(q.body).replace(/\n/g,'<br>')+'</p>':'')+
       (q.media||[]).map(photoJointeHtml).join('')+
       commentairesHtml(q)+
@@ -2892,7 +2933,7 @@ function rendre(){
 
   // Sondages
   $('onglet-sondages').innerHTML='<h2>Sondages</h2><p class="meta">Êtes-vous disponible pour tel événement ? Répondez oui ou non, pour savoir sur qui compter.</p>'+
-    (estAdmin()?'<details class="formulaire"><summary>＋ Créer un sondage</summary><div class="carte"><h3>Créer un sondage (administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div></details>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par le comité : seuls les administrateurs créent les sondages.</p></div>')+
+    (estAdmin()?'<details class="formulaire"><summary>＋ Créer un sondage</summary><div class="carte"><h3>Créer un sondage (administrateurs)</h3><label>Question</label><input id="poll-titre" placeholder="Ex. : Disponible pour tenir la buvette du vide-grenier ?"><label>Détails (facultatif)</label><textarea id="poll-desc" rows="2"></textarea>'+champPublication('poll')+'<button class="btn vert" id="btn-poll">Créer le sondage</button></div></details>':'<div class="carte"><p>Répondez oui ou non aux sondages proposés par '+dLe()+' : seuls les administrateurs créent les sondages.</p></div>')+
     DATA.polls.map(function(p){var oui=p.votes.filter(function(v){return v.choice==='oui'}),non=p.votes.filter(function(v){return v.choice==='non'});
       var mon=p.votes.filter(function(v){return v.memberId===DATA.me.id})[0];
       return '<div class="carte element"><h3>'+esc(p.title)+'</h3><div class="meta">'+esc(p.authorName)+' · '+new Date(p.createdAt).toLocaleDateString('fr-FR')+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+
@@ -2917,11 +2958,11 @@ function rendreAide(){
   '<p><b>iPhone :</b> dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil », puis « Ajouter ».</p>'+
   '<p><b>PC ou Mac :</b> dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse, ou menu ⋮ puis « Installer Comité de Beaulieu ».</p></div>'+
   '<div class="carte"><h3>Se connecter</h3><p>Il n’y a pas de mot de passe. Entrez votre email, vous recevez un lien valable 15 minutes, cliquez dessus et vous êtes connecté pour plusieurs mois. Si vous revenez après longtemps, demandez simplement un nouveau lien : votre compte est toujours là.</p></div>'+
-  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels du comité, par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
+  '<div class="carte"><h3>Notifications sur votre téléphone</h3><p>Touchez le bouton orange « 🔔 Activer » en haut de la page, à côté de votre nom : vous serez prévenu des animations et des rappels '+dDu()+', par exemple un tournoi de pétanque dans une semaine. En touchant une notification, l’application s’ouvre directement au bon endroit. Sur iPhone, installez d’abord l’application sur votre écran d’accueil. Touchez à nouveau le bouton pour désactiver.</p></div>'+
   carteQr()+
-  '<div class="carte"><h3>Les rôles</h3><p><b>★ Premier de cordée</b> (étoile or) et <b>★ Compagnon de cordée</b> (étoile argent) : ils font tourner le comité, fiches, invitations, publications, modération. <b>Admin</b> : badge smiley de l’association, droits cochés un par un. <b>Visiteur</b> : sans compte, infos ouvertes à tous, calendrier non privé et newsletter publique.<br><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas). Il ne voit ni Adhérents ni Statistiques.<br><b>Admin</b> : voit en plus Adhérents et Statistiques selon ses droits cochés, et reçoit les questions, signalements et photos (push et/ou mail selon les cases de sa fiche).<br><b>★ Premier de cordée</b> et <b>★ Compagnon de cordée</b> : fiches et grades, invitations, notifications, infos, calendrier, newsletter/photos, sondages, modération et suppressions.</p></div>'+
+  '<div class="carte"><h3>Les rôles</h3><p><b>★ Premier de cordée</b> (étoile or) et <b>★ Compagnon de cordée</b> (étoile argent) : ils font tourner '+dLe()+', fiches, invitations, publications, modération. <b>Admin</b> : badge smiley '+dDu()+', droits cochés un par un. <b>Visiteur</b> : sans compte, infos ouvertes à tous, calendrier non privé et newsletter publique.<br><b>Adhérent</b> : voit Infos, Calendrier, Propositions, Newsletter &amp; photos, Questions / signalements, Sondages et Aide. Il peut faire des propositions, poser des questions et signaler un problème avec photo, et <b>répondre</b> aux sondages (il ne les crée pas). Il ne voit ni Adhérents ni Statistiques.<br><b>Admin</b> : voit en plus Adhérents et Statistiques selon ses droits cochés, et reçoit les questions, signalements et photos (push et/ou mail selon les cases de sa fiche).<br><b>★ Premier de cordée</b> et <b>★ Compagnon de cordée</b> : fiches et grades, invitations, notifications, infos, calendrier, newsletter/photos, sondages, modération et suppressions.</p></div>'+
   '<div class="carte"><h3>Confort de lecture</h3><p>En haut de l’application, à côté de votre nom : <b>🌙</b> pour le mode sombre ou clair, <b>A+</b> pour agrandir les caractères (trois tailles). Le réglage est gardé sur votre appareil.</p><p>Sur chaque animation, touchez <b>👍 Intéressé</b>, <b>❓ Peut-être</b> ou <b>👎 Pas intéressé</b> : un rappel automatique part la veille, sauf si vous avez dit « pas intéressé ». Vous pouvez aussi envoyer vos photos d’événement depuis le Calendrier : un administrateur les valide avant publication.</p></div>'+
-  '<div class="carte"><h3>Le comité</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
+  '<div class="carte"><h3>'+dLeCap()+'</h3><p>Comité des Habitants Monteux le lac (CHB), organisation à but non lucratif, Monteux 84170.<br>« Œuvrer ensemble pour le bien-être de tous ».<br>Adhésion : 15 € par personne, 20 € par famille (assurance, statuts, frais de base).</p>'+
   '<p><a href="'+esc(fb)+'" target="_blank" rel="noopener">Page Facebook « Comité des Habitants Monteux le lac »</a><br><a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a></p></div>';
 }
 
@@ -2929,18 +2970,18 @@ var RESIDENCES=[],COMMISSIONS=[];
 var TRI_ADHERENTS='nom',FILTRE_RESIDENCE='',FILTRE_COMMISSION='',FILTRE_GRADE='',RECHERCHE_ADHERENT='';
 var ANNEE_COTISATION=2027,ONGLET_COTISATION='aregler';
 var SOUS_ONGLET_ADMIN='liste';
-var TEXTE_RELANCE='Bonjour {prenom},\n\n'+
+function texteRelance(){return 'Bonjour {prenom},\n\n'+
 'Petit rappel du comité des habitants de Beaulieu : votre cotisation {annee} '+
 '({montant} EUR) n’apparaît pas encore comme réglée dans nos listes. C’est peut-être déjà '+
 'fait de votre côté, ou simplement un oubli, aucun souci dans les deux cas.\n\n'+
 'Si ce n’est pas encore fait et que vous souhaitez rester adhérent(e), vous pouvez régler '+
 'auprès d’un membre du bureau lors d’une prochaine animation, ou nous répondre à ce mail '+
 'pour convenir ensemble du plus simple.\n\n'+
-'Et si vous ne souhaitez plus faire partie du comité, dites-le-nous simplement en répondant '+
+'Et si vous ne souhaitez plus faire partie '+dDu()+', dites-le-nous simplement en répondant '+
 'à ce mail, ou en cliquant sur le lien ci-dessous : nous retirerons votre fiche, sans aucun '+
 'reproche, et vous resterez bien sûr le ou la bienvenu(e) aux animations du quartier.\n\n'+
 '{lienDesinscription}\n\nMerci, et à très bientôt dans le quartier !\n'+
-'Le comité des habitants de Beaulieu';
+'Le comité des habitants de Beaulieu'}
 function champResidence(prefixe,valeur){
   var options='<option value="">(non renseignée)</option>'+RESIDENCES.map(function(r){return '<option value="'+esc(r)+'"'+(r===valeur?' selected':'')+'>'+esc(r)+'</option>'}).join('')+
     '<option value="__nouvelle__">➕ Ajouter une nouvelle résidence…</option>';
@@ -3076,8 +3117,8 @@ async function rendreAdmin(){
     '<div id="relance-zone" class="cache" style="margin-top:10px">'+
     '<p class="petit meta">Texte envoyé par mail et notification aux seuls adhérents à régler pour '+ANNEE_COTISATION+', '+
     'à relire et modifier avant envoi. {prenom}, {annee}, {montant} et {lienDesinscription} sont remplacés pour chacun. '+
-    'Le lien permet de quitter le comité en un clic confirmé, sans reproche ; répondre au mail arrive sur la boîte du comité.</p>'+
-    '<textarea id="relance-texte" rows="12">'+esc(TEXTE_RELANCE)+'</textarea>'+
+    'Le lien permet de quitter '+dLe()+' en un clic confirmé, sans reproche ; répondre au mail arrive sur la boîte '+dDu()+'.</p>'+
+    '<textarea id="relance-texte" rows="12">'+esc(texteRelance())+'</textarea>'+
     '<div class="rangee"><button class="btn vert" id="btn-relance-envoyer">Envoyer la relance</button>'+
     '<button class="btn gris" id="btn-relance-annuler">Annuler</button></div></div>':'')
     :'<p class="meta">Cotisations indisponibles.</p>')+'</div>';
@@ -3092,9 +3133,9 @@ async function rendreAdmin(){
     (superAdmin?
     '<div id="zone-qr" class="carte'+(SOUS_ONGLET_ADMIN==='qr'?'':' cache')+'"><h3>📷 QR code d’adhésion</h3>'+
     '<p class="petit meta">QR code direct : il encode l’adresse de cette application, sans plateforme intermédiaire. '+
-    'À afficher ou imprimer ; en le scannant, la personne arrive sur le formulaire « Rejoindre le comité », '+
+    'À afficher ou imprimer ; en le scannant, la personne arrive sur le formulaire « Rejoindre '+dLe()+' », '+
     'et sa demande vous attendra ici, à valider.</p>'+
-    '<p style="text-align:center"><img src="/api/qr-adhesion.png" alt="QR code d’adhésion au comité" style="width:240px;max-width:80%"></p>'+
+    '<p style="text-align:center"><img src="/api/qr-adhesion.png" alt="QR code d’adhésion '+dAu()+'" style="width:240px;max-width:80%"></p>'+
     '<p style="text-align:center"><a class="btn vert" href="/api/qr-adhesion.png">Télécharger le QR code (PNG)</a></p></div>'+
     '<div id="zone-email-auto" class="carte'+(SOUS_ONGLET_ADMIN==='email'?'':' cache')+'"><h3>✉️ Email automatique</h3><p class="petit" id="email-statut">Vérification…</p></div>'
     :'')+
@@ -3315,7 +3356,7 @@ async function rendreStats(){
     '<button class="btn '+(style==='pictogrammes'?'vert':'gris')+'" data-stats-style="pictogrammes">🧍 Pictogrammes dimensionnés</button>'+
     '<button class="btn '+(style==='camemberts'?'vert':'gris')+'" data-stats-style="camemberts"><img class="camembert-icone" alt="" src="data:image/webp;base64,UklGRi4DAABXRUJQVlA4ICIDAACwFACdASqAAIAAPmEuk0ckIqGhJhK6AIAMCWUA04FQyRbcLnjtOA3nHIVbrvXj/s7EQDLxIOGXiQHcCJiQ/xr1ZbAd4xCMpKsWxzeB/WDhF8FoXwodxW8fd/03z6qsnabGnm/5zKbfbQTVENoISvSzL/LEZfubEioO/eqoLXm8Xx8XwnTQIa6x3l0q5uCHeXbCnyl4qSSF4nMlFa50JL9V8vd5HXwQQ+58GM/WX4AA/vxwn/XFzZEQeP8roJxW/zNDQOx/Pm6e/k/mtjwIzdpAxyG3JwpFnGxTRMHfC/6244k1FBqT9ZhWeEcKb1VQpBq6G5bAJKact5AUG66A7Dq2Udnn6GUM/VyeeLMfz4P/WaHyQQjXMmR63yviH3IXyt18zj29pQwKHTrAIvlmtNxnrFqtTZoOBLfZFqxBa8Uep/uV5RVODnZoS2uZspob2VmMdhpptefoNJv7POjKgOKV9UH8EK3XE1qGRcktE0uBM7sEDkKxzD4eerjv+nyWzAaM5ujqE+b4FFMTyH4qDBsiTcph2/MNdK96ZlhB4xfV54Y1cXzuFolyg11ZVYG8wLXgzGOSYqKTWFDrothSOh8QJQaSux+Zyxz/cswvCGaP+OiofF2fpq3UvS/AfuaFKrvlBUy7+U5NgruB1+/G6U5KbBeCm8qxyl6eGk+KmAj3cMnnAC78TAkPBADffX0nRnBcjbbcnQAV0Ms8gplRHml/zlCA5FHE/UDdSKBZ7V6ouvqDL+P1s/mHmHviUIkwY6XsJQFZ028Sezm3HulLo/JvTcFMU8eNqyozdYAWO6sX+RPgG7wIkonOt23rZ/dlc8YT4LotQdm+8mQCs2kYn/uk4d9quSjYGqDUKjv6jg3jWTHcF4Is2Kogu0xwSFLEHxz5T/4cYasZxLVSJOb0AmlgOZ/iLOKokVVi6xDB2LJ46F+djLOMza3D/426n7pZ0A18oFHudrPO2q8bt8QQTJLvd95ILrmxJzADw12ZwUXz67TcjyZC56X9HupXw84zhqmK888hkwJ3EIG33T2+JPx09hhpSiQqaIcZSPI6gAAAAAAA">Camemberts</button>'+
     '<button class="btn '+(style==='barres'?'vert':'gris')+'" data-stats-style="barres">📊 Barres</button></div>'+
-    '<p class="petit meta">Le choix est gardé sur cet appareil. Dites au comité quelle présentation vous préférez : elle pourra devenir celle par défaut.</p></div>'+
+    '<p class="petit meta">Le choix est gardé sur cet appareil. Dites '+dAu()+' quelle présentation vous préférez : elle pourra devenir celle par défaut.</p></div>'+
     '<p><a class="btn vert" style="display:block;width:100%;white-space:nowrap;font-size:clamp(13px,4.2vw,17px);padding-left:8px;padding-right:8px" href="'+suffixeVue('/api/admin/stats-visuel.pdf?style='+style)+'">📄 Exporter en PDF ('+style+')</a></p>'+
     '<div class="carte"><h3>★ Grades</h3><p>★ Premier de cordée : <b>'+(s.premiersDeCordee||0)+'</b> · ★ Compagnon de cordée : <b>'+(s.compagnonsDeCordee||0)+'</b> · Admin : <b>'+(s.admins||0)+'</b> · Adhérent : <b>'+(s.adherents||0)+'</b></p></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
@@ -3344,9 +3385,9 @@ function brancherActions(){
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
   async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
-  on('[data-qr-grand]',function(){var v=$('visionneuse');v.innerHTML='<div class="barre"><b>QR code du comité</b><button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div><div class="contenu"><img src="/api/qr-adhesion.png" alt="QR code du comité en grand" style="background:#fff;padding:16px"></div>';v.classList.remove('cache');document.body.style.overflow='hidden';$('vis-fermer').onclick=fermerVisionneuse});
+  on('[data-qr-grand]',function(){var v=$('visionneuse');v.innerHTML='<div class="barre"><b>QR code '+dDu()+'</b><button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div><div class="contenu"><img src="/api/qr-adhesion.png" alt="QR code '+dDu()+' en grand" style="background:#fff;padding:16px"></div>';v.classList.remove('cache');document.body.style.overflow='hidden';$('vis-fermer').onclick=fermerVisionneuse});
   on('[data-qr-partager]',async function(){var url=location.origin+'/?visiteur=1';
-    if(navigator.share){try{await navigator.share({title:'Comité des habitants de Beaulieu',text:'Découvrez le comité de Beaulieu',url:url})}catch(e){}}
+    if(navigator.share){try{await navigator.share({title:'Comité des habitants de Beaulieu',text:'Découvrez '+denom().le+' de Beaulieu',url:url})}catch(e){}}
     else{try{await navigator.clipboard.writeText(url);msg('Lien copié : '+url)}catch(e){msg(url)}}});
   on('[data-qr-imprimer]',function(){window.print()});
   var nlp=$('newsletter-publique');if(nlp)nlp.onchange=function(){faire(function(){return api('POST','/api/admin/newsletter-publique',{publique:nlp.checked})},nlp.checked?'Newsletter publique pour les visiteurs':'Newsletter réservée aux adhérents')};
@@ -3360,19 +3401,22 @@ function brancherActions(){
     if(p1)p1.style.background=c1;if(p2)p2.style.background=c2;
     if(q1)q1.style.background=c1;if(q2)q2.style.background=c2;
   }});
+  var champDenom=$('id-denomination'),selDenom=$('id-denomination-article');
+  function majApercuDenom(){var ap=$('id-denomination-apercu');if(!ap||!champDenom)return;var f=formesDenomination(champDenom.value,selDenom?selDenom.value:'auto');ap.textContent='Aperçu : Infos '+f.de+' · Rejoindre '+f.le+' · Écrire '+f.a+' · Smiley '+f.de}
+  if(champDenom)champDenom.oninput=majApercuDenom;if(selDenom)selDenom.onchange=majApercuDenom;
   var zoneSmiley=$('id-smiley-picker');
   if(zoneSmiley)monterPicker(zoneSmiley,smileyAdmin(),function(e){
     var choix=e||'🧩';$('id-smiley').value=choix;
     var aff=$('id-smiley-actuel');if(aff)aff.textContent=choix;
   },'🧩 Smiley par défaut');
   var bid=$('btn-identite');if(bid)bid.onclick=async function(){
-    try{var corps={couleur1:$('id-couleur1').value,couleur2:$('id-couleur2').value,smileyAdmin:$('id-smiley').value,newsletterPublique:$('id-newsletter-publique').checked};
+    try{var corps={couleur1:$('id-couleur1').value,couleur2:$('id-couleur2').value,smileyAdmin:$('id-smiley').value,newsletterPublique:$('id-newsletter-publique').checked,denomination:{mot:$('id-denomination').value,article:$('id-denomination-article').value}};
       var f=$('id-logo').files&&$('id-logo').files[0];
       if(f){if(f.size>500000)throw new Error('Logo trop lourd (500 Ko maximum)');
         corps.logoData=await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(f)});}
-      await api('PUT','/api/admin/identite',corps);await charger();msg('Identité du comité enregistrée');
+      await api('PUT','/api/admin/identite',corps);await charger();appliquerDenominationStatique();msg('Identité '+denom().de+' enregistrée');
     }catch(e){msg(e.message)}};
-  var bls=$('btn-logo-supprimer');if(bls)bls.onclick=function(){if(confirm('Supprimer le logo du comité ? Le logo Nouici bleu et blanc s’affichera par défaut.'))faire(function(){return api('PUT','/api/admin/identite',{supprimerLogo:true})},'Logo supprimé : logo Nouici bleu et blanc par défaut')};
+  var bls=$('btn-logo-supprimer');if(bls)bls.onclick=function(){if(confirm('Supprimer le logo '+denom().de+' ? Le logo Nouici bleu et blanc s’affichera par défaut.'))faire(function(){return api('PUT','/api/admin/identite',{supprimerLogo:true})},'Logo supprimé : logo Nouici bleu et blanc par défaut')};
   var blc=$('btn-logo-chb');if(blc)blc.onclick=function(){faire(function(){return api('PUT','/api/admin/identite',{logoMode:'chb'})},'Logo du CHB remis')};
   var b;
   b=$('btn-news');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('news');return api('POST','/api/news',Object.assign({title:$('news-titre').value,body:$('news-texte').value,visibilite:$('news-visibilite').value},pub))},'Info enregistrée')};
@@ -3452,7 +3496,7 @@ function brancherActions(){
   b=$('btn-q');if(b)b.onclick=async function(){
     try{b.disabled=true;var photo=await preparerPhotoInput($('q-photo'));
       await api('POST','/api/questions',Object.assign({title:$('q-titre').value,body:$('q-texte').value},photo));
-      await charger();msg(photo.imageBase64?'Signalement envoyé au comité, photo jointe ✓':'Message envoyé au comité ✓');
+      await charger();msg(photo.imageBase64?'Signalement envoyé '+denom().a+', photo jointe ✓':'Message envoyé '+denom().a+' ✓');
     }catch(e){msg(e.message);b.disabled=false}
   };
   on('[data-com-q]',function(el){var id=el.dataset.comQ;
@@ -3699,7 +3743,7 @@ function brancherAdmin(membres){
 /* ---------- v2.4.0 : vue Visiteur publique ---------- */
 function brancherQrPublic(){
   document.querySelectorAll('[data-qr-grand]').forEach(function(el){el.onclick=function(){
-    var v=$('visionneuse');v.innerHTML='<div class="barre"><b>QR code du comité</b><button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div><div class="contenu"><img src="/api/qr-adhesion.png" alt="QR code du comité en grand" style="background:#fff;padding:16px"></div>';
+    var v=$('visionneuse');v.innerHTML='<div class="barre"><b>QR code '+dDu()+'</b><button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div><div class="contenu"><img src="/api/qr-adhesion.png" alt="QR code '+dDu()+' en grand" style="background:#fff;padding:16px"></div>';
     v.classList.remove('cache');document.body.style.overflow='hidden';$('vis-fermer').onclick=fermerVisionneuse;}});
   document.querySelectorAll('[data-qr-partager]').forEach(function(el){el.onclick=async function(){
     var url=location.origin+'/?visiteur=1';
@@ -3719,13 +3763,13 @@ async function rendreVisiteur(){
   else $('barre-moi').classList.add('cache');
   ['propositions','questions','sondages','admin','stats','utilisation'].forEach(function(o){
     var b=document.querySelector('#nav button[data-onglet="'+o+'"]');if(b)b.classList.add('cache');});
-  $('onglet-infos').innerHTML='<h2>Infos du comité</h2>'+
+  $('onglet-infos').innerHTML='<h2>Infos '+dDu()+'</h2>'+
     '<div class="carte"><h3>Déjà inscrit ? Saisissez votre adresse mail</h3>'+
     '<label for="v-login-email">Votre adresse mail</label><input id="v-login-email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.fr">'+
     '<button class="btn" id="v-btn-login" style="width:100%">Recevoir mon lien de connexion</button>'+
     '<p class="petit meta">Sans mot de passe : un lien valable 15 minutes arrive par mail.</p></div>'+
-    '<div class="carte"><h3>Demander à adhérer au comité</h3>'+
-    '<p class="petit">Entrez votre adresse mail et vos coordonnées, le comité vous répondra très vite. Adhésion 15 € par personne, 20 € par famille.</p>'+
+    '<div class="carte"><h3>Demander à adhérer '+dAu()+'</h3>'+
+    '<p class="petit">Entrez votre adresse mail et vos coordonnées, '+dLe()+' vous répondra très vite. Adhésion 15 € par personne, 20 € par famille.</p>'+
     '<label>Prénom</label><input id="v-adh-prenom" autocomplete="given-name">'+
     '<label>Nom</label><input id="v-adh-nom" autocomplete="family-name">'+
     '<label>Adresse mail</label><input id="v-adh-email" type="email" autocomplete="email">'+
@@ -3747,7 +3791,7 @@ async function rendreVisiteur(){
       '<div class="media-pdf">📰<span>PDF</span></div><div class="media-texte"><b>'+esc(m.title)+'</b>'+
       '<span class="meta">'+new Date(m.createdAt).toLocaleDateString('fr-FR')+' · toucher pour lire</span></div></a></div>'}).join('')+'</div>'
       :'<div class="carte">Aucune newsletter publique pour le moment.</div>')+carteQr();
-  $('onglet-aide').innerHTML='<h2>Aide</h2><div class="carte"><h3>Le comité</h3>'+
+  $('onglet-aide').innerHTML='<h2>Aide</h2><div class="carte"><h3>'+dLeCap()+'</h3>'+
     '<p>Vous voyez la vue visiteur : infos ouvertes à tous, calendrier non privé et newsletter publique. '+
     'Déjà adhérent ? Demandez votre lien de connexion dans l’onglet Infos, sans mot de passe. '+
     'Pas encore adhérent ? Demandez à adhérer depuis le même onglet.</p></div>'+carteQr();
@@ -3771,6 +3815,7 @@ async function demarrer(){
     $('lien-fb').href=CONFIG.facebookUrl;
     $('contact-mail').href='mailto:'+CONFIG.contactEmail;$('contact-mail').textContent=CONFIG.contactEmail;
     $('contact-mail2').href='mailto:'+CONFIG.contactEmail;$('contact-mail2').textContent=CONFIG.contactEmail;
+    appliquerDenominationStatique();
   }catch(e){}
   var desinscription=new URLSearchParams(location.search).get('desinscription');
   if(desinscription){
