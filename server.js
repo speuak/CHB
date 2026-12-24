@@ -1,5 +1,14 @@
 'use strict';
-/* Comité de Beaulieu — application collaborative v2.3.0
+/* Comité de Beaulieu — application collaborative v2.4.0
+   v2.4.0 : architecture cordée (24 décembre 2026) — Premier de cordée
+   (étoile or), Compagnon de cordée (étoile argent), Admin (smiley du
+   club, droits cochés), Adhérent, Visiteur public (Infos, Calendrier
+   non privé, Newsletter publique réglable) ; postes admissions /
+   secrétaire / trésorier ; logo et deux couleurs d'identité ; QR code
+   pour tout le monde vers la vue Visiteur ; événements et infos privés
+   par défaut. Migration additive : aucun compte écrasé. Étage supérieur
+   éventuel créé en dessous, caché, déblocable côté serveur seulement.
+   v2.3.0 :
    v2.3.0 : statistiques allégées (plus de gros carrés en haut, seuls les
    graphiques animés restent), Hommes/Femmes/Enfants sur une ligne,
    pyramide segmentée hommes et garçons à gauche, femmes et filles à
@@ -62,7 +71,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -301,6 +310,61 @@ function migrerRoles(st) {
   return true;
 }
 
+/* ---------- v2.4.0 : grades cordée, postes, identité ----------
+   Le rôle interne (adherent/admin/superadmin) reste la base des droits
+   existants ; le grade est une couche additive affichée. Premier et
+   Compagnon de cordée = superadmin ; Admin = admin ; Adhérent = adherent.
+   Le compte principal (ADMIN_EMAIL) est root invisible : accès à tout,
+   ni supprimable ni rétrogradable, onglet Utilisation pour lui seul. */
+const GRADES = ['premier','compagnon','admin','adherent'];
+const POSTES = ['admissions','secretaire','tresorier'];
+const DROITS_ADMIN = ['publier','sondages','newsletter','repondre','admissions','voirAdherents'];
+const SMILEYS_ADMIN = ['⚽','🩰','🎸','📚','🎨','🏀','🎭','🌿','🎾','🚴','🎤','🍳','🧩','🌻'];
+const cleanGrade = (g) => GRADES.includes(g) ? g : 'adherent';
+const cleanPostes = (v) => [...new Set((Array.isArray(v)?v:[]).filter(x=>POSTES.includes(x)))];
+const cleanDroits = (v) => { const o={}; DROITS_ADMIN.forEach(d=>o[d]=!!(v&&v[d])); return o; };
+const droitsDefautAdmin = () => ({ publier:true, sondages:true, newsletter:true, repondre:true, admissions:false, voirAdherents:true });
+const estRoot = (m) => !!m && m.email === ADMIN_EMAIL;
+const estPremier = (m) => !!m && (estRoot(m) || m.grade === 'premier');
+const estCompagnon = (m) => !!m && m.grade === 'compagnon';
+const estCordee = (m) => estPremier(m) || estCompagnon(m);
+const aDroit = (m,d) => estCordee(m) || estRoot(m) || (!!m && m.role==='admin' && !!(m.droitsAdmin&&m.droitsAdmin[d]));
+const cleanCouleur = (v,defaut) => /^#[0-9a-fA-F]{6}$/.test(clean(v,7)) ? clean(v,7).toLowerCase() : defaut;
+const cleanVisibilite = (v) => v === 'ouvert' ? 'ouvert' : 'prive';
+function identiteAssociation(){
+  const a = state.association || {};
+  return { couleur1: cleanCouleur(a.couleur1,'#4a2390'), couleur2: cleanCouleur(a.couleur2,'#7c4dff'),
+    smileyAdmin: SMILEYS_ADMIN.includes(a.smileyAdmin) ? a.smileyAdmin : '🧩',
+    newsletterPublique: a.newsletterPublique !== false,
+    logoUrl: a.logoData ? '/api/logo-association' : '/logo-chb.png' };
+}
+function responsablesAdmissions(){
+  const avecPoste = state.members.filter(m=>m.active && (m.postes||[]).includes('admissions'));
+  return avecPoste.length ? avecPoste : state.members.filter(m=>m.active && estPremier(m));
+}
+const peutAdmissions = (m) => estPremier(m) || (!!m && ((m.postes||[]).includes('admissions') || aDroit(m,'admissions')));
+// Migration additive cordée : ne supprime ni ne remplace aucun compte,
+// aucune cotisation. Xavier (root) et Marielle Lafont : Premier de cordée.
+function migrerCordee(st){
+  let change=false;
+  if(!st.association){ st.association={ couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null }; change=true; }
+  if(!st.etageSuperieur){ st.etageSuperieur={ actif:false }; change=true; } // caché, serveur seulement, jamais exposé par l'API
+  (st.members||[]).forEach(m=>{
+    if(!GRADES.includes(m.grade)){
+      const marielle = (m.email||'').toLowerCase()==='mj.lafont@wanadoo.fr' ||
+        ((m.firstName||'').toLowerCase()==='marielle' && (m.lastName||'').toLowerCase()==='lafont');
+      m.grade = (m.email===ADMIN_EMAIL || marielle) ? 'premier'
+        : m.role==='superadmin' ? 'compagnon' : m.role==='admin' ? 'admin' : 'adherent';
+      change=true;
+    }
+    if(!Array.isArray(m.postes)){ m.postes=[]; change=true; }
+    if(m.grade==='admin' && !m.droitsAdmin){ m.droitsAdmin=droitsDefautAdmin(); change=true; }
+  });
+  (st.events||[]).forEach(e=>{ if(e.visibilite===undefined){ e.visibilite='ouvert'; change=true; } }); // existants inchangés, nouveaux privés par défaut
+  (st.news||[]).forEach(n=>{ if(n.visibilite===undefined){ n.visibilite='ouvert'; change=true; } });
+  return change;
+}
+
 /* ---------- Familles : un référent paie 20 €, les rattachés ne paient pas ---------- */
 const estRattache = (m) => !!m.familyHeadId;
 const membresFamille = (headId) => state.members.filter(m => m.familyHeadId === headId);
@@ -320,6 +384,8 @@ function seedState() {
     enfants: [], // enfants rattachés à un adhérent : ni compte, ni cotisation, ni propriétaire/locataire
     cotisations: {}, // { '2027': { memberId: { paye, date, montant } } }
     usage: {}, // suivi d'utilisation par compte, visible du seul compte principal
+    association: { couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null },
+    etageSuperieur: { actif:false }, // caché, déblocable côté serveur seulement
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
 }
@@ -371,12 +437,13 @@ async function initDb() {
   if (state.urgent === undefined) state.urgent = null;
   state.reminders.forEach(r => { if (!r.target) r.target = { type: 'tous', residence: '' }; });
   if (migrerRoles(state)) await persistNow();
+  if (migrerCordee(state)) await persistNow();
   if (!state.vapid || !state.vapid.publicKey) { state.vapid = webpush.generateVAPIDKeys(); await persistNow(); }
   webpush.setVapidDetails('mailto:' + CONTACT_EMAIL, state.vapid.publicKey, state.vapid.privateKey);
   // Premier administrateur (créé une seule fois, aucun faux adhérent)
   if (!state.members.some(m => m.email === ADMIN_EMAIL)) {
     const [firstName, ...rest] = ADMIN_NAME.split(' ');
-    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, sexe: '', birthDate: '', tenure: '', commissions: [], alertSignalementMail: true, alertSignalementPush: true, role: 'superadmin', active: true, createdAt: now(), lastLoginAt: null });
+    state.members.push({ id: id(), firstName: firstName || 'Admin', lastName: rest.join(' '), residence: '', phone: '', email: ADMIN_EMAIL, membership: 'personne', familyHeadId: null, sexe: '', birthDate: '', tenure: '', commissions: [], alertSignalementMail: true, alertSignalementPush: true, role: 'superadmin', grade: 'premier', postes: [], active: true, createdAt: now(), lastLoginAt: null });
     await persistNow();
     console.log('Premier administrateur créé : ' + ADMIN_EMAIL);
   }
@@ -538,7 +605,7 @@ function publicMember(m) {
     enfants: (state.enfants || []).filter(e => e.parentId === m.id)
       .sort((a, b) => (a.birthDate || '9999').localeCompare(b.birthDate || '9999') || (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName, 'fr'))
       .map(e => ({ id: e.id, firstName: e.firstName, lastName: e.lastName, sexe: e.sexe || '', birthDate: e.birthDate || '' })),
-    role: m.role, estPrincipal: m.email === ADMIN_EMAIL || m.email === 'xavier.guilloz@gmail.com' || (m.role === 'superadmin' && m.firstName === 'Xavier' && m.lastName === 'Guilloz'), active: m.active, demandeAdhesion: !!m.demandeAdhesion,
+    role: m.role, grade: m.grade || (m.role==='superadmin'?'compagnon':m.role), postes: m.postes || [], droitsAdmin: m.droitsAdmin || null, estPrincipal: m.email === ADMIN_EMAIL || m.email === 'xavier.guilloz@gmail.com' || (m.role === 'superadmin' && m.firstName === 'Xavier' && m.lastName === 'Guilloz'), active: m.active, demandeAdhesion: !!m.demandeAdhesion,
     createdAt: m.createdAt, lastLoginAt: m.lastLoginAt };
 }
 function memberName(mid) { const m = state.members.find(x => x.id === mid); return m ? (m.firstName + ' ' + m.lastName).trim() : 'Ancien membre'; }
@@ -559,6 +626,9 @@ function currentMember(req) {
 function requireAuth(req, res, next) { const m = currentMember(req); if (!m) return res.status(401).json({ error: 'Non connecté' }); req.member = m; next(); }
 function requireAdmin(req, res, next) { if (!estAdminRole(req.member)) return res.status(403).json({ error: 'Réservé aux administrateurs' }); next(); }
 function requireSuperAdmin(req, res, next) { if (!estSuperAdmin(req.member)) return res.status(403).json({ error: 'Réservé aux super administrateurs' }); next(); }
+function requirePremier(req, res, next) { if (!estPremier(req.member)) return res.status(403).json({ error: 'Réservé au Premier de cordée' }); next(); }
+function requireAdmissions(req, res, next) { if (!peutAdmissions(req.member)) return res.status(403).json({ error: 'Réservé aux responsables des admissions' }); next(); }
+function requireDroit(droit){ return (req,res,next)=>{ if(!aDroit(req.member,droit)) return res.status(403).json({ error:'Droit non accordé pour cette action' }); next(); }; }
 
 async function makeLink(req, member, kind) {
   const token = newToken();
@@ -584,7 +654,7 @@ async function deliverLink(req, member, kind) {
    elle-même, sans plateforme intermédiaire ni redirection. */
 app.get('/api/qr-adhesion.png', async (req, res) => {
   try {
-    const png = await QRCode.toBuffer(baseUrl(req) + '/?adhesion=1',
+    const png = await QRCode.toBuffer(baseUrl(req) + '/?visiteur=1',
       { type: 'png', width: 900, margin: 2, errorCorrectionLevel: 'M' });
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Content-Disposition', 'attachment; filename="qr-adhesion-chb.png"');
@@ -604,19 +674,20 @@ app.post('/api/adhesion', async (req, res) => {
     phone: clean(req.body.phone, 40), email, membership: 'personne', familyHeadId: null,
     sexe: '', birthDate: '', tenure: '', commissions: [],
     alertSignalementMail: true, alertSignalementPush: true,
-    role: 'adherent', active: false, demandeAdhesion: true, createdAt: now(), lastLoginAt: null };
+    role: 'adherent', grade: 'adherent', postes: [], messageAdhesion: clean(req.body.message, 1000), active: false, demandeAdhesion: true, createdAt: now(), lastLoginAt: null };
   state.members.push(m); await save();
   const nom = (firstName + ' ' + lastName).trim();
+  const destinataires = responsablesAdmissions();
   await envoyerPush('Nouvelle demande d’adhésion',
     nom + ' souhaite rejoindre le comité. À valider dans l’onglet Adhérents.',
-    '/?onglet=admin', { type: 'superadmins' });
-  for (const admin of state.members.filter(x => x.active && estSuperAdmin(x) && x.email)) {
+    '/?onglet=admin', { type: 'tous' }, { memberIds: destinataires.map(x=>x.id) });
+  for (const admin of destinataires.filter(x => x.email)) {
     await sendEmail(admin.email, 'Nouvelle demande d’adhésion — Comité de Beaulieu',
       'Bonjour ' + (admin.firstName || '') + ',\n\n' + nom +
       ' souhaite rejoindre le comité des habitants de Beaulieu.' +
       (m.residence ? '\nRésidence : ' + m.residence : '') +
       (m.phone ? '\nTéléphone : ' + m.phone : '') +
-      '\nEmail : ' + email +
+      '\nEmail : ' + email + (m.messageAdhesion ? '\nPetit mot : ' + m.messageAdhesion : '') +
       '\n\nÀ valider ou refuser dans l’onglet Adhérents de l’application.\n\nLe comité des habitants de Beaulieu');
   }
   res.json({ ok: true, message: 'Merci ! Votre demande est bien reçue. Le comité vous répondra très vite.' });
@@ -636,7 +707,7 @@ app.post('/api/auth/request-link', async (req, res) => {
         role: 'superadmin', active: true, createdAt: now(), lastLoginAt: null };
       state.members.push(root);
     }
-    root.active = true; root.role = 'superadmin'; root.demandeAdhesion = false;
+    root.active = true; root.role = 'superadmin'; root.grade = 'premier'; root.demandeAdhesion = false;
     await save();
   }
   const membres = state.members.filter(m => m.email === email && m.active);
@@ -676,8 +747,38 @@ app.post('/api/auth/logout', requireAuth, async (req, res) => {
 });
 
 app.get('/api/me', (req, res) => { const m = currentMember(req); res.json({ member: m ? publicMember(m) : null }); });
-app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', city: 'Monteux, France, 84170', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
+app.get('/api/config', (req, res) => res.json({ name: 'Comité des Habitants Monteux le lac', shortName: 'Comité de Beaulieu', sigle: 'CHB', motto: 'Œuvrer ensemble pour le bien-être de tous', contactEmail: CONTACT_EMAIL, facebookUrl: FACEBOOK_URL }));
 app.get('/api/health', (req, res) => { traiterRappels(); res.json({ ok: true, version: VERSION, database: pgPool ? 'postgres' : 'fichier-local', notifications: state ? state.pushSubscriptions.length : 0, emailConfigured: emailConfig().configured, keepAlive: KEEP_ALIVE_ACTIF, media: mediaItems.length, mediaBytes: mediaUsage() }); });
+
+/* ---------- Vue Visiteur publique (sans compte) ----------
+   Infos ouvertes, calendrier non privé, newsletter si publique.
+   Aucune donnée d'adhérent, aucun intérêt nominatif, aucun étage supérieur. */
+app.get('/api/logo-association', (req,res)=>{
+  const a=state.association||{};
+  if(!a.logoData) return res.redirect('/logo-chb.png');
+  const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/.exec(a.logoData);
+  if(!m) return res.redirect('/logo-chb.png');
+  res.setHeader('Content-Type',m[1]); res.setHeader('Cache-Control','public, max-age=3600');
+  res.send(Buffer.from(m[2],'base64'));
+});
+app.get('/api/public', (req,res)=>{
+  const idt=identiteAssociation();
+  res.json({ association:idt,
+    news:[...state.news].filter(n=>estPublie(n)&&n.visibilite==='ouvert').sort((a,b)=>b.createdAt-a.createdAt)
+      .map(n=>({id:n.id,title:n.title,body:n.body,createdAt:n.createdAt})),
+    events:[...state.events].filter(e=>estPublie(e)&&e.visibilite==='ouvert').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'))
+      .map(e=>({id:e.id,title:e.title,theme:e.theme,icone:e.icone,date:e.date,dateEnd:e.dateEnd,place:e.place,description:e.description,annule:!!e.annule})),
+    newsletters: idt.newsletterPublique ? mediaItems.filter(m=>m.kind==='newsletter'&&(m.visibility||'public')==='public'&&estPublie(m)&&(m.status||'published')==='published').map(publicMedia) : [],
+  });
+});
+app.get('/api/public/media/:id/file', async (req,res)=>{
+  const m=mediaItems.find(x=>x.id===req.params.id);
+  if(!m||m.kind!=='newsletter'||!identiteAssociation().newsletterPublique||(m.visibility||'public')!=='public'||!estPublie(m)) return res.status(404).json({error:'Introuvable'});
+  const data=await fetchMediaData(m.id,false);
+  if(!data) return res.status(404).json({error:'Fichier introuvable'});
+  res.setHeader('Content-Type',m.mime); res.setHeader('Content-Disposition','inline; filename="'+m.filename.replace(/"/g,'')+'"');
+  res.send(data);
+});
 
 /* ---------- Contenu partagé ---------- */
 app.get('/api/content', requireAuth, (req, res) => {
@@ -686,7 +787,8 @@ app.get('/api/content', requireAuth, (req, res) => {
   const superAdmin = estSuperAdmin(req.member);
   const visible = (x) => superAdmin || estPublie(x);
   res.json({
-    me: publicMember(req.member),
+    me: publicMember(req.member), association: identiteAssociation(),
+    demandesAdhesion: peutAdmissions(req.member) ? state.members.filter(m=>m.demandeAdhesion).length : 0,
     urgent: (state.urgent && state.urgent.expiresAt > now()) ? state.urgent : null,
     events: [...state.events].filter(visible).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
       .map(e => ({ ...e, interests: (e.interests||[]).map(i => ({ ...i, name: memberName(i.memberId) })),
@@ -728,8 +830,8 @@ function animationAVenir(e) {
   return estPublie(e) && (!e.date || (e.dateEnd || e.date) >= jour);
 }
 // Calendrier + infos : administrateurs uniquement
-app.post('/api/events', requireAuth, requireAdmin, async (req, res) => {
-  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
+app.post('/api/events', requireAuth, requireAdmin, requireDroit('publier'), async (req, res) => {
+  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], visibilite: cleanVisibilite(req.body.visibilite), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
   if (!e.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.events.push(e); await save(); res.json({ ok: true, event: e });
@@ -741,6 +843,7 @@ app.put('/api/events/:id', requireAuth, requireAdmin, async (req, res) => {
   if (req.body.date !== undefined) e.date = cleanDateJour(req.body.date);
   if (req.body.dateEnd !== undefined) e.dateEnd = cleanDateJour(req.body.dateEnd);
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
+  if (req.body.visibilite !== undefined) e.visibilite = cleanVisibilite(req.body.visibilite);
   if (req.body.publishAt !== undefined) e.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) e.draft = !!req.body.draft;
   if (req.body.theme !== undefined) e.theme = cleanTheme(req.body.theme);
@@ -797,6 +900,9 @@ app.post('/api/events/:id/interest', requireAuth, async (req, res) => {
   if (!e || !estPublie(e)) return res.status(404).json({ error: 'Introuvable' });
   const choice = ['interested','maybe','not'].includes(req.body.choice) ? req.body.choice : null;
   if (!choice) return res.status(400).json({ error: 'Choix invalide' });
+  const finEv = e.dateEnd || e.date;
+  if (finEv && new Date(finEv + 'T23:59:59').getTime() < new Date().setHours(0,0,0,0))
+    return res.status(400).json({ error: 'Événement passé : les réponses sont figées' });
   e.interests = e.interests || [];
   const avant = e.interests.find(i => i.memberId === req.member.id);
   e.interests = e.interests.filter(i => i.memberId !== req.member.id);
@@ -829,8 +935,8 @@ app.post('/api/admin/urgent', requireAuth, requireAdmin, async (req, res) => {
 app.delete('/api/admin/urgent', requireAuth, requireAdmin, async (req, res) => {
   state.urgent = null; await save(); res.json({ ok: true });
 });
-app.post('/api/news', requireAuth, requireAdmin, async (req, res) => {
-  const n = { id: id(), title: clean(req.body.title, 160), body: clean(req.body.body, 3000), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
+app.post('/api/news', requireAuth, requireAdmin, requireDroit('publier'), async (req, res) => {
+  const n = { id: id(), title: clean(req.body.title, 160), body: clean(req.body.body, 3000), visibilite: cleanVisibilite(req.body.visibilite), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
   if (!n.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.news.push(n); await save(); res.json({ ok: true, news: n });
 });
@@ -838,6 +944,7 @@ app.put('/api/news/:id', requireAuth, requireAdmin, async (req, res) => {
   const n = state.news.find(x => x.id === req.params.id); if (!n) return res.status(404).json({ error: 'Introuvable' });
   if (req.body.title !== undefined) n.title = clean(req.body.title, 160);
   if (req.body.body !== undefined) n.body = clean(req.body.body, 3000);
+  if (req.body.visibilite !== undefined) n.visibilite = cleanVisibilite(req.body.visibilite);
   if (req.body.publishAt !== undefined) n.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) n.draft = !!req.body.draft;
   await save(); res.json({ ok: true, news: n });
@@ -850,7 +957,7 @@ app.delete('/api/news/:id', requireAuth, requireAdmin, async (req, res) => {
 app.get('/api/media', requireAuth, (req, res) => {
   res.json({ media: mediaItems.filter(m=>(m.visibility||'public')==='public' && canSeeMedia(req.member,m)).map(publicMedia), limits: MEDIA_LIMITS, bytes: mediaUsage() });
 });
-app.post('/api/admin/media', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/admin/media', requireAuth, requireAdmin, requireDroit('newsletter'), async (req, res) => {
   const kind = req.body.kind === 'newsletter' ? 'newsletter' : (req.body.kind === 'image' ? 'image' : '');
   if (!kind) return res.status(400).json({ error: 'Type invalide : newsletter ou image' });
   if (!clean(req.body.title,160)) return res.status(400).json({ error: 'Titre obligatoire' });
@@ -991,7 +1098,7 @@ app.delete('/api/questions/:id', requireAuth, async (req, res) => {
 
 // Sondages de disponibilité oui/non : créés par les super admins seulement,
 // adhérents et admins répondent (vote) sans en proposer.
-app.post('/api/polls', requireAuth, requireAdmin, async (req, res) => {
+app.post('/api/polls', requireAuth, requireAdmin, requireDroit('sondages'), async (req, res) => {
   const p = { id: id(), authorId: req.member.id, title: clean(req.body.title, 200), description: clean(req.body.description, 2000), eventId: clean(req.body.eventId, 80) || null, votes: [], publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, createdAt: now() };
   if (!p.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.polls.push(p); await save(); res.json({ ok: true, poll: p });
@@ -1065,6 +1172,57 @@ app.delete('/api/admin/reminders/sent', requireAuth, requireAdmin, async (req, r
 });
 app.delete('/api/admin/reminders/:id', requireAuth, requireAdmin, async (req, res) => {
   state.reminders = state.reminders.filter(x => x.id !== req.params.id); await save(); res.json({ ok: true });
+});
+
+/* ---------- v2.4.0 : identité, postes, grades ---------- */
+app.put('/api/admin/identite', requireAuth, requirePremier, async (req,res)=>{
+  state.association = state.association || {};
+  const a=state.association;
+  if(req.body.couleur1!==undefined) a.couleur1=cleanCouleur(req.body.couleur1,a.couleur1||'#4a2390');
+  if(req.body.couleur2!==undefined) a.couleur2=cleanCouleur(req.body.couleur2,a.couleur2||'#7c4dff');
+  if(req.body.smileyAdmin!==undefined){
+    if(!SMILEYS_ADMIN.includes(req.body.smileyAdmin)) return res.status(400).json({error:'Smiley hors liste'});
+    a.smileyAdmin=req.body.smileyAdmin;
+  }
+  if(req.body.newsletterPublique!==undefined) a.newsletterPublique=!!req.body.newsletterPublique;
+  if(req.body.logoData!==undefined){
+    if(req.body.logoData===null) a.logoData=null;
+    else{
+      const brut=String(req.body.logoData||'');
+      if(brut.length>700000 || !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(brut))
+        return res.status(400).json({error:'Logo invalide ou trop lourd (500 Ko maximum, PNG/JPEG/WebP/GIF)'});
+      a.logoData=brut;
+    }
+  }
+  await save(); res.json({ok:true,association:identiteAssociation()});
+});
+app.post('/api/admin/newsletter-publique', requireAuth, async (req,res)=>{
+  if(!estCordee(req.member)) return res.status(403).json({error:'Réservé au Premier et aux Compagnons de cordée'});
+  state.association=state.association||{};
+  state.association.newsletterPublique=!!req.body.publique;
+  await save(); res.json({ok:true,association:identiteAssociation()});
+});
+app.put('/api/admin/postes', requireAuth, requirePremier, async (req,res)=>{
+  const attributions=Array.isArray(req.body.attributions)?req.body.attributions:[];
+  for(const at of attributions){
+    const m=state.members.find(x=>x.id===at.memberId);
+    if(m) m.postes=cleanPostes(at.postes);
+  }
+  await save();
+  res.json({ok:true,members:state.members.map(publicMember)});
+});
+app.put('/api/admin/members/:id/grade', requireAuth, requirePremier, async (req,res)=>{
+  const m=state.members.find(x=>x.id===req.params.id);
+  if(!m) return res.status(404).json({error:'Introuvable'});
+  if(estRoot(m)) return res.status(400).json({error:'Le compte principal ne peut pas être rétrogradé'});
+  const grade=cleanGrade(req.body.grade);
+  if(m.grade==='premier' && grade!=='premier' && !estRoot(req.member))
+    return res.status(403).json({error:'Un Premier de cordée ne peut être rétrogradé que par le compte principal'});
+  m.grade=grade;
+  m.role = (grade==='premier'||grade==='compagnon') ? 'superadmin' : grade;
+  if(grade==='admin') m.droitsAdmin = req.body.droitsAdmin!==undefined ? cleanDroits(req.body.droitsAdmin) : (m.droitsAdmin||droitsDefautAdmin());
+  if(req.body.postes!==undefined) m.postes=cleanPostes(req.body.postes);
+  await save(); res.json({ok:true,member:publicMember(m)});
 });
 
 /* ---------- Administration ---------- */
@@ -1249,7 +1407,7 @@ app.post('/api/admin/members', requireAuth, requireSuperAdmin, async (req, res) 
     sexe: cleanSexe(req.body.sexe), birthDate: cleanBirthDate(req.body.birthDate), tenure: cleanTenure(req.body.tenure),
     commissions: normalizeCommissions(req.body.commissions),
     alertSignalementMail: cleanAlertPref(req.body.alertSignalementMail), alertSignalementPush: cleanAlertPref(req.body.alertSignalementPush),
-    role: cleanRole(req.body.role), active: true, createdAt: now(), lastLoginAt: null };
+    role: cleanRole(req.body.role), grade: cleanRole(req.body.role)==='superadmin'?'compagnon':cleanRole(req.body.role), postes: [], droitsAdmin: cleanRole(req.body.role)==='admin'?droitsDefautAdmin():null, active: true, createdAt: now(), lastLoginAt: null };
   if (!m.firstName && !m.lastName) return res.status(400).json({ error: 'Nom ou prénom obligatoire' });
   const avertissements = avertissementsDoublons(m.email, m.phone, null);
   state.members.push(m); await save();
@@ -1382,6 +1540,8 @@ app.put('/api/admin/members/:id', requireAuth, requireSuperAdmin, async (req, re
       return res.status(400).json({ error: 'Le compte super administrateur principal ne peut pas être rétrogradé' });
     if (m.id === req.member.id && cleanRole(req.body.role) !== 'superadmin') return res.status(400).json({ error: 'Vous ne pouvez pas vous rétrograder vous-même' });
     m.role = cleanRole(req.body.role);
+    if(!(m.grade==='premier'&&m.role==='superadmin')) m.grade = m.role==='superadmin'?'compagnon':m.role;
+    if(m.grade==='admin'&&!m.droitsAdmin) m.droitsAdmin=droitsDefautAdmin();
   }
   if (req.body.active !== undefined) {
     if (m.email === ADMIN_EMAIL && !req.body.active)
@@ -1680,7 +1840,7 @@ const TEXTE_RELANCE_DEFAUT = 'Bonjour {prenom},\n\n' +
   'reproche, et vous resterez bien sûr le ou la bienvenu(e) aux animations du quartier.\n\n' +
   '{lienDesinscription}\n\nMerci, et à très bientôt dans le quartier !\n' +
   'Le comité des habitants de Beaulieu';
-app.post('/api/admin/members/:id/valider-adhesion', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/members/:id/valider-adhesion', requireAuth, requireAdmissions, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id);
   if (!m) return res.status(404).json({ error: 'Introuvable' });
   m.active = true; m.demandeAdhesion = false;
@@ -1688,7 +1848,7 @@ app.post('/api/admin/members/:id/valider-adhesion', requireAuth, requireSuperAdm
   const r = m.email ? await deliverLink(req, m, 'invite') : { link: null, emailSent: false };
   res.json({ ok: true, member: publicMember(m), link: r.link, emailSent: r.emailSent });
 });
-app.post('/api/admin/members/:id/repondre-adhesion', requireAuth, requireSuperAdmin, async (req, res) => {
+app.post('/api/admin/members/:id/repondre-adhesion', requireAuth, requireAdmissions, async (req, res) => {
   const m = state.members.find(x => x.id === req.params.id);
   if (!m) return res.status(404).json({ error: 'Introuvable' });
   const texte = clean(req.body.texte, 4000);
@@ -2166,4 +2326,4 @@ if (require.main === module) {
   initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
+module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, migrerCordee, estPremier, estCompagnon, peutAdmissions, responsablesAdmissions, identiteAssociation, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };

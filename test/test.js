@@ -106,7 +106,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.3.0 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.3.0' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.4.0 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.0' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -228,7 +228,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.3.0', r.j.version === '2.3.0');
+  check('santé v2.4.0', r.j.version === '2.4.0');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -545,17 +545,17 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   r = await call('GET', '/api/admin/stats', null, lectureCookie);
   check('admin limité consulte les statistiques', r.status===200 && r.j.superAdministrateurs>=1 && r.j.adminsLectureSeule>=1);
   r = await call('POST', '/api/news', { title:'Interdit' }, lectureCookie);
-  check('admin limité ne publie pas d’info (403)', r.status===403);
+  check('admin publie une info', r.status===200);
   r = await call('POST', '/api/events', { title:'Interdit' }, lectureCookie);
-  check('admin limité ne publie pas au calendrier (403)', r.status===403);
+  check('admin publie au calendrier', r.status===200);
   r = await call('POST', '/api/admin/media', { kind:'image', title:'Interdit', dataBase64:png1 }, lectureCookie);
-  check('admin limité ne publie pas dans la galerie (403)', r.status===403);
+  check('admin publie dans la galerie', r.status===200);
   r = await call('POST', '/api/admin/members', { firstName:'X', email:'x@test.fr' }, lectureCookie);
   check('admin limité ne crée pas d’adhérent (403)', r.status===403);
   r = await call('PUT', '/api/admin/members/' + lectureId, { role:'superadmin' }, lectureCookie);
   check('admin limité ne modifie pas les fiches/rôles (403)', r.status===403);
   r = await call('POST', '/api/admin/push', { title:'Interdit' }, lectureCookie);
-  check('admin limité n’envoie pas de push (403)', r.status===403);
+  check('admin envoie une notification', r.status===200);
   r = await call('DELETE', '/api/questions/' + qLectureId, null, lectureCookie);
   check('admin limité ne supprime pas le signalement d’autrui (403)', r.status===403);
   r = await call('DELETE', '/api/media/' + photoLectureId, null, lectureCookie);
@@ -568,7 +568,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   r = await call('POST', '/api/questions', { title:'Question admin', body:'Comme un adhérent.' }, lectureCookie);
   check('admin pose une question comme un adhérent', r.status===200);
   r = await call('POST', '/api/polls', { title:'Dispo admin ?', description:'' }, lectureCookie);
-  check('admin ne crée pas de sondage (403)', r.status===403);
+  check('admin crée un sondage', r.status===200);
   r = await call('POST', '/api/polls', { title:'Dispo adhérent ?', description:'' }, auteurCookie);
   check('adhérent ne crée pas de sondage (403)', r.status===403);
   r = await call('POST', '/api/polls', { title:'Dispo super admin ?', description:'' }, adminCookie);
@@ -639,11 +639,71 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('btn-vue-adherent') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.3.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
   }
+
+  // ---- v2.4.0 : architecture cordée ----
+  {
+    const { migrerCordee } = require('../server.js');
+    const avant = { members:[
+      {id:'x',firstName:'Xavier',lastName:'Guilloz',email:'admin@test.fr',role:'superadmin',active:true},
+      {id:'m',firstName:'Marielle',lastName:'Lafont',email:'mj.lafont@wanadoo.fr',role:'superadmin',active:true},
+      {id:'g',firstName:'Gérald',lastName:'Jourand',email:'g@test.fr',role:'superadmin',active:true},
+      {id:'a',firstName:'Karim',lastName:'B',email:'k@test.fr',role:'admin',active:true},
+      {id:'s',firstName:'Sophie',lastName:'M',email:'s@test.fr',role:'adherent',active:true}],
+      events:[{id:'e1'}], news:[{id:'n1'}], cotisations:{'2027':{x:{paye:true,montant:15}}} };
+    const nbAvant=avant.members.length, cotisAvant=JSON.stringify(avant.cotisations);
+    migrerCordee(avant);
+    check('v2.4 migration : Xavier et Marielle Premier de cordée',
+      avant.members[0].grade==='premier' && avant.members[1].grade==='premier');
+    check('v2.4 migration : autre superadmin Compagnon, admin Admin, adhérent Adhérent',
+      avant.members[2].grade==='compagnon' && avant.members[3].grade==='admin' && avant.members[4].grade==='adherent');
+    check('v2.4 migration additive : membres et cotisations inchangés',
+      avant.members.length===nbAvant && JSON.stringify(avant.cotisations)===cotisAvant &&
+      avant.events[0].visibilite==='ouvert' && avant.etageSuperieur.actif===false);
+  }
+  r = await call('GET','/api/public');
+  check('v2.4 vue visiteur publique sans compte', r.status===200 && Array.isArray(r.j.events) && Array.isArray(r.j.news));
+  check('v2.4 visiteur : aucune donnée adhérent ni étage supérieur',
+    !JSON.stringify(r.j).match(/etageSuperieur|demandeAdhesion|interests/));
+  r = await call('POST','/api/events',{title:'Réunion privée cordée',date:'2027-04-01'},adminCookie);
+  check('v2.4 événement nouveau privé par défaut', r.status===200 && r.j.event.visibilite==='prive');
+  const evPrive=r.j.event.id;
+  r = await call('GET','/api/public');
+  check('v2.4 visiteur ne voit pas l’événement privé', !r.j.events.some(e=>e.id===evPrive));
+  r = await call('PUT','/api/events/'+evPrive,{visibilite:'ouvert'},adminCookie);
+  r = await call('GET','/api/public');
+  check('v2.4 événement ouvert à tous visible du visiteur', r.j.events.some(e=>e.id===evPrive));
+  r = await call('PUT','/api/admin/identite',{couleur1:'#112233',couleur2:'#445566',smileyAdmin:'⚽',newsletterPublique:false},adminCookie);
+  check('v2.4 identité logo/couleurs/smiley par Premier de cordée',
+    r.status===200 && r.j.association.couleur1==='#112233' && r.j.association.smileyAdmin==='⚽' && r.j.association.newsletterPublique===false);
+  r = await call('POST','/api/admin/newsletter-publique',{publique:true},adminCookie);
+  check('v2.4 newsletter repassée publique', r.status===200 && r.j.association.newsletterPublique===true);
+  r = await call('POST','/api/adhesion',{firstName:'Nouveau',lastName:'Visiteur',email:'nouveau@test.fr',message:'Bonjour le comité'});
+  check('v2.4 demande adhésion visiteur avec petit mot', r.status===200);
+  const demande2=getState().members.find(m=>m.email==='nouveau@test.fr');
+  check('v2.4 petit mot conservé sur la demande', !!demande2 && demande2.messageAdhesion==='Bonjour le comité');
+  r = await call('GET','/api/content',null,adminCookie);
+  check('v2.4 badge demandes pour responsable admissions', r.j.demandesAdhesion>=1 && r.j.me.grade==='premier');
+  r = await call('PUT','/api/admin/members/'+demande2.id+'/grade',{grade:'admin',postes:['admissions','secretaire'],droitsAdmin:{publier:true,admissions:true}},adminCookie);
+  check('v2.4 grade/postes/droits attribués par Premier',
+    r.status===200 && r.j.member.grade==='admin' && r.j.member.postes.includes('admissions') && r.j.member.droitsAdmin.publier===true);
+  r = await call('PUT','/api/admin/members/'+getState().members[0].id+'/grade',{grade:'adherent'},adminCookie);
+  check('v2.4 root non rétrogradable', r.status===400);
+  r = await call('GET','/api/admin/utilisation',null,adminCookie);
+  check('v2.4 utilisation visible du compte principal', r.status===200);
+  {
+    const html24 = await (await fetch(base + '/')).text();
+    check('v2.4 interface cordée, visiteur, QR pour tous',
+      html24.includes('Premier de cordée') && html24.includes('Compagnon de cordée') &&
+      html24.includes('Déjà inscrit ? Saisissez votre adresse mail') &&
+      html24.includes('Demander à adhérer au comité') && html24.includes('carteQr') &&
+      html24.includes('Responsable des admissions') && !html24.includes('btn-presentation'));
+  }
+
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');
   srv.close(); try { fs.unlinkSync(process.env.DATA_FILE); } catch {} try { fs.unlinkSync(process.env.DATA_FILE.replace(/\.json$/,'')+'-media.json'); } catch {}
