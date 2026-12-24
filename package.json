@@ -1,7 +1,7 @@
 {
   "name": "comite-beaulieu",
-  "version": "2.4.0",
-  "description": "Application du Comit\u00e9 des Habitants Monteux le lac (CHB) \u2014 calendrier, newsletter, photos, signalements, propositions, questions, sondages, adh\u00e9rents",
+  "version": "2.4.4",
+  "description": "Application du Comité des Habitants Monteux le lac (CHB) — calendrier, newsletter, photos, signalements, propositions, questions, sondages, adhérents",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

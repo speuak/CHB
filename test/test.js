@@ -10,8 +10,8 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 (async () => {
   await initDb();
   const srv = app.listen(0); const base = 'http://127.0.0.1:' + srv.address().port;
-  async function call(method, url, body, cookie) {
-    const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  async function call(method, url, body, cookie, entetes) {
+    const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...(entetes || {}) }, body: body ? JSON.stringify(body) : undefined });
     let j = {}; try { j = await r.json(); } catch {}
     return { status: r.status, j, setCookie: r.headers.get('set-cookie') || '' };
   }
@@ -20,7 +20,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   let r = await call('GET', '/api/health'); check('santé du serveur', r.status === 200 && r.j.ok);
   r = await call('GET', '/api/config'); check('config comité (CHB, email, Facebook)', r.j.sigle === 'CHB' && r.j.contactEmail === 'comitehabitantsbeaulieu@outlook.fr' && /facebook/.test(r.j.facebookUrl));
   r = await call('GET', '/api/content'); check('contenu refusé sans connexion (401)', r.status === 401);
-  check('premier super admin créé via ADMIN_EMAIL', getState().members.length === 1 && getState().members[0].role === 'superadmin');
+  check('premier super admin créé via ADMIN_EMAIL', getState().members.length === 1 && getState().members[0].grade === 'premier');
   check('exemples préchargés (pétanque, vide-grenier, Restos)', getState().events.length === 4 && getState().news.length === 1);
 
   // Connexion admin : lien dans les logs si email non configuré -> on passe par l'invitation interne simulée
@@ -30,7 +30,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   const raw = crypto.randomBytes(32).toString('base64url');
   getState().tokens.push({ id: 't1', memberId: getState().members[0].id, kind: 'login', tokenHash: crypto.createHash('sha256').update(raw).digest('hex'), expiresAt: Date.now() + 900000, usedAt: null });
   r = await call('POST', '/api/auth/redeem', { token: raw });
-  check('connexion par lien magique super admin', r.status === 200 && r.j.member.role === 'superadmin');
+  check('connexion par lien magique super admin', r.status === 200 && r.j.member.grade === 'premier' && r.j.member.role===undefined);
   const adminCookie = r.setCookie.split(';')[0];
   check('cookie de session HttpOnly longue durée', /HttpOnly/.test(r.setCookie) && /Max-Age=15552000/.test(r.setCookie));
   r = await call('POST', '/api/auth/redeem', { token: raw }); check('lien à usage unique (2e usage refusé)', r.status === 400);
@@ -49,7 +49,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('invitation générée, lien rendu à l’admin (secours sans email)', r.status === 200 && !!r.j.link && r.j.emailSent === false);
   const inviteToken = tokenOf(r.j.link);
   r = await call('POST', '/api/auth/redeem', { token: inviteToken });
-  check('adhérente connectée via invitation', r.status === 200 && r.j.member.role === 'adherent');
+  check('adhérente connectée via invitation', r.status === 200 && r.j.member.grade === 'adherent' && r.j.member.role===undefined);
   const marieCookie = r.setCookie.split(';')[0];
 
   // Rôles
@@ -86,8 +86,8 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   // Renvoi d'invitation + désactivation + suppression
   r = await call('POST', '/api/admin/members/' + marieId + '/invite', {}, adminCookie);
   check('renvoi d’invitation possible', r.status === 200 && !!r.j.link);
-  r = await call('PUT', '/api/admin/members/' + marieId, { role: 'admin' }, adminCookie); check('promotion admin', r.j.member.role === 'admin');
-  r = await call('PUT', '/api/admin/members/' + marieId, { role: 'adherent', active: false }, adminCookie); check('rétrogradation + désactivation', r.j.member.role === 'adherent' && r.j.member.active === false);
+  r = await call('PUT', '/api/admin/members/' + marieId, { grade: 'admin' }, adminCookie); check('promotion Admin', r.j.member.grade === 'admin');
+  r = await call('PUT', '/api/admin/members/' + marieId, { role: 'adherent', active: false }, adminCookie); check('rétrogradation + désactivation', r.j.member.grade === 'adherent' && r.j.member.role===undefined && r.j.member.active === false);
   r = await call('GET', '/api/content', null, marieCookie); check('session coupée après désactivation (401)', r.status === 401);
   r = await call('DELETE', '/api/admin/members/' + getState().members[0].id, null, adminCookie); check('admin ne peut pas se supprimer', r.status === 400);
   r = await call('DELETE', '/api/admin/members/' + marieId, null, adminCookie); check('suppression adhérent', r.status === 200);
@@ -106,7 +106,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.0 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.0' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.4.3 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.3' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -157,7 +157,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   check('nouvelle résidence reproposée ensuite (Patio du Lac)', r.j.residences.includes('Patio du Lac'));
 
   r = await call('POST', '/api/auth/redeem', { token: sophieInvite });
-  check('membre rattaché connecté, même interface (rôle adhérent)', r.status === 200 && r.j.member.role === 'adherent' && r.j.member.familyHeadName === 'Paul Martin');
+  check('membre rattaché connecté, même interface (rôle adhérent)', r.status === 200 && r.j.member.grade === 'adherent' && r.j.member.role===undefined && r.j.member.familyHeadName === 'Paul Martin');
   const sophieCookie = r.setCookie.split(';')[0];
   r = await call('GET', '/api/content', null, sophieCookie);
   check('membre rattaché accède au contenu comme tout adhérent', r.status === 200);
@@ -228,7 +228,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.0', r.j.version === '2.4.0');
+  check('santé v2.4.3', r.j.version === '2.4.3');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -528,10 +528,10 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     migrerRoles(fauxEtat)===true && fauxEtat.members[0].role==='superadmin' && fauxEtat.members[2].role==='adherent' &&
     (fauxEtat.members.push({role:'admin'}), migrerRoles(fauxEtat)===false && fauxEtat.members[3].role==='admin'));
   r = await call('GET', '/api/me', null, adminCookie);
-  check('admin actuel = super admin', r.j.member.role==='superadmin');
+  check('admin actuel = Premier de cordée, sans ancien titre exposé', r.j.member.grade==='premier' && r.j.member.role===undefined);
   r = await call('POST', '/api/admin/members', { firstName:'Lecture', lastName:'Seule', email:'lecture@test.fr', role:'admin' }, adminCookie);
   const lectureId = r.j.member.id;
-  check('nouvel admin limité créé', r.j.member.role==='admin');
+  check('nouvel Admin créé', r.j.member.grade==='admin' && r.j.member.role===undefined);
   r = await call('POST', '/api/admin/members/' + lectureId + '/invite', {}, adminCookie);
   r = await call('POST', '/api/auth/redeem', { token: tokenOf(r.j.link) });
   const lectureCookie = r.setCookie.split(';')[0];
@@ -543,7 +543,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
   r = await call('GET', '/api/admin/members', null, lectureCookie);
   check('admin limité consulte la liste des adhérents (lecture seule)', r.status===200 && r.j.members.length>0);
   r = await call('GET', '/api/admin/stats', null, lectureCookie);
-  check('admin limité consulte les statistiques', r.status===200 && r.j.superAdministrateurs>=1 && r.j.adminsLectureSeule>=1);
+  check('admin limité consulte les statistiques', r.status===200 && r.j.premiersDeCordee>=1 && r.j.admins>=1 && r.j.superAdministrateurs===undefined);
   r = await call('POST', '/api/news', { title:'Interdit' }, lectureCookie);
   check('admin publie une info', r.status===200);
   r = await call('POST', '/api/events', { title:'Interdit' }, lectureCookie);
@@ -637,15 +637,15 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     const html210 = await (await fetch(base + '/')).text();
     check('v2.1 interface : Sondages, vue adhérent, sombre, carte, camembert',
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
-      html210.includes('btn-vue-adherent') && html210.includes('data-theme="sombre"') &&
+      html210.includes('select-vue-simulee') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.0') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.4') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
   }
 
-  // ---- v2.4.0 : architecture cordée ----
+  // ---- v2.4.2 : architecture cordée ----
   {
     const { migrerCordee } = require('../server.js');
     const avant = { members:[
@@ -704,6 +704,148 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html24.includes('Responsable des admissions') && !html24.includes('btn-presentation'));
   }
 
+
+  // ---- v2.4.2 : grade unique, Compagnon enregistré, anciens titres retirés ----
+  r = await call('POST','/api/admin/members',{firstName:'Gerald',lastName:'Test',email:'gerald.cordee@test.fr',grade:'compagnon'},adminCookie);
+  check('v2.4.2 création directe en Compagnon de cordée', r.status===200 && r.j.member.grade==='compagnon' && r.j.member.role===undefined);
+  const geraldId=r.j.member.id;
+  r = await call('PUT','/api/admin/members/'+geraldId,{firstName:'Gerald',grade:'adherent'},adminCookie);
+  check('v2.4.2 fiche : passage Adhérent enregistré', r.status===200 && r.j.member.grade==='adherent');
+  r = await call('PUT','/api/admin/members/'+geraldId,{grade:'compagnon',postes:['secretaire']},adminCookie);
+  check('v2.4.2 fiche : Compagnon de cordée enregistré (grade + poste)',
+    r.status===200 && r.j.member.grade==='compagnon' && r.j.member.postes.includes('secretaire') &&
+    getState().members.find(m=>m.id===geraldId).grade==='compagnon');
+  r = await call('GET','/api/admin/members',null,adminCookie);
+  check('v2.4.2 liste : badge grade Compagnon, aucun ancien titre exposé',
+    r.j.members.some(m=>m.id===geraldId && m.grade==='compagnon') &&
+    !JSON.stringify(r.j).match(/super ?adh|superadmin|super admin/i));
+  r = await call('GET','/api/admin/stats',null,adminCookie);
+  check('v2.4.2 statistiques par grade cordée',
+    r.status===200 && r.j.compagnonsDeCordee>=1 && r.j.premiersDeCordee>=1 && r.j.superAdministrateurs===undefined);
+  r = await call('PUT','/api/admin/identite',{smileyAdmin:'🦉'},adminCookie);
+  check('v2.4.2 smiley admin libre dans la grande liste', r.status===200 && r.j.association.smileyAdmin==='🦉');
+  r = await call('PUT','/api/admin/identite',{smileyAdmin:'pas un smiley'},adminCookie);
+  check('v2.4.2 smiley admin texte refusé', r.status===400);
+  r = await call('PUT','/api/admin/identite',{smileyAdmin:'🧩'},adminCookie);
+  {
+    const html241 = await (await fetch(base + '/')).text();
+    check('v2.4.2 interface : grade unique, Compagnon proposé, filtre grade, grand choix smileys',
+      html241.includes("optionsGrade(m.grade)") && html241.includes('★ Compagnon de cordée') &&
+      html241.includes('filtre-grade') && html241.includes('id-smiley-picker') &&
+      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.4'));
+    check('v2.4.2 interface : aucun ancien titre visible',
+      !/Super admin|super administrateur|super adhérent|m-role|-role\\'/.test(html241));
+  }
+
+  // ---- v2.4.2 : vues simulées root seul, restreintes côté serveur ----
+  {
+    const sim=(vue)=>({'x-vue-simulee':vue});
+    r = await call('GET','/api/content',null,adminCookie);
+    check('v2.4.2 root réel : sélecteur autorisé, pas de simulation', r.j.peutSimulerVues===true && r.j.vueSimulee===null && r.j.me.estPrincipal===true);
+    for (const vue of ['premier','compagnon','adherent','visiteur']) {
+      r = await call('GET','/api/content',null,adminCookie,sim(vue));
+      check('v2.4.2 root simule la vue '+vue, r.status===200 && r.j.vueSimulee===vue && r.j.me.grade===vue && r.j.me.estPrincipal===false && r.j.peutSimulerVues===true);
+      r = await call('GET','/api/admin/utilisation',null,adminCookie,sim(vue));
+      check('v2.4.2 utilisation invisible en vue '+vue+' (403)', r.status===403);
+    }
+    r = await call('GET','/api/admin/members',null,adminCookie,sim('adherent'));
+    check('v2.4.2 vue Adhérent : liste adhérents refusée (403)', r.status===403);
+    r = await call('POST','/api/events',{title:'Interdit simulé'},adminCookie,sim('adherent'));
+    check('v2.4.2 vue Adhérent : publication refusée (403)', r.status===403);
+    r = await call('GET','/api/admin/members',null,adminCookie,sim('compagnon'));
+    check('v2.4.2 vue Compagnon : liste adhérents autorisée', r.status===200);
+    r = await call('PUT','/api/admin/identite',{smileyAdmin:'🧩'},adminCookie,sim('compagnon'));
+    check('v2.4.2 vue Compagnon : identité réservée Premier (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{smileyAdmin:'🧩'},adminCookie,sim('premier'));
+    check('v2.4.2 vue Premier : identité autorisée', r.status===200);
+    r = await call('GET','/api/content',null,adminCookie,sim('visiteur'));
+    check('v2.4.2 vue Visiteur : aucun privé, aucune proposition/question/sondage',
+      r.j.proposals.length===0 && r.j.questions.length===0 && r.j.polls.length===0 &&
+      r.j.events.every(e=>e.visibilite==='ouvert') && r.j.news.every(n=>n.visibilite==='ouvert') &&
+      r.j.demandesAdhesion===0 && !JSON.stringify(r.j).includes('etageSuperieur'));
+    r = await call('POST','/api/proposals',{title:'Interdit visiteur'},adminCookie,sim('visiteur'));
+    check('v2.4.2 vue Visiteur : action connectée refusée (403)', r.status===403);
+    // Non-root (Gérald, Compagnon) : refus serveur, aucun sélecteur
+    r = await call('POST','/api/admin/members/'+geraldId+'/invite',{},adminCookie);
+    const geraldInvite=tokenOf(r.j.link);
+    r = await call('POST','/api/auth/redeem',{token:geraldInvite});
+    const geraldCookie=r.setCookie.split(';')[0];
+    check('v2.4.2 Compagnon connecté sans sélecteur de vues', r.status===200 && r.j.member.grade==='compagnon');
+    r = await call('GET','/api/content',null,geraldCookie);
+    check('v2.4.2 non-root : peutSimulerVues faux', r.j.peutSimulerVues===false && r.j.vueSimulee===null);
+    r = await call('GET','/api/content',null,geraldCookie,sim('adherent'));
+    check('v2.4.2 non-root : simulation refusée côté serveur (403)', r.status===403);
+    r = await call('GET','/api/me',null,geraldCookie,sim('visiteur'));
+    check('v2.4.2 non-root : simulation refusée sur /api/me (403)', r.status===403);
+    // Compte réel inchangé après simulations
+    const rootReel=getState().members[0];
+    check('v2.4.2 compte root réel inchangé (Premier, email intact)',
+      rootReel.grade==='premier' && rootReel.email==='admin@test.fr');
+    r = await call('GET','/api/admin/utilisation',null,adminCookie);
+    check('v2.4.2 retour root : utilisation de nouveau visible', r.status===200);
+    const html242 = await (await fetch(base + '/')).text();
+    check('v2.4.2 interface : sélecteur 4 vues + retour root, anciennes vues retirées',
+      html242.includes('select-vue-simulee') && html242.includes('Vue Premier de cordée') &&
+      html242.includes('Vue Compagnon de cordée') && html242.includes('Vue Adhérent') &&
+      html242.includes('Vue Visiteur') && html242.includes('btn-retour-root') &&
+      !html242.includes('btn-vue-adherent') && !html242.includes('vos actions restent'));
+  }
+
+
+  // ---- v2.4.3 : carte identité dans Infos, suppression logo -> Nouici ----
+  {
+    const sim=(vue)=>({'x-vue-simulee':vue});
+    r = await call('GET','/api/public');
+    check('v2.4.3 logo CHB conservé par défaut', r.j.association.logoMode==='chb' && r.j.association.logoUrl==='/logo-chb.png');
+    r = await call('PUT','/api/admin/identite',{supprimerLogo:true},adminCookie,sim('compagnon'));
+    check('v2.4.3 Compagnon : identité refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{supprimerLogo:true},adminCookie,sim('adherent'));
+    check('v2.4.3 Adhérent : identité refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{supprimerLogo:true},adminCookie,sim('visiteur'));
+    check('v2.4.3 Visiteur : identité refusée côté serveur (403)', r.status===403);
+    const png1='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+    r = await call('PUT','/api/admin/identite',{logoData:png1},adminCookie,sim('premier'));
+    check('v2.4.3 Premier : logo personnalisé enregistré', r.status===200 && r.j.association.logoMode==='perso' && r.j.association.logoUrl==='/api/logo-association');
+    r = await call('PUT','/api/admin/identite',{supprimerLogo:true},adminCookie,sim('premier'));
+    check('v2.4.3 suppression logo : repli Nouici bleu et blanc, jamais vide',
+      r.status===200 && r.j.association.logoMode==='nouici' && r.j.association.logoUrl==='/logo-nouici-bleu-blanc.png' && getState().association.logoData===null);
+    r = await call('GET','/api/public');
+    check('v2.4.3 visiteur voit le logo Nouici par défaut après suppression', r.j.association.logoUrl==='/logo-nouici-bleu-blanc.png');
+    const logoDefaut = await fetch(base + '/logo-nouici-bleu-blanc.png');
+    check('v2.4.3 fichier logo Nouici bleu et blanc servi', logoDefaut.status===200 && (logoDefaut.headers.get('content-type')||'').includes('image/png'));
+    r = await call('PUT','/api/admin/identite',{logoMode:'chb'},adminCookie);
+    check('v2.4.3 Premier/root : logo du CHB remis', r.status===200 && r.j.association.logoMode==='chb' && r.j.association.logoUrl==='/logo-chb.png');
+    const html243 = await (await fetch(base + '/')).text();
+    const posInfos = html243.indexOf("onglet-infos");
+    const posCarte = html243.indexOf('carteIdentite()');
+    check('v2.4.3 interface : carte identité dans Infos, Premier seulement, suppression Nouici',
+      html243.includes('function carteIdentite()') && html243.includes("DATA.me.grade!=='premier'") &&
+      html243.includes('btn-logo-supprimer') && html243.includes('logo Nouici bleu et blanc s’affiche par défaut') &&
+      posCarte > posInfos);
+  }
+
+  // ---- v2.4.4 : bouton identité visuelle, panneau fermé par défaut ----
+  {
+    const html244 = await (await fetch(base + '/')).text();
+    check('v2.4.4 interface : bouton Modifier l’identité visuelle, panneau fermé par défaut',
+      html244.includes('btn-identite-ouvrir') && html244.includes('Modifier l’identité visuelle') &&
+      html244.includes('PANNEAU_IDENTITE_OUVERT=false') &&
+      html244.includes('panneau-identite') &&
+      !html244.includes('<details class="formulaire" open><summary>🎨 Logo et couleurs'));
+    check('v2.4.4 interface : ouverture au clic et bouton Refermer',
+      html244.includes('PANNEAU_IDENTITE_OUVERT=!PANNEAU_IDENTITE_OUVERT;rendre()') &&
+      html244.includes('btn-identite-fermer') && html244.includes('PANNEAU_IDENTITE_OUVERT=false;rendre()'));
+    check('v2.4.4 interface : bouton et panneau réservés au Premier de cordée',
+      html244.includes("function carteIdentite(){\n  if(!DATA||!DATA.me||DATA.me.grade!=='premier')return '';") &&
+      html244.includes('v2.4.4'));
+    const sim=(vue)=>({'x-vue-simulee':vue});
+    r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('compagnon'));
+    check('v2.4.4 Compagnon : identité toujours refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('adherent'));
+    check('v2.4.4 Adhérent : identité toujours refusée côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('visiteur'));
+    check('v2.4.4 Visiteur : identité toujours refusée côté serveur (403)', r.status===403);
+  }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');
   srv.close(); try { fs.unlinkSync(process.env.DATA_FILE); } catch {} try { fs.unlinkSync(process.env.DATA_FILE.replace(/\.json$/,'')+'-media.json'); } catch {}
