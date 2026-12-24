@@ -106,7 +106,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.3 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.3' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.4.6 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.6' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -228,7 +228,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.3', r.j.version === '2.4.3');
+  check('santé v2.4.6', r.j.version === '2.4.6');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -639,7 +639,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('select-vue-simulee') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.4') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.6') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
@@ -732,9 +732,12 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4.2 interface : grade unique, Compagnon proposé, filtre grade, grand choix smileys',
       html241.includes("optionsGrade(m.grade)") && html241.includes('★ Compagnon de cordée') &&
       html241.includes('filtre-grade') && html241.includes('id-smiley-picker') &&
-      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.4'));
+      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.6'));
     check('v2.4.2 interface : aucun ancien titre visible',
       !/Super admin|super administrateur|super adhérent|m-role|-role\\'/.test(html241));
+    check('v2.4.6 interface : smiley de l’association, générique',
+      html241.includes('Smiley actuel de l’association') && html241.includes('badge smiley de l’association') &&
+      !/Smiley actuel du (club|comité)|badge smiley du (club|comité)/i.test(html241));
   }
 
   // ---- v2.4.2 : vues simulées root seul, restreintes côté serveur ----
@@ -837,7 +840,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html244.includes('btn-identite-fermer') && html244.includes('PANNEAU_IDENTITE_OUVERT=false;rendre()'));
     check('v2.4.4 interface : bouton et panneau réservés au Premier de cordée',
       html244.includes("function carteIdentite(){\n  if(!DATA||!DATA.me||DATA.me.grade!=='premier')return '';") &&
-      html244.includes('v2.4.4'));
+      html244.includes('v2.4.6'));
     const sim=(vue)=>({'x-vue-simulee':vue});
     r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('compagnon'));
     check('v2.4.4 Compagnon : identité toujours refusée côté serveur (403)', r.status===403);
@@ -845,6 +848,58 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4.4 Adhérent : identité toujours refusée côté serveur (403)', r.status===403);
     r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('visiteur'));
     check('v2.4.4 Visiteur : identité toujours refusée côté serveur (403)', r.status===403);
+  }
+
+  // ---- v2.4.5 : aperçu couleurs, fonds identité, émojis façon WhatsApp ----
+  {
+    const html245 = await (await fetch(base + '/')).text();
+    const mEmoji = html245.match(/var ICONES_TXT=`([\s\S]*?)`;/);
+    const lignesEmoji = mEmoji ? mEmoji[1].trim().split('\n') : [];
+    const catsEmoji = {};
+    lignesEmoji.forEach(l=>{const c=l.split('|')[2];catsEmoji[c]=(catsEmoji[c]||0)+1});
+    check('v2.4.5 émojis : 2 098 émojis, 9 catégories façon WhatsApp',
+      lignesEmoji.length===2098 && Object.keys(catsEmoji).length===9 &&
+      html245.includes('Visages & émotions') && html245.includes('Personnes & gestes') &&
+      html245.includes('Drapeaux') && html245.includes('2 098 émojis'));
+    check('v2.4.5 émojis : gestes et drapeaux cherchables en français',
+      lignesEmoji.some(l=>l.startsWith('👍|')) && lignesEmoji.some(l=>l.includes('drapeau : France')) &&
+      lignesEmoji.some(l=>l.includes('main')) && lignesEmoji.some(l=>l.startsWith('🇫🇷|')));
+    check('v2.4.5 interface : aperçu couleurs en direct dans le panneau identité',
+      html245.includes('apercu-identite') && html245.includes('Aperçu en direct') &&
+      html245.includes('apercu-pastille1') && html245.includes("champ.oninput") &&
+      html245.includes('refermer sans enregistrer rétablit les couleurs actuelles'));
+    check('v2.4.5 interface : deux couleurs = fonds de toute l’application',
+      html245.includes('background:var(--id-fond)') &&
+      html245.includes('linear-gradient(135deg,var(--id1-fonce),var(--id2-fonce)') &&
+      html245.includes('nav button.actif{background:var(--id-fond2)') &&
+      html245.includes('.btn{background:var(--id1-fonce)') &&
+      html245.includes('body[data-theme="sombre"]{background:var(--id-fond-sombre)'));
+    check('v2.4.5 interface : contraste calculé au moins 4,5 avec le blanc',
+      html245.includes('function foncerPourBlanc') && html245.includes('contraste(c,[255,255,255])<4.5') &&
+      html245.includes('function appliquerIdentite'));
+    r = await call('PUT','/api/admin/identite',{smileyAdmin:'🇫🇷'},adminCookie);
+    check('v2.4.5 smiley drapeau accepté par le serveur', r.status===200 && r.j.association.smileyAdmin==='🇫🇷');
+    r = await call('PUT','/api/admin/identite',{smileyAdmin:'🧩',couleur1:'#ffcc00',couleur2:'#00ccff'},adminCookie);
+    check('v2.4.5 couleurs claires enregistrées par Premier de cordée',
+      r.status===200 && r.j.association.couleur1==='#ffcc00' && r.j.association.couleur2==='#00ccff');
+    const sim245=(vue)=>({'x-vue-simulee':vue});
+    r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim245('compagnon'));
+    check('v2.4.5 Compagnon : couleurs toujours refusées côté serveur (403)', r.status===403);
+    r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim245('visiteur'));
+    check('v2.4.5 Visiteur : couleurs toujours refusées côté serveur (403)', r.status===403);
+    check('v2.4.6 interface : sélecteurs couleur grandes pastilles visibles sur mobile Android',
+      html245.includes('input[type=color]{-webkit-appearance:none;appearance:none;height:60px') &&
+      html245.includes('input[type=color]::-webkit-color-swatch') &&
+      html245.includes('pastille-couleur1') && html245.includes('touchez la grande pastille pour changer'));
+    check('v2.4.6 interface : grille émojis contenue, séquences longues réduites, mobile 5 colonnes',
+      html245.includes('grid-template-columns:repeat(5,minmax(0,1fr))') &&
+      html245.includes('.picker-grille button.longue{font-size:19px}') &&
+      html245.includes('.picker-grille button.tres-longue{font-size:15px}') &&
+      html245.includes('overflow-x:hidden') && html245.includes('tres-longue'));
+    check('v2.4.6 interface : bouton identité net, onglets opaques sans superposition',
+      html245.includes('#btn-identite-ouvrir{position:relative;z-index:1;background:linear-gradient') &&
+      html245.includes('nav{position:sticky;top:0;z-index:30;background:#fff') &&
+      html245.includes('PANNEAU_IDENTITE_OUVERT=false'));
   }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');

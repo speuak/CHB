@@ -4,8 +4,8 @@
    Adhérent, Visiteur), restreintes côté serveur, retour root évident.
    v2.4.1 : libellés cordée partout, grade unique dans les fiches (Compagnon de cordée proposé et enregistré), anciens titres retirés de l'interface.
    v2.4.0 : architecture cordée (24 décembre 2026) — Premier de cordée
-   (étoile or), Compagnon de cordée (étoile argent), Admin (smiley du
-   club, droits cochés), Adhérent, Visiteur public (Infos, Calendrier
+   (étoile or), Compagnon de cordée (étoile argent), Admin (smiley de
+   l’association, droits cochés), Adhérent, Visiteur public (Infos, Calendrier
    non privé, Newsletter publique réglable) ; postes admissions /
    secrétaire / trésorier ; logo et deux couleurs d'identité ; QR code
    pour tout le monde vers la vue Visiteur ; événements et infos privés
@@ -74,7 +74,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.4.3';
+const VERSION = '2.4.6';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -109,7 +109,7 @@ const cleanDateJour=(v)=>{const d=clean(v,10);return /^\d{4}-\d{2}-\d{2}$/.test(
 const cleanIcone = (v) => {
   const t = String(v == null ? '' : v).trim();
   if (!t || t.length > 16) return '';
-  return /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f#*0-9]+$/u.test(t) ? t : '';
+  return /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f\u{E0020}-\u{E007E}#*0-9]+$/u.test(t) ? t : '';
 };
 
 /* ---------- v2.0.0 : newsletter PDF + photos ----------
@@ -347,7 +347,7 @@ const estPremier = (m) => !!m && (estRoot(m) || m.grade === 'premier');
 const estCompagnon = (m) => !!m && m.grade === 'compagnon';
 const estCordee = (m) => estPremier(m) || estCompagnon(m);
 const aDroit = (m,d) => estCordee(m) || estRoot(m) || (!!m && m.role==='admin' && !!(m.droitsAdmin&&m.droitsAdmin[d]));
-const cleanSmiley = (v) => { const t=String(v==null?'':v).trim(); if(!t||t.length>32) return ''; return /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f#*0-9]+$/u.test(t) ? t : ''; };
+const cleanSmiley = (v) => { const t=String(v==null?'':v).trim(); if(!t||t.length>32) return ''; return /^[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f\u{E0020}-\u{E007E}#*0-9]+$/u.test(t) ? t : ''; };
 const cleanCouleur = (v,defaut) => /^#[0-9a-fA-F]{6}$/.test(clean(v,7)) ? clean(v,7).toLowerCase() : defaut;
 const cleanVisibilite = (v) => v === 'ouvert' ? 'ouvert' : 'prive';
 const LOGO_DEFAUT_NOUICI = '/logo-nouici-bleu-blanc.png';
