@@ -74,7 +74,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const SESSION_DAYS = 180;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 15;
-const VERSION = '2.4.7';
+const VERSION = '2.4.9';
 
 const id = () => crypto.randomUUID();
 const now = () => Date.now();
@@ -322,7 +322,9 @@ function migrerRoles(st) {
 const GRADES = ['premier','compagnon','admin','adherent'];
 const POSTES = ['admissions','secretaire','tresorier'];
 const DROITS_ADMIN = ['publier','sondages','newsletter','repondre','admissions','voirAdherents'];
-const SMILEYS_ADMIN = ['⚽','🩰','🎸','📚','🎨','🏀','🎭','🌿','🎾','🚴','🎤','🍳','🧩','🌻'];
+const SMILEYS_ADMIN = ['😀','⚽','🩰','🎸','📚','🎨','🏀','🎭','🌿','🎾','🚴','🎤','🍳','🧩','🌻'];
+const SMILEY_ADMIN_DEFAUT = '😀'; // v2.4.8 : il en faut un par défaut
+const ANCIENS_SMILEYS_ADMIN_DEFAUT = ['🧩','🌊']; // anciens défauts, remplacés une fois par 😀
 const cleanGrade = (g) => GRADES.includes(g) ? g : 'adherent';
 const roleDepuisGrade = (g) => (g==='premier'||g==='compagnon') ? 'superadmin' : g;
 const gradeDepuisRole = (r) => r==='superadmin' ? 'compagnon' : cleanGrade(r);
@@ -411,7 +413,7 @@ function identiteAssociation(){
   const a = state.association || {};
   const mode = modeLogo(a);
   return { couleur1: cleanCouleur(a.couleur1,'#4a2390'), couleur2: cleanCouleur(a.couleur2,'#7c4dff'),
-    smileyAdmin: cleanSmiley(a.smileyAdmin) || '🧩',
+    smileyAdmin: cleanSmiley(a.smileyAdmin) || SMILEY_ADMIN_DEFAUT,
     newsletterPublique: a.newsletterPublique !== false,
     denomination: formesDenomination(a.denomination || { mot:'association', article:'auto' }),
     logoMode: mode,
@@ -426,8 +428,17 @@ const peutAdmissions = (m) => estPremier(m) || (!!m && ((m.postes||[]).includes(
 // aucune cotisation. Xavier (root) et Marielle Lafont : Premier de cordée.
 function migrerCordee(st){
   let change=false;
-  if(!st.association){ st.association={ couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } }; change=true; }
+  if(!st.association){ st.association={ couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:SMILEY_ADMIN_DEFAUT, smileyAdminChoisi:false, newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } }; change=true; }
   if(!st.association.denomination){ st.association.denomination={ mot:'association', article:'auto' }; change=true; } // défaut générique « association », même pour le comité : le Premier de cordée le modifie dans l'identité visuelle
+  // v2.4.8 : smiley Admin par défaut 😀. On remplace une seule fois
+  // l'ancien défaut (🧩 ou 🌊) ou l'absence de smiley ; tout autre
+  // smiley déjà en base est un choix explicite, conservé tel quel.
+  // Le marqueur protège ensuite un choix explicite de 🧩 ou 🌊.
+  if(st.association.smileyAdminChoisi===undefined){
+    const actuel=cleanSmiley(st.association.smileyAdmin);
+    if(!actuel || ANCIENS_SMILEYS_ADMIN_DEFAUT.includes(actuel)) st.association.smileyAdmin=SMILEY_ADMIN_DEFAUT;
+    st.association.smileyAdminChoisi=true; change=true;
+  }
   if(!st.association.logoMode){ st.association.logoMode=st.association.logoData?'perso':'chb'; change=true; }
   if(!st.etageSuperieur){ st.etageSuperieur={ actif:false }; change=true; } // caché, serveur seulement, jamais exposé par l'API
   (st.members||[]).forEach(m=>{
@@ -465,7 +476,7 @@ function seedState() {
     enfants: [], // enfants rattachés à un adhérent : ni compte, ni cotisation, ni propriétaire/locataire
     cotisations: {}, // { '2027': { memberId: { paye, date, montant } } }
     usage: {}, // suivi d'utilisation par compte, visible du seul compte principal
-    association: { couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:'🧩', newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } },
+    association: { couleur1:'#4a2390', couleur2:'#7c4dff', smileyAdmin:SMILEY_ADMIN_DEFAUT, smileyAdminChoisi:false, newsletterPublique:true, logoData:null, logoMode:'chb', denomination:{ mot:'association', article:'auto' } },
     etageSuperieur: { actif:false }, // caché, déblocable côté serveur seulement
     news: [{ id: id(), title: 'Bienvenue au comité des habitants de Beaulieu', body: 'Adhésion : 15 € par personne, 20 € par famille. Elle couvre l’assurance, les statuts et les frais de base. Objectif : une animation par trimestre pour faire vivre le quartier.', createdAt: t }],
   };
@@ -672,7 +683,22 @@ app.use('/api/admin/media', express.json({ limit: '14mb' })); // PDF 8 Mo / imag
 app.use('/api/questions', express.json({ limit: '8mb' }));
 app.use('/api/events', express.json({ limit: '8mb' })); // photo d'événement adhérent // photo de signalement 5 Mo + vignette en base64
 app.use('/api/admin/members/import', express.json({ limit: '8mb' }));
+// v2.4.9 : le logo (500 Ko max, ~667 Ko en base64) dépasse la limite
+// globale de 200 Ko ci-dessous : sans cette ligne, tout logo de plus
+// d'environ 150 Ko échouait en 413 avant même d'atteindre la route.
+app.use('/api/admin/identite', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '200kb' }));
+app.use((err, req, res, next) => {
+  if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+    return res.status(413).json({ error: req.path === '/api/admin/identite'
+      ? 'Logo trop lourd pour être envoyé : choisissez une image plus légère, elle sera réduite automatiquement avant envoi.'
+      : 'Fichier trop lourd pour être envoyé : choisissez un fichier plus léger.' });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Envoi illisible : vérifiez le fichier choisi, puis réessayez.' });
+  }
+  return next(err);
+});
 // Logo Nouici par défaut embarqué en base64 : la poussée GitHub texte ne transporte pas le PNG binaire.
 const LOGO_NOUICI_PNG = Buffer.from([
   'iVBORw0KGgoAAAANSUhEUgAAAhUAAAIVCAIAAADphpopAAEAAElEQVR4nOz9d5hl533fCb4nh5tzrFs5dld1qM4NogGQAAiABAlm',
@@ -2532,32 +2558,50 @@ app.delete('/api/admin/reminders/:id', requireAuth, requireAdmin, async (req, re
 
 /* ---------- v2.4.0 : identité, postes, grades ---------- */
 app.put('/api/admin/identite', requireAuth, requirePremier, async (req,res)=>{
+  // v2.4.9 : tout est validé AVANT de modifier l'état, pour qu'un logo
+  // refusé n'enregistre pas au passage couleurs/dénomination/smiley.
+  const corps = req.body || {};
+  let smiley;
+  if(corps.smileyAdmin!==undefined){
+    smiley=cleanSmiley(corps.smileyAdmin);
+    if(!smiley) return res.status(400).json({error:'Smiley invalide : choisissez un smiley dans la liste, puis réenregistrez.'});
+  }
+  let denom;
+  if(corps.denomination!==undefined){
+    denom=cleanDenomination(corps.denomination);
+    if(!denom) return res.status(400).json({error:'Dénomination invalide : un seul mot en lettres (association, club, comité, amicale…), 30 caractères maximum, sans chiffres ni symboles.'});
+  }
+  for(const champ of ['couleur1','couleur2']){
+    if(corps[champ]!==undefined && !/^#[0-9a-fA-F]{6}$/.test(String(corps[champ])))
+      return res.status(400).json({error:'Couleur invalide : choisissez la couleur avec la grande pastille, puis réenregistrez.'});
+  }
+  let logoData;
+  if(corps.logoData!==undefined && corps.logoData!==null && corps.supprimerLogo!==true
+     && corps.logoMode!=='chb' && corps.logoMode!=='nouici'){
+    const brut=String(corps.logoData||'');
+    const m=/^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(brut);
+    if(!m) return res.status(400).json({error:'Format de logo non accepté : choisissez une image PNG, JPEG, WebP ou GIF (pas un PDF, pas un SVG).'});
+    let octets;
+    try{ octets=Buffer.from(m[2],'base64').length; }catch(e){ octets=0; }
+    if(!octets) return res.status(400).json({error:'Logo illisible : le fichier semble abîmé, choisissez une autre image.'});
+    if(octets>500000) return res.status(413).json({error:'Logo trop lourd après réduction ('+Math.round(octets/1000)+' Ko, maximum 500 Ko) : choisissez une image plus petite ou plus simple.'});
+    logoData=brut;
+  }
   state.association = state.association || {};
   const a=state.association;
-  if(req.body.couleur1!==undefined) a.couleur1=cleanCouleur(req.body.couleur1,a.couleur1||'#4a2390');
-  if(req.body.couleur2!==undefined) a.couleur2=cleanCouleur(req.body.couleur2,a.couleur2||'#7c4dff');
-  if(req.body.smileyAdmin!==undefined){
-    const smiley=cleanSmiley(req.body.smileyAdmin);
-    if(!smiley) return res.status(400).json({error:'Choisissez un smiley dans la liste'});
-    a.smileyAdmin=smiley;
-  }
-  if(req.body.newsletterPublique!==undefined) a.newsletterPublique=!!req.body.newsletterPublique;
-  if(req.body.denomination!==undefined){
-    const denom=cleanDenomination(req.body.denomination);
-    if(!denom) return res.status(400).json({error:'Dénomination invalide : un mot en lettres (association, club, comité, amicale…), 30 caractères maximum'});
-    a.denomination=denom;
-  }
-  if(req.body.supprimerLogo===true || req.body.logoData===null){
+  if(corps.couleur1!==undefined) a.couleur1=cleanCouleur(corps.couleur1,a.couleur1||'#4a2390');
+  if(corps.couleur2!==undefined) a.couleur2=cleanCouleur(corps.couleur2,a.couleur2||'#7c4dff');
+  if(smiley!==undefined){ a.smileyAdmin=smiley; a.smileyAdminChoisi=true; } // choix explicite du Premier de cordée, jamais écrasé par la migration
+  if(corps.newsletterPublique!==undefined) a.newsletterPublique=!!corps.newsletterPublique;
+  if(denom!==undefined) a.denomination=denom;
+  if(corps.supprimerLogo===true || corps.logoData===null){
     // Suppression du logo de l'association : jamais de vide, repli sur
     // le logo Nouici bleu et blanc par défaut.
     a.logoData=null; a.logoMode='nouici';
-  } else if(req.body.logoMode==='chb' || req.body.logoMode==='nouici'){
-    a.logoData=null; a.logoMode=req.body.logoMode;
-  } else if(req.body.logoData!==undefined){
-    const brut=String(req.body.logoData||'');
-    if(brut.length>700000 || !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(brut))
-      return res.status(400).json({error:'Logo invalide ou trop lourd (500 Ko maximum, PNG/JPEG/WebP/GIF)'});
-    a.logoData=brut; a.logoMode='perso';
+  } else if(corps.logoMode==='chb' || corps.logoMode==='nouici'){
+    a.logoData=null; a.logoMode=corps.logoMode;
+  } else if(logoData!==undefined){
+    a.logoData=logoData; a.logoMode='perso';
   }
   await save(); res.json({ok:true,association:identiteAssociation()});
 });
@@ -3697,4 +3741,4 @@ if (require.main === module) {
   initDb().then(() => app.listen(PORT, () => console.log('Comité de Beaulieu v' + VERSION + ' sur le port ' + PORT)))
     .catch(e => { console.error('Démarrage impossible :', e.message); process.exit(1); });
 }
-module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, migrerCordee, VUES_SIMULEES, membreSimule, estPremier, estCompagnon, appliquerGrade, libelleGrade, cleanSmiley, roleDepuisGrade, gradeDepuisRole, peutAdmissions, responsablesAdmissions, identiteAssociation, cleanDenomination, formesDenomination, genreDenomination, denominationActuelle, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };
+module.exports = { app, initDb, estPublie, cleanPublishAt, traiterRappels, getState: () => state, sendEmail, emailConfig, normalizeResidence, normalizeCommissions, commissionsConnues, cleanRole, estAdminRole, estSuperAdmin, migrerRoles, migrerCordee, VUES_SIMULEES, membreSimule, estPremier, estCompagnon, appliquerGrade, libelleGrade, cleanSmiley, SMILEY_ADMIN_DEFAUT, roleDepuisGrade, gradeDepuisRole, peutAdmissions, responsablesAdmissions, identiteAssociation, cleanDenomination, formesDenomination, genreDenomination, denominationActuelle, membresCibles, cleanTarget, EVENT_THEMES, cleanIcone, VERSION, MEDIA_LIMITS, detectMime, canSeeMedia, getMedia: () => mediaItems };

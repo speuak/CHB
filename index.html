@@ -249,7 +249,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   </section>
 
   <footer>
-    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.7<br>
+    Comité des Habitants Monteux le lac (CHB) — organisation à but non lucratif, Monteux 84170 · v2.4.9<br>
     <a id="lien-fb" href="#" target="_blank" rel="noopener">Page Facebook <span data-denom="de">de l’association</span></a> ·
     <a id="contact-mail2" href="mailto:comitehabitantsbeaulieu@outlook.fr">comitehabitantsbeaulieu@outlook.fr</a>
   </footer>
@@ -262,13 +262,18 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
 var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null, VOIR_PASSES=false, PANNEAU_IDENTITE_OUVERT=false; /* calendrier : false = à venir, true = passés (tous conservés, sans limite) */ /* null = vue root réelle ; 'premier'|'compagnon'|'adherent'|'visiteur' : vue simulée, root seul, restreinte côté serveur */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
+function msg(t,duree){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(function(){m.style.display='none'},duree||4500)}
+function msgErreur(t){msg(t,10000)}
 function dateFr(d){if(!d)return'Date à confirmer';var p=String(d).slice(0,10).split('-');if(p.length!==3)return esc(d);return p[2]+'/'+p[1]+'/'+p[0]}
 async function api(method,url,body){
   var entetes={'content-type':'application/json'};if(VUE_SIMULEE)entetes['x-vue-simulee']=VUE_SIMULEE;
   var r=await fetch(url,{method:method,headers:entetes,body:body?JSON.stringify(body):undefined});
   var j={};try{j=await r.json()}catch(e){}
-  if(!r.ok)throw new Error(j.error||'Erreur, réessayez');
+  if(!r.ok)throw new Error(j.error||(r.status===413?'Fichier trop lourd pour être envoyé : choisissez un fichier plus léger.'
+    :r.status===401?'Session expirée : reconnectez-vous avec le lien reçu par mail, puis réessayez.'
+    :r.status===403?'Action réservée : votre grade ne permet pas cette modification.'
+    :r.status>=500?'Le serveur a rencontré un problème : rien n’a été enregistré, réessayez dans un moment.'
+    :'Envoi refusé (code '+r.status+') : vérifiez les champs, puis réessayez.'));
   return j;
 }
 
@@ -306,7 +311,7 @@ function datesEvenement(e){
 }
 function optionsGrade(sel){return [['premier','★ Premier de cordée'],['compagnon','★ Compagnon de cordée'],['admin','Admin'],['adherent','Adhérent']].map(function(g){return '<option value="'+g[0]+'"'+(sel===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')}
 /* v2.4.0 cordée */
-function smileyAdmin(){return (DATA&&DATA.association&&DATA.association.smileyAdmin)||(PUBLIC&&PUBLIC.association&&PUBLIC.association.smileyAdmin)||'🧩'}
+function smileyAdmin(){return (DATA&&DATA.association&&DATA.association.smileyAdmin)||(PUBLIC&&PUBLIC.association&&PUBLIC.association.smileyAdmin)||'😀'}
 
 /* v2.4.7 : dénomination configurable (association, club, comité,
    amicale…) définie par le Premier de cordée dans l'identité
@@ -460,6 +465,42 @@ async function preparerPhotoInput(input){
   var f=input&&input.files&&input.files[0];if(!f)return {};
   var p=await preparerImage(f);
   return {imageBase64:p.dataBase64,thumbBase64:p.thumbBase64,imageFilename:p.filename};
+}
+
+/* v2.4.9 : logo réduit/compressé sur l'appareil avant envoi.
+   Un PNG ordinaire (souvent > 500 Ko, et > 200 Ko dès ~150 Ko en base64)
+   passe ainsi sans erreur : max 1024 px, WebP/PNG en gardant la
+   transparence, jusqu'à tenir sous 450 Ko. */
+async function preparerLogo(file){
+  var MAX=450000;
+  if(file.size>25*1024*1024)throw new Error('Logo beaucoup trop lourd ('+Math.round(file.size/1048576)+' Mo) : choisissez une image de moins de 25 Mo, elle sera réduite automatiquement.');
+  if(file.type&&file.type.indexOf('image/')!==0)throw new Error('Ce fichier n’est pas une image : choisissez un logo en PNG, JPEG, WebP ou GIF.');
+  if(file.size<=MAX&&['image/png','image/jpeg','image/webp','image/gif'].indexOf(file.type)>=0){
+    return await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error('Logo illisible : le fichier semble abîmé, choisissez une autre image.'))};r.readAsDataURL(file)});
+  }
+  var bmp;
+  try{bmp=await createImageBitmap(file)}catch(e){
+    bmp=await new Promise(function(res,rej){var img=new Image(),url=URL.createObjectURL(file);
+      img.onload=function(){URL.revokeObjectURL(url);res(img)};
+      img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('Logo illisible sur cet appareil (format HEIC ou SVG ?) : choisissez un PNG, JPEG, WebP ou GIF.'))};
+      img.src=url});
+  }
+  var larg=bmp.width||1024,haut=bmp.height||1024;
+  var dims=[1024,768,512,384,256];
+  for(var i=0;i<dims.length;i++){
+    var ratio=Math.min(1,dims[i]/Math.max(larg,haut));
+    var c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(larg*ratio));c.height=Math.max(1,Math.round(haut*ratio));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    var essais=[['image/webp',.9],['image/png',undefined],['image/webp',.75]];
+    for(var k=0;k<essais.length;k++){
+      var blob=await new Promise(function(res){c.toBlob(res,essais[k][0],essais[k][1])});
+      if(blob&&blob.size<=MAX&&['image/webp','image/png'].indexOf(blob.type)>=0){
+        return await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error('Logo illisible après réduction : choisissez une autre image.'))};r.readAsDataURL(blob)});
+      }
+    }
+  }
+  throw new Error('Logo encore trop lourd après réduction automatique : choisissez une image plus petite ou plus simple (fond uni, moins de détails).');
 }
 
 
@@ -2814,7 +2855,7 @@ function carteIdentite(){
     '<p class="petit">Smiley actuel '+dDu()+' : <span id="id-smiley-actuel" style="font-size:28px">'+esc(smileyAdmin())+'</span> '+
     '<span class="meta">affiché après le nom de chaque Admin. Touchez un smiley ci-dessous pour le choisir, puis « Enregistrer l’identité ».</span></p>'+
     '<input type="hidden" id="id-smiley" value="'+esc(smileyAdmin())+'"><div id="id-smiley-picker"></div>'+
-    '<label>Logo '+dDu()+' (image, 500 Ko maximum)</label><input id="id-logo" type="file" accept="image/*">'+
+    '<label>Logo '+dDu()+' (image PNG, JPEG, WebP ou GIF — réduite automatiquement si elle est lourde)</label><input id="id-logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif">'+
     '<p class="petit meta">Supprimer le logo ne laisse jamais de vide : le logo Nouici bleu et blanc s’affiche par défaut.</p>'+
     '<div class="rangee"><button class="btn rouge petit" id="btn-logo-supprimer" type="button">Supprimer le logo</button>'+
     (mode!=='chb'?'<button class="btn gris petit" id="btn-logo-chb" type="button">Remettre le logo du CHB</button>':'')+'</div>'+
@@ -3384,7 +3425,7 @@ async function rendreStats(){
 function brancherActions(){
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
-  async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msg(e.message)}}
+  async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msgErreur(e.message)}}
   on('[data-qr-grand]',function(){var v=$('visionneuse');v.innerHTML='<div class="barre"><b>QR code '+dDu()+'</b><button class="btn orange petit" id="vis-fermer">✕ Fermer</button></div><div class="contenu"><img src="/api/qr-adhesion.png" alt="QR code '+dDu()+' en grand" style="background:#fff;padding:16px"></div>';v.classList.remove('cache');document.body.style.overflow='hidden';$('vis-fermer').onclick=fermerVisionneuse});
   on('[data-qr-partager]',async function(){var url=location.origin+'/?visiteur=1';
     if(navigator.share){try{await navigator.share({title:'Comité des habitants de Beaulieu',text:'Découvrez '+denom().le+' de Beaulieu',url:url})}catch(e){}}
@@ -3406,16 +3447,15 @@ function brancherActions(){
   if(champDenom)champDenom.oninput=majApercuDenom;if(selDenom)selDenom.onchange=majApercuDenom;
   var zoneSmiley=$('id-smiley-picker');
   if(zoneSmiley)monterPicker(zoneSmiley,smileyAdmin(),function(e){
-    var choix=e||'🧩';$('id-smiley').value=choix;
+    var choix=e||'😀';$('id-smiley').value=choix;
     var aff=$('id-smiley-actuel');if(aff)aff.textContent=choix;
-  },'🧩 Smiley par défaut');
+  },'😀 Smiley par défaut');
   var bid=$('btn-identite');if(bid)bid.onclick=async function(){
     try{var corps={couleur1:$('id-couleur1').value,couleur2:$('id-couleur2').value,smileyAdmin:$('id-smiley').value,newsletterPublique:$('id-newsletter-publique').checked,denomination:{mot:$('id-denomination').value,article:$('id-denomination-article').value}};
       var f=$('id-logo').files&&$('id-logo').files[0];
-      if(f){if(f.size>500000)throw new Error('Logo trop lourd (500 Ko maximum)');
-        corps.logoData=await new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=rej;r.readAsDataURL(f)});}
+      if(f)corps.logoData=await preparerLogo(f);
       await api('PUT','/api/admin/identite',corps);await charger();appliquerDenominationStatique();msg('Identité '+denom().de+' enregistrée');
-    }catch(e){msg(e.message)}};
+    }catch(e){msgErreur(e.message)}};
   var bls=$('btn-logo-supprimer');if(bls)bls.onclick=function(){if(confirm('Supprimer le logo '+denom().de+' ? Le logo Nouici bleu et blanc s’affichera par défaut.'))faire(function(){return api('PUT','/api/admin/identite',{supprimerLogo:true})},'Logo supprimé : logo Nouici bleu et blanc par défaut')};
   var blc=$('btn-logo-chb');if(blc)blc.onclick=function(){faire(function(){return api('PUT','/api/admin/identite',{logoMode:'chb'})},'Logo du CHB remis')};
   var b;

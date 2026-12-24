@@ -4,7 +4,7 @@ const fs = require('fs'); const os = require('os'); const path = require('path')
 process.env.DATA_FILE = path.join(os.tmpdir(), 'chb-test-' + Date.now() + '.json');
 process.env.ADMIN_EMAIL = 'admin@test.fr'; process.env.ADMIN_NAME = 'Admin Test';
 delete process.env.DATABASE_URL; delete process.env.BREVO_API_KEY; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
-const { app, initDb, getState, membresCibles, migrerRoles, formesDenomination, cleanDenomination } = require('../server.js');
+const { app, initDb, getState, membresCibles, migrerRoles, migrerCordee, formesDenomination, cleanDenomination, SMILEY_ADMIN_DEFAUT } = require('../server.js');
 let ok = 0, ko = 0;
 function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } else { ko++; console.log('  ✗ ÉCHEC : ' + name); } }
 (async () => {
@@ -106,7 +106,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.2.0 : santé, push, rappels ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.7 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.7' && r.j.emailConfigured === false && r.j.keepAlive === false);
+  check('santé v2.4.9 (email non configuré, réveil inactif sans APP_URL)', r.j.version === '2.4.9' && r.j.emailConfigured === false && r.j.keepAlive === false);
   r = await call('GET', '/api/push/public-key', null, adminCookie);
   check('clé publique VAPID fournie aux connectés', r.status === 200 && !!r.j.publicKey);
   r = await call('GET', '/api/push/public-key');
@@ -228,7 +228,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
 
   // ---- v1.3.0 : fiches enrichies, membre sans email, thèmes, ciblage ----
   r = await call('GET', '/api/health');
-  check('santé v2.4.7', r.j.version === '2.4.7');
+  check('santé v2.4.9', r.j.version === '2.4.9');
   r = await call('POST', '/api/admin/members', { firstName: 'Nadia', lastName: 'Petit', residence: 'Les Jardins d’Atala', email: 'nadia@test.fr', membership: 'famille', sexe: 'F', birthDate: '1990-01-15', tenure: 'proprietaire' }, adminCookie);
   check('fiche enrichie créée (sexe, naissance, propriétaire)', r.status === 200 && r.j.member.sexe === 'F' && r.j.member.birthDate === '1990-01-15' && r.j.member.tenure === 'proprietaire');
   const nadiaId = r.j.member.id;
@@ -639,7 +639,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html210.includes('>Sondages</button>') && !html210.includes('>Disponibilités</button>') &&
       html210.includes('select-vue-simulee') && html210.includes('data-theme="sombre"') &&
       html210.includes('Plan du quartier de Beaulieu') && html210.includes('Parking Spirou') &&
-      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.7') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
+      html210.includes('camembert-icone') && html210.includes('Intéressé') && html210.includes('v2.4.9') && html210.includes('Ajouter un enfant') && html210.includes('Femmes, hommes et enfants') &&
       html210.includes('Exporter les statistiques en PDF') && html210.includes('Exporter en PDF (') && html210.includes('Exporter cette liste en PDF') &&
       html210.includes('Classer par') && !html210.includes('En résumé') &&
       html210.includes('Relancer les') && html210.includes('Anniversaires du mois') && html210.includes('Cotisations à jour') && html210.includes('Cotisations à régler') && html210.includes('annee-cotisation'));
@@ -732,7 +732,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
     check('v2.4.2 interface : grade unique, Compagnon proposé, filtre grade, grand choix smileys',
       html241.includes("optionsGrade(m.grade)") && html241.includes('★ Compagnon de cordée') &&
       html241.includes('filtre-grade') && html241.includes('id-smiley-picker') &&
-      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.7'));
+      html241.includes('monterPicker(zoneSmiley') && html241.includes('v2.4.9'));
     check('v2.4.2 interface : aucun ancien titre visible',
       !/Super admin|super administrateur|super adhérent|m-role|-role\\'/.test(html241));
     check('v2.4.7 interface : smiley suit la dénomination, générique',
@@ -840,7 +840,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html244.includes('btn-identite-fermer') && html244.includes('PANNEAU_IDENTITE_OUVERT=false;rendre()'));
     check('v2.4.4 interface : bouton et panneau réservés au Premier de cordée',
       html244.includes("function carteIdentite(){\n  if(!DATA||!DATA.me||DATA.me.grade!=='premier')return '';") &&
-      html244.includes('v2.4.7'));
+      html244.includes('v2.4.9'));
     const sim=(vue)=>({'x-vue-simulee':vue});
     r = await call('PUT','/api/admin/identite',{couleur1:'#000000'},adminCookie,sim('compagnon'));
     check('v2.4.4 Compagnon : identité toujours refusée côté serveur (403)', r.status===403);
@@ -962,6 +962,58 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✓ ' + name); } e
       html247.includes("Infos '+dDu()+'") && html247.includes("Écrire '+dAu()+'") &&
       html247.includes("Partagez '+dLe()+'") && html247.includes('data-denom="le">l’association') &&
       html247.includes('function formesDenomination') && html247.includes('appliquerDenominationStatique'));
+  }
+
+  // ---- v2.4.8 : smiley Admin par défaut 😀 ----
+  {
+    const etatMig=(association)=>({members:[],events:[],news:[],association});
+    let st=etatMig({smileyAdmin:'🧩'}); migrerCordee(st);
+    check('v2.4.8 migration : ancien défaut 🧩 remplacé par 😀', st.association.smileyAdmin==='😀' && SMILEY_ADMIN_DEFAUT==='😀');
+    st=etatMig({smileyAdmin:'🌊'}); migrerCordee(st);
+    check('v2.4.8 migration : ancien défaut 🌊 remplacé par 😀', st.association.smileyAdmin==='😀');
+    st=etatMig({}); migrerCordee(st);
+    check('v2.4.8 migration : absence de smiley, défaut 😀', st.association.smileyAdmin==='😀');
+    st=etatMig({smileyAdmin:'⚽'}); migrerCordee(st);
+    check('v2.4.8 migration : smiley déjà choisi ⚽ conservé, pas écrasé', st.association.smileyAdmin==='⚽');
+    st=etatMig({smileyAdmin:'🧩',smileyAdminChoisi:true}); migrerCordee(st);
+    check('v2.4.8 migration : choix explicite ultérieur de 🧩 respecté', st.association.smileyAdmin==='🧩');
+    r = await call('PUT','/api/admin/identite',{smileyAdmin:'😀'},adminCookie);
+    check('v2.4.8 Premier : smiley 😀 enregistrable dans le grand choix', r.status===200 && r.j.association.smileyAdmin==='😀');
+    r = await call('GET','/api/public');
+    check('v2.4.8 public : smiley Admin 😀 exposé, affiché après le nom des Admins', r.j.association.smileyAdmin==='😀');
+    const html248 = await (await fetch(base + '/')).text();
+    check('v2.4.8 interface : défaut 😀 et bouton Smiley par défaut 😀',
+      html248.includes("'😀 Smiley par défaut'") && html248.includes("||'😀'}") && html248.includes('v2.4.9'));
+  }
+
+  // ---- v2.4.9 : logo lourd, format refusé, erreurs précises ----
+  {
+    // Logo de 300 Ko : corps JSON ~400 Ko, au-dessus de l'ancienne limite
+    // globale de 200 Ko qui provoquait « Erreur, réessayez » en ligne.
+    const grosPng='data:image/png;base64,'+Buffer.alloc(300000,7).toString('base64');
+    r = await call('PUT','/api/admin/identite',{logoData:grosPng},adminCookie);
+    check('v2.4.9 logo de 300 Ko accepté (plus étranglé par la limite 200 Ko)',
+      r.status===200 && r.j.association.logoMode==='perso' && getState().association.logoData===grosPng);
+    const avant={...getState().association};
+    r = await call('PUT','/api/admin/identite',{couleur1:'#123456',logoData:'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='},adminCookie);
+    check('v2.4.9 format SVG refusé avec message précis, rien enregistré',
+      r.status===400 && /Format de logo non accepté/.test(r.j.error) && /PNG, JPEG, WebP ou GIF/.test(r.j.error)
+      && getState().association.couleur1===avant.couleur1 && getState().association.logoData===avant.logoData);
+    r = await call('PUT','/api/admin/identite',{logoData:'data:application/pdf;base64,JVBERi0='},adminCookie);
+    check('v2.4.9 PDF refusé comme logo, message précis',
+      r.status===400 && /Format de logo non accepté/.test(r.j.error));
+    const tropPng='data:image/png;base64,'+Buffer.alloc(600000,9).toString('base64');
+    r = await call('PUT','/api/admin/identite',{logoData:tropPng},adminCookie);
+    check('v2.4.9 logo de 600 Ko refusé 413 avec taille et maximum',
+      r.status===413 && /trop lourd/.test(r.j.error) && /600 Ko/.test(r.j.error) && /500 Ko/.test(r.j.error)
+      && getState().association.logoData===avant.logoData);
+    r = await call('PUT','/api/admin/identite',{logoMode:'chb'},adminCookie);
+    check('v2.4.9 logo du CHB remis après les refus', r.status===200 && r.j.association.logoMode==='chb');
+    const html249 = await (await fetch(base + '/')).text();
+    check('v2.4.9 interface : réduction logo navigateur, erreurs précises, plus de générique',
+      html249.includes('async function preparerLogo') && html249.includes('réduite automatiquement')
+      && html249.includes('msgErreur') && !html249.includes('Erreur, réessayez')
+      && html249.includes('v2.4.9'));
   }
 
   console.log('\nRésultat : ' + ok + ' vérifications réussies, ' + ko + ' échec(s).');
