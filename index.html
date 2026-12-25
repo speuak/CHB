@@ -2905,7 +2905,7 @@ function rendre(){
     (function(){var auj=new Date();auj.setHours(0,0,0,0);
       function estPasse0(e){var d=e.dateEnd||e.dateFin||e.date;if(!d)return false;var t=new Date(d+'T23:59:59').getTime();return !isNaN(t)&&t<auj.getTime()}
       var nbPasses=DATA.events.filter(estPasse0).length, nbAVenir=DATA.events.length-nbPasses;
-      return '<div style="margin:10px 0 14px"><button class="btn gris" id="btn-evenements-passes">'+(VOIR_PASSES?'📅 Événements à venir ('+nbAVenir+')':'🕰️ Événements passés ('+nbPasses+')')+'</button></div>'})()+
+      return '<div style="margin:10px 0 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn '+(!VOIR_PASSES?'':'gris')+'" id="btn-evenements-avenir" style="'+(!VOIR_PASSES?'font-weight:800':'opacity:.65')+'">📅 Événements à venir ('+nbAVenir+')</button><button class="btn '+(VOIR_PASSES?'':'gris')+'" id="btn-evenements-passes" style="'+(VOIR_PASSES?'font-weight:800':'opacity:.65')+'">🕰️ Événements passés ('+nbPasses+')</button></div>'})()+
     (estAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea><label>Commission associée (facultatif)</label><input id="ev-commission" placeholder="Ex. : Animations, Fête du quartier…">'+'<label>Visibilité</label><select id="ev-visibilite"><option value="prive">Privé — adhérents seulement (par défaut)</option><option value="ouvert">Ouvert à tous — visible des visiteurs</option></select>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
     (function(){
       var auj=new Date();auj.setHours(0,0,0,0);
@@ -3457,6 +3457,9 @@ async function rendreStats(){
   }catch(e){msg(e.message)}
 }
 function brancherActions(){
+  var bep=$('btn-evenements-passes'),bea=$('btn-evenements-avenir');
+  if(bep)bep.onclick=function(){VOIR_PASSES=true;rendre()};
+  if(bea)bea.onclick=function(){VOIR_PASSES=false;rendre()};
   var bia=$('btn-install-aide');if(bia)bia.onclick=installerApp;
   function on(sel,fn){document.querySelectorAll(sel).forEach(function(el){el.onclick=function(){fn(el)}})}
   async function faire(fn,ok){try{await fn();await charger();if(ok)msg(ok)}catch(e){msgErreur(e.message)}}
@@ -3640,8 +3643,6 @@ function brancherAdmin(membres){
     };
     lecteur.readAsDataURL(fichier);
   };
-  var bep=$('btn-evenements-passes');
-  if(bep)bep.onclick=function(){VOIR_PASSES=!VOIR_PASSES;rendre()};
   document.querySelectorAll('[data-sous-onglet]').forEach(function(el){
     el.onclick=function(){SOUS_ONGLET_ADMIN=el.dataset.sousOnglet;rendre()}});
   var rech=$('recherche-adherent');
@@ -3869,7 +3870,7 @@ async function rendreVisiteur(){
   var evAVenir=PUBLIC.events.filter(function(e){return !estPasseV(e)}),evPasses=PUBLIC.events.filter(estPasseV).slice().reverse();
   var evAffiches=VOIR_PASSES_VISITEUR?evPasses:evAVenir;
   $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Les animations ouvertes à tous. Les animations privées des adhérents ne sont pas affichées ici. Dites si une animation vous intéresse, sans compte : les photos restent réservées aux adhérents.</p>'+
-    '<div style="margin:10px 0 14px"><button class="btn gris" id="btn-evenements-passes-visiteur">'+(VOIR_PASSES_VISITEUR?'📅 Événements à venir ('+evAVenir.length+')':'🕰️ Événements passés ('+evPasses.length+')')+'</button></div>'+
+    '<div style="margin:10px 0 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn '+(!VOIR_PASSES_VISITEUR?'':'gris')+'" id="btn-evenements-avenir-visiteur" style="'+(!VOIR_PASSES_VISITEUR?'font-weight:800':'opacity:.65')+'">📅 Événements à venir ('+evAVenir.length+')</button><button class="btn '+(VOIR_PASSES_VISITEUR?'':'gris')+'" id="btn-evenements-passes-visiteur" style="'+(VOIR_PASSES_VISITEUR?'font-weight:800':'opacity:.65')+'">🕰️ Événements passés ('+evPasses.length+')</button></div>'+
     (evAffiches.length?evAffiches.map(function(e){
       var th=THEMES_EV[e.theme]||THEMES_EV.autre, tot=(e.interets&&e.interets.total)||{interested:0,maybe:0,not:0};
       var monChoix=null; try{monChoix=(JSON.parse(localStorage.getItem('chb-visiteur-choix')||'{}'))[e.id]||null}catch(x){}
@@ -3903,7 +3904,7 @@ async function rendreVisiteur(){
     '<p>Vous voyez la vue visiteur : infos ouvertes à tous, calendrier non privé et newsletter publique. '+
     'Déjà adhérent ? Demandez votre lien de connexion dans l’onglet Infos, sans mot de passe. '+
     'Pas encore adhérent ? Demandez à adhérer depuis le même onglet.</p></div>'+carteQr();
-  var bpv=$('btn-evenements-passes-visiteur');if(bpv)bpv.onclick=async function(){VOIR_PASSES_VISITEUR=!VOIR_PASSES_VISITEUR;await rendreVisiteur();ouvrirOnglet('calendrier')};
+  var bpv=$('btn-evenements-passes-visiteur'),bav=$('btn-evenements-avenir-visiteur');if(bpv)bpv.onclick=async function(){VOIR_PASSES_VISITEUR=true;await rendreVisiteur();ouvrirOnglet('calendrier')};if(bav)bav.onclick=async function(){VOIR_PASSES_VISITEUR=false;await rendreVisiteur();ouvrirOnglet('calendrier')};
   $('v-btn-login').onclick=async function(){
     try{var r=await api('POST','/api/auth/request-link',{email:$('v-login-email').value});msg(r.message)}catch(e){msg(e.message)}};
   $('v-btn-adhesion').onclick=async function(){
