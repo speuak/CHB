@@ -83,7 +83,7 @@ const newToken = () => crypto.randomBytes(32).toString('base64url');
 const clean = (s, max = 500) => String(s == null ? '' : s).trim().slice(0, max);
 const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 /* ---------- v1.3.0 : fiches enrichies, thèmes d'événements ---------- */
-const cleanSexe = (v) => (v === 'F' || v === 'H') ? v : '';
+const cleanSexe = (v) => (v === 'F' || v === 'H' || v === 'A') ? v : '';
 const cleanTenure = (v) => (v === 'proprietaire' || v === 'locataire') ? v : '';
 const cleanBirthDate = (v) => {
   const d = clean(v, 10);
@@ -3021,14 +3021,14 @@ function calculerStats() {
   active.forEach(m => { const r = forme(m.residence); parResidence[r] = (parResidence[r] || 0) + 1; });
   active.filter(m => !estRattache(m)).forEach(m => { const r = forme(m.residence); parResidenceFoyers[r] = (parResidenceFoyers[r] || 0) + 1; });
   // v1.3.0 : sexe, propriétaire/locataire, pyramide des âges (champs optionnels)
-  const parSexe = { F: 0, H: 0, enfants: 0, nonRenseigne: 0 };
+  const parSexe = { F: 0, H: 0, A: 0, enfants: 0, nonRenseigne: 0 };
   const parTenure = { proprietaire: 0, locataire: 0, nonRenseigne: 0 };
   const tranches = [[0,17,'0-17 ans'],[18,29,'18-29 ans'],[30,44,'30-44 ans'],[45,59,'45-59 ans'],[60,74,'60-74 ans'],[75,999,'75 ans et +']];
   const pyramide = tranches.map(t => ({ tranche: t[2], F: 0, H: 0, enfants: 0, enfantsH: 0, enfantsF: 0, enfantsAutre: 0, autre: 0 }));
   let agesRenseignes = 0, sansEmail = 0;
   const aujourdhui = new Date();
   active.forEach(m => {
-    parSexe[m.sexe === 'F' ? 'F' : m.sexe === 'H' ? 'H' : 'nonRenseigne']++;
+    parSexe[m.sexe === 'F' ? 'F' : m.sexe === 'H' ? 'H' : m.sexe === 'A' ? 'A' : 'nonRenseigne']++;
     parTenure[m.tenure === 'proprietaire' ? 'proprietaire' : m.tenure === 'locataire' ? 'locataire' : 'nonRenseigne']++;
     if (!m.email) sansEmail++;
     if (m.birthDate) {
@@ -3379,6 +3379,7 @@ app.get('/api/admin/stats.pdf', requireAuth, requireAdmin, (req, res) => {
   ligne('Femmes : ' + s.parSexe.F, ROSE);
   ligne('Hommes : ' + s.parSexe.H, BLEU);
   ligne('Enfants : ' + s.parSexe.enfants, VERT);
+  if (s.parSexe.A) ligne('Autre : ' + s.parSexe.A, GRIS);
   if (s.parSexe.nonRenseigne) ligne('Sexe non renseigné : ' + s.parSexe.nonRenseigne, GRIS);
   section('Propriétaires et locataires');
   ligne('Propriétaires : ' + s.parTenure.proprietaire, VERT);

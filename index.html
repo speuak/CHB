@@ -309,7 +309,7 @@ function datesEvenement(e){
   if(e.dateEnd&&e.dateEnd!==e.date)return'du '+dateFr(e.date)+' au '+dateFr(e.dateEnd);
   return dateFr(e.date);
 }
-function optionsGrade(sel){return [['premier','★ Premier de cordée'],['compagnon','★ Compagnon de cordée'],['admin','Admin'],['adherent','Adhérent']].map(function(g){return '<option value="'+g[0]+'"'+(sel===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')}
+function optionsGrade(sel){return [['premier','★ Premier de cordée'],['compagnon','★ Compagnon de cordée'],['adherent','Adhérent']].map(function(g){return '<option value="'+g[0]+'"'+(sel===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')}
 /* v2.4.0 cordée */
 function smileyAdmin(){return (DATA&&DATA.association&&DATA.association.smileyAdmin)||(PUBLIC&&PUBLIC.association&&PUBLIC.association.smileyAdmin)||'😀'}
 
@@ -3069,7 +3069,7 @@ function champsAlertes(prefixe,m){
 }
 function champsFiche(prefixe,m){
   m=m||{};
-  return '<label>Sexe (facultatif, pour les statistiques)</label><select id="'+prefixe+'-sexe"><option value="">Non renseigné</option><option value="F"'+(m.sexe==='F'?' selected':'')+'>Femme</option><option value="H"'+(m.sexe==='H'?' selected':'')+'>Homme</option></select>'+
+  return '<label>Sexe (facultatif, pour les statistiques)</label><select id="'+prefixe+'-sexe"><option value="">Non renseigné</option><option value="H"'+(m.sexe==='H'?' selected':'')+'>Homme</option><option value="F"'+(m.sexe==='F'?' selected':'')+'>Femme</option><option value="A"'+(m.sexe==='A'?' selected':'')+'>Autre</option></select>'+
   '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="'+prefixe+'-naissance" type="date" value="'+esc(m.birthDate||'')+'">'+
   '<label>Propriétaire ou locataire (facultatif)</label><select id="'+prefixe+'-tenure"><option value="">Non renseigné</option><option value="proprietaire"'+(m.tenure==='proprietaire'?' selected':'')+'>Propriétaire</option><option value="locataire"'+(m.tenure==='locataire'?' selected':'')+'>Locataire</option></select>'+
   '<label>Commissions</label>'+champCommissions(prefixe,m.commissions||[]);
@@ -3228,14 +3228,14 @@ async function rendreAdmin(){
     membres.map(function(m){
       var rattache=!!m.familyHeadId;
       return '<div class="membre" data-grade="'+esc(m.grade||'adherent')+'" data-commissions="'+esc((m.commissions||[]).join('|'))+'"'+(rattache?' style="margin-left:22px;border-left:4px solid var(--vert)"':'')+'><b>'+esc(m.firstName+' '+m.lastName)+'</b>'+badgeGrade(m)+postesHtml(m)+(m.demandeAdhesion?' <span class="badge" style="background:#fff3e0;color:#e65100">🙋 Demande d’adhésion</span>'+(m.messageAdhesion?'<div class="petit">💬 '+esc(m.messageAdhesion)+'</div>':''):(m.active?'':' <span class="badge" style="background:#fbe9e7;color:var(--rouge)">Désactivé</span>'))+
-      groupesHtml(m)+'<div class="petit"><span class="badge">'+libelleGrade(m)+'</span><br>🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.grade!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
+      groupesHtml(m)+'<div class="petit"><span class="badge">'+libelleGrade(m)+'</span><br>🏠 '+esc(m.residence||'Résidence non renseignée')+(m.tenure?' · '+(m.tenure==='proprietaire'?'Propriétaire':'Locataire'):'')+'<br>'+(m.email?'<span class="contact">✉️ '+esc(m.email)+'</span>':'<span class="badge">Sans email — pas de compte</span>')+(m.phone?'<br>📞 '+esc(m.phone):'')+((m.sexe||m.birthDate)?'<br>'+(m.sexe==='F'?'♀ Femme':m.sexe==='H'?'♂ Homme':m.sexe==='A'?'Autre':'')+(ageDe(m)!==null?' · '+ageDe(m)+' ans':''):'')+((m.commissions&&m.commissions.length)?'<br>🧩 '+m.commissions.map(function(c){return '<span class="badge">'+esc(c)+'</span>'}).join(' '):'')+(m.grade!=='adherent'?'<br><span class="petit meta">Alertes signalements : mail '+(m.alertSignalementMail?'oui':'non')+' · push '+(m.alertSignalementPush?'oui':'non')+'</span>':'')+'<br>🎫 '+badgeAdhesion(m)+'</div>'+
       ((m.enfants&&m.enfants.length)?'<div class="petit" style="margin-top:6px">'+m.enfants.map(function(e){
         return '🧒 <b>'+esc(e.firstName+' '+e.lastName)+'</b> <span class="badge">Enfant rattaché à '+esc(m.firstName+' '+m.lastName)+'</span>'+(ageDe(e)!==null?' · '+ageDe(e)+' ans':'')+
         ' <button class="btn gris petit" data-modifier-enfant="'+e.id+'">✏️</button> <button class="btn rouge petit" data-del-enfant="'+e.id+'" data-nom-enfant="'+esc(e.firstName+' '+e.lastName)+'">Supprimer</button>'+
         '<div id="edition-enfant-'+e.id+'" class="cache" style="margin:8px 0 8px 22px;border-top:1px solid #e6eef2;padding-top:8px">'+
         '<label>Prénom de l’enfant</label><input id="ee-'+e.id+'-prenom" value="'+esc(e.firstName)+'">'+
         '<label>Nom de l’enfant</label><input id="ee-'+e.id+'-nom" value="'+esc(e.lastName)+'">'+
-        '<label>Sexe (facultatif)</label><select id="ee-'+e.id+'-sexe"><option value="">Non renseigné</option><option value="F"'+(e.sexe==='F'?' selected':'')+'>Fille</option><option value="H"'+(e.sexe==='H'?' selected':'')+'>Garçon</option></select>'+
+        '<label>Sexe (facultatif)</label><select id="ee-'+e.id+'-sexe"><option value="">Non renseigné</option><option value="H"'+(e.sexe==='H'?' selected':'')+'>Garçon</option><option value="F"'+(e.sexe==='F'?' selected':'')+'>Fille</option><option value="A"'+(e.sexe==='A'?' selected':'')+'>Autre</option></select>'+
         '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="ee-'+e.id+'-naissance" type="date" value="'+esc(e.birthDate||'')+'">'+
         '<div class="rangee"><button class="btn vert petit" data-enregistrer-enfant="'+e.id+'">Enregistrer</button><button class="btn gris petit" data-annuler-enfant="'+e.id+'">Annuler</button></div></div>';
       }).join('<br>')+'</div>':'')+
@@ -3285,7 +3285,7 @@ async function rendreAdmin(){
         '<h3>Ajouter un enfant rattaché à '+esc(m.firstName+' '+m.lastName)+'</h3>'+
         '<p class="petit meta">La famille ne compte que les adultes : même en adhésion personne seule (15 €), un adhérent peut rattacher son enfant, sans cotisation en plus et sans compte de connexion. L’enfant apparaît dans les statistiques comme « Enfants », quel que soit son sexe, et dans la pyramide des âges. Propriétaire ou locataire ne le concerne pas.</p>'+
         '<label>Prénom de l’enfant</label><input id="en-'+m.id+'-prenom"><label>Nom de l’enfant</label><input id="en-'+m.id+'-nom">'+
-        '<label>Sexe (facultatif)</label><select id="en-'+m.id+'-sexe"><option value="">Non renseigné</option><option value="F">Fille</option><option value="H">Garçon</option></select>'+
+        '<label>Sexe (facultatif)</label><select id="en-'+m.id+'-sexe"><option value="">Non renseigné</option><option value="H">Garçon</option><option value="F">Fille</option><option value="A">Autre</option></select>'+
         '<label>Date de naissance (facultatif, pyramide des âges)</label><input id="en-'+m.id+'-naissance" type="date">'+
         '<div class="rangee"><button class="btn vert petit" data-creer-enfant="'+m.id+'">Ajouter l’enfant</button><button class="btn gris petit" data-annuler-ajout-enfant="'+m.id+'">Annuler</button></div>'+
       '</div>'+
@@ -3387,6 +3387,7 @@ async function rendreStats(){
     var style=localStorage.getItem('chb-stats-style')||'pictogrammes';
     var residences=Object.keys(s.parResidence).sort(function(a,b){return a.localeCompare(b,'fr')});
     var partsSexe=[{libelle:'Femmes',n:s.parSexe.F,couleur:'#e91e63'},{libelle:'Hommes',n:s.parSexe.H,couleur:'#1b6ca8'},{libelle:'Enfants',n:s.parSexe.enfants||s.enfants||0,couleur:'#2e7d4f'}];
+    if(s.parSexe.A)partsSexe.push({libelle:'Autre',n:s.parSexe.A,couleur:'#7c4dff'});
     if(s.parSexe.nonRenseigne)partsSexe.push({libelle:'Non renseigné',n:s.parSexe.nonRenseigne,couleur:'#90a4ae'});
     var partsTenure=[{libelle:'Propriétaires',n:s.parTenure.proprietaire,couleur:'#2e7d4f'},{libelle:'Locataires',n:s.parTenure.locataire,couleur:'#f39c2c'}];
     if(s.parTenure.nonRenseigne)partsTenure.push({libelle:'Non renseigné',n:s.parTenure.nonRenseigne,couleur:'#90a4ae'});
