@@ -2919,7 +2919,10 @@ function rendre(){
       function carteEvenement(e){var passe=estPasse(e);var th=THEMES_EV[e.theme]||THEMES_EV.autre;
       var interets=e.interests||[];
       function nb(c){return e.interets&&e.interets.total?e.interets.total[c]:interets.filter(function(i){return i.choice===c}).length}
-      function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
+      function noms(c){var nbVis=e.interets&&e.interets.visiteurs?e.interets.visiteurs[c]:0;
+        var adherents=interets.filter(function(i){return i.choice===c}).map(function(i){return i.name}).sort(function(a,b){return a.localeCompare(b,'fr')});
+        var parts=[];if(nbVis)parts.push(nbVis+' visiteur'+(nbVis>1?'s':''));parts=parts.concat(adherents.map(esc));return parts.join(', ')}
+      function aDesReponses(c){return interets.some(function(i){return i.choice===c})||(e.interets&&e.interets.visiteurs&&e.interets.visiteurs[c]>0)}
       var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
       function btnInteret(c,emoji,lib){return passe
         ?'<button type="button" disabled title="'+lib+' (événement passé, réponses figées)" aria-label="'+lib+' : '+nb(c)+' (événement passé)" class="'+(mon&&mon.choice===c?'actif-'+c:'')+'" style="opacity:.75;cursor:default">'+emoji+' '+nb(c)+'<small>'+lib+'</small></button>'
@@ -2932,7 +2935,7 @@ function rendre(){
       return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+(e.annule?' <span class="badge" style="background:#c62828;color:#fff">❌ Annulée</span>':'')+badgePublication(e)+(e.visibilite==='ouvert'?' <span class="badge">Ouvert à tous</span>':' <span class="badge attente">Privé</span>')+'</h3><div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
       '<div class="interets">'+btnInteret('interested','👍','Intéressé')+btnInteret('maybe','❓','Peut-être')+btnInteret('not','👎','Pas intéressé')+'</div></div>'+
       '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p>'+
-      (estAdmin()&&interets.length?'<p class="petit">'+(nb('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(nb('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(nb('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
+      (estAdmin()&&(interets.length||(e.interets&&e.interets.visiteurs.total))?'<p class="petit">'+(aDesReponses('interested')?'<b>👍 Intéressés :</b> '+noms('interested')+'<br>':'')+(aDesReponses('maybe')?'<b>❓ Peut-être :</b> '+noms('maybe')+'<br>':'')+(aDesReponses('not')?'<b>👎 Pas intéressés :</b> '+noms('not'):'')+'</p>':'')+
       (passe?'':'<p class="petit meta">Un rappel automatique part la veille aux intéressés, aux « peut-être » et à ceux qui n’ont pas répondu.</p>')+
       boutonsPublication('event',e.id,e)+
       (estAdmin()?'<div class="rangee"><button class="btn gris petit" data-edit-ev="'+e.id+'">Modifier les dates</button><select data-theme-ev="'+e.id+'" style="width:auto;margin:0" title="Thème visuel (fond)">'+optionsThemes(e.theme||'autre')+'</select><button class="btn gris petit" data-icone-ev="'+e.id+'">Icône…</button><button class="btn orange petit" data-annuler-ev="'+e.id+'">'+(e.annule?'Rétablir l’animation':'Annuler l’animation')+'</button><button class="btn rouge petit" data-del-ev="'+e.id+'">Supprimer</button></div><div id="picker-'+e.id+'" class="cache"></div>':'')+
