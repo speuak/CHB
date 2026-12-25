@@ -205,7 +205,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   <button data-onglet="sondages"><span class="tic" aria-hidden="true">🙋</span>Sondages</button>
   <button data-onglet="admin" id="nav-admin" class="cache"><span class="tic" aria-hidden="true">👥</span>Adhérents <span id="badge-demandes" class="badge attente cache"></span></button>
   <button data-onglet="stats" id="nav-stats" class="cache"><span class="tic" aria-hidden="true">📊</span>Statistiques</button>
-  <button data-onglet="utilisation" id="nav-utilisation" class="cache"><span class="tic" aria-hidden="true">👀</span>Utilisation</button>
+  <button data-onglet="utilisation" id="nav-utilisation" class="cache"><span class="tic" aria-hidden="true">⚙️</span>Utilisation</button>
   <button data-onglet="aide"><span class="tic" aria-hidden="true">❓</span>Aide</button>
 </nav>
 <div id="msg" role="status"></div>
@@ -2906,7 +2906,7 @@ function rendre(){
       function estPasse0(e){var d=e.dateEnd||e.dateFin||e.date;if(!d)return false;var t=new Date(d+'T23:59:59').getTime();return !isNaN(t)&&t<auj.getTime()}
       var nbPasses=DATA.events.filter(estPasse0).length, nbAVenir=DATA.events.length-nbPasses;
       return '<div style="margin:10px 0 14px"><button class="btn gris" id="btn-evenements-passes">'+(VOIR_PASSES?'📅 Événements à venir ('+nbAVenir+')':'🕰️ Événements passés ('+nbPasses+')')+'</button></div>'})()+
-    (estAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea>'+'<label>Visibilité</label><select id="ev-visibilite"><option value="prive">Privé — adhérents seulement (par défaut)</option><option value="ouvert">Ouvert à tous — visible des visiteurs</option></select>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
+    (estAdmin()?'<details class="formulaire"><summary>＋ Ajouter un événement au calendrier</summary><div class="carte"><h3>Ajouter un événement (administrateurs)</h3><label>Titre</label><input id="ev-titre"><label>Thème visuel (fond coloré)</label><select id="ev-theme">'+optionsThemes('autre')+'</select><label>Icône de l’événement <span class="ev-icone-choisie" id="ev-icone-apercu">📌</span></label><div id="ev-picker"></div><label>Date de début</label><input id="ev-date" type="date"><label>Date de fin (facultative, si plusieurs jours)</label><input id="ev-date-fin" type="date"><label>Lieu</label><input id="ev-lieu" value="Quartier de Beaulieu"><label>Description</label><textarea id="ev-desc" rows="3"></textarea><label>Commission associée (facultatif)</label><input id="ev-commission" placeholder="Ex. : Animations, Fête du quartier…">'+'<label>Visibilité</label><select id="ev-visibilite"><option value="prive">Privé — adhérents seulement (par défaut)</option><option value="ouvert">Ouvert à tous — visible des visiteurs</option></select>'+champPublication('ev')+'<button class="btn" id="btn-ev">Ajouter au calendrier</button></div></details>':'')+
     (function(){
       var auj=new Date();auj.setHours(0,0,0,0);
       function estPasse(e){
@@ -3415,6 +3415,14 @@ async function rendreStats(){
       ligne('Adhérents',e.interets.adherents,false)+ligne('Visiteurs',e.interets.visiteurs,false)+ligne('Total',e.interets.total,true)+
       '</table></details>'}).join('')
       :'<p class="meta">Aucun événement pour le moment.</p>')+
+    '<details style="border:1px solid #8886;border-radius:12px;padding:10px 12px;margin-top:12px"><summary style="cursor:pointer;font-weight:700">📄 Exporter en PDF</summary>'+
+    '<p class="petit meta">Choisissez une année, un type ou une commission pour cocher les événements correspondants, puis ajustez les cases une par une.</p>'+
+    '<label>Année</label><select id="exp-annee"><option value="">Toutes les années</option>'+[...new Set((s.evenementsInterets||[]).map(function(e){return e.date?e.date.slice(0,4):''}).filter(Boolean))].sort().map(function(a){return '<option value="'+a+'">'+a+'</option>'}).join('')+'</select>'+
+    '<label>Type d’événement</label><select id="exp-type"><option value="">Tous les types</option>'+Object.keys(THEMES_EV).map(function(k){return '<option value="'+k+'">'+THEMES_EV[k].icone+' '+THEMES_EV[k].libelle+'</option>'}).join('')+'</select>'+
+    '<label>Commission</label><select id="exp-commission"><option value="">Toutes les commissions</option>'+[...new Set((s.evenementsInterets||[]).map(function(e){return e.commission}).filter(Boolean))].sort().map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select>'+
+    '<div id="exp-liste" style="margin:10px 0">'+(s.evenementsInterets||[]).map(function(e){
+      return '<label class="case"><input type="checkbox" class="exp-ev" value="'+e.id+'" data-annee="'+(e.date?e.date.slice(0,4):'')+'" data-type="'+esc(e.theme||'autre')+'" data-commission="'+esc(e.commission||'')+'" checked> '+esc(e.title)+(e.date?' <span class="meta">'+new Date(e.date+'T00:00:00').toLocaleDateString('fr-FR')+'</span>':'')+(e.commission?' <span class="meta">· '+esc(e.commission)+'</span>':'')+'</label>'}).join('')+'</div>'+
+    '<button class="btn vert" id="btn-exp-ev-pdf" style="width:100%">📄 Exporter les événements cochés en PDF</button></details>'+
     '<p class="petit meta">Les visiteurs répondent sans compte, depuis leur appareil. Comparer adhérents et visiteurs montre l’impact de l’application au-delà des adhérents.</p></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
     '<div class="carte"><h3>♀♂🧒 Femmes, hommes et enfants</h3>'+vizSelonStyle(partsSexe,'personne',style)+
@@ -3436,6 +3444,13 @@ async function rendreStats(){
     :'<p class="meta">Aucune commission renseignée pour le moment. Ajoutez-les dans les fiches des adhérents : elles seront ensuite reproposées automatiquement.</p>')+'</div>'+
     '<div class="carte"><p class="petit meta">'+s.propositions+' proposition(s), '+s.questions+' question(s), '+s.sondages+' sondage(s) de disponibilité, '+(s.appareilsAbonnes||0)+' appareil(s) abonné(s) aux notifications.</p></div>';
     document.querySelectorAll('[data-stats-style]').forEach(function(b){b.onclick=function(){localStorage.setItem('chb-stats-style',b.dataset.statsStyle);rendreStats()}});
+    function filtrerExport(){var a=$('exp-annee')?$('exp-annee').value:'',t=$('exp-type')?$('exp-type').value:'',c=$('exp-commission')?$('exp-commission').value:'';
+      document.querySelectorAll('.exp-ev').forEach(function(x){x.checked=(!a||x.dataset.annee===a)&&(!t||x.dataset.type===t)&&(!c||x.dataset.commission===c)});}
+    ['exp-annee','exp-type','exp-commission'].forEach(function(id){var el=$(id);if(el)el.onchange=filtrerExport});
+    var bexp=$('btn-exp-ev-pdf');if(bexp)bexp.onclick=function(){
+      var ids=[...document.querySelectorAll('.exp-ev:checked')].map(function(x){return x.value});
+      if(!ids.length){msg('Cochez au moins un événement à exporter.');return}
+      window.open(suffixeVue('/api/admin/evenements-stats.pdf?ids='+ids.join(',')),'_blank');};
   }catch(e){msg(e.message)}
 }
 function brancherActions(){
@@ -3500,7 +3515,7 @@ function brancherActions(){
   var evIcone='';
   if($('ev-picker'))monterPicker($('ev-picker'),'',function(emoji){evIcone=emoji;$('ev-icone-apercu').textContent=emoji||THEMES_EV[$('ev-theme').value].icone});
   if($('ev-theme'))$('ev-theme').onchange=function(){if(!evIcone)$('ev-icone-apercu').textContent=THEMES_EV[$('ev-theme').value].icone};
-  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value,visibilite:$('ev-visibilite').value},pub))},'Événement enregistré')};
+  b=$('btn-ev');if(b)b.onclick=function(){faire(function(){var pub=lirePublication('ev');return api('POST','/api/events',Object.assign({title:$('ev-titre').value,theme:$('ev-theme').value,icone:evIcone,date:$('ev-date').value,dateEnd:$('ev-date-fin').value,place:$('ev-lieu').value,description:$('ev-desc').value,commission:$('ev-commission')?$('ev-commission').value:'',visibilite:$('ev-visibilite').value},pub))},'Événement enregistré')};
   document.querySelectorAll('[data-theme-ev]').forEach(function(sel){sel.onchange=function(){faire(function(){return api('PUT','/api/events/'+sel.dataset.themeEv,{theme:sel.value})},'Thème mis à jour')}});
   on('[data-icone-ev]',function(el){
     var zone=$('picker-'+el.dataset.iconeEv),ev=DATA.events.filter(function(x){return x.id===el.dataset.iconeEv})[0];

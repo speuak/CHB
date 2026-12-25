@@ -2249,7 +2249,7 @@ function animationAVenir(e) {
 }
 // Calendrier + infos : administrateurs uniquement
 app.post('/api/events', requireAuth, requireAdmin, requireDroit('publier'), async (req, res) => {
-  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), interests: [], visibilite: cleanVisibilite(req.body.visibilite), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
+  const e = { id: id(), title: clean(req.body.title, 160), theme: cleanTheme(req.body.theme), icone: cleanIcone(req.body.icone), date: cleanDateJour(req.body.date), dateEnd: cleanDateJour(req.body.dateEnd), place: clean(req.body.place, 160), description: clean(req.body.description, 2000), commission: clean(req.body.commission,120), interests: [], visibilite: cleanVisibilite(req.body.visibilite), publishAt: cleanPublishAt(req.body.publishAt), draft: !!req.body.draft, reminderSentAt: null, createdAt: now() };
   if (e.dateEnd && e.date && e.dateEnd < e.date) return res.status(400).json({ error: 'La date de fin est avant la date de début' });
   if (!e.title) return res.status(400).json({ error: 'Titre obligatoire' });
   state.events.push(e); await save(); res.json({ ok: true, event: e });
@@ -2265,6 +2265,7 @@ app.put('/api/events/:id', requireAuth, requireAdmin, async (req, res) => {
   if (req.body.publishAt !== undefined) e.publishAt = cleanPublishAt(req.body.publishAt);
   if (req.body.draft !== undefined) e.draft = !!req.body.draft;
   if (req.body.theme !== undefined) e.theme = cleanTheme(req.body.theme);
+  if (req.body.commission !== undefined) e.commission = clean(req.body.commission,120);
   if (req.body.icone !== undefined) e.icone = cleanIcone(req.body.icone);
   await save();
   let notification = null;
@@ -3103,7 +3104,7 @@ function calculerStats() {
     premiersDeCordee: active.filter(m => m.grade === 'premier').length,
     compagnonsDeCordee: active.filter(m => m.grade === 'compagnon').length,
     adherents: active.filter(m => !m.grade || m.grade === 'adherent').length,
-    evenementsInterets:[...state.events].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>({id:e.id,title:e.title,date:e.date,visibilite:e.visibilite||'prive',interets:comptesInterets(e)})), parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
+    evenementsInterets:[...state.events].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>({id:e.id,title:e.title,date:e.date,visibilite:e.visibilite||'prive',theme:e.theme||'autre',commission:e.commission||'',interets:comptesInterets(e)})), parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
 }
 app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => res.json(calculerStats()));
 
@@ -3382,6 +3383,21 @@ app.get('/api/admin/cotisations.pdf', requireAuth, requireAdmin, (req, res) => {
   });
   if (!lignes.length) sortie.push({ texte: 'Personne dans cette liste.', taille: 11.5, couleur: GRIS, espaceAvant: 12 });
   envoyerPdf(res, 'cotisations-' + annee + '-' + statut + '.pdf', titre, sortie);
+});
+
+app.get('/api/admin/evenements-stats.pdf', requireAuth, requireAdmin, (req,res)=>{
+  const ids=String(req.query.ids||'').split(',').filter(Boolean);
+  let evts=[...state.events].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  if(ids.length) evts=evts.filter(e=>ids.includes(e.id));
+  const lignes=[{texte:evts.length+' événement(s) — réponses adhérents, visiteurs et total',taille:11,couleur:GRIS}];
+  const pc=(c,n)=>c.total?Math.round(100*n/c.total):0;
+  evts.forEach(e=>{const c=comptesInterets(e);
+    lignes.push({texte:e.title+(e.date?' — '+new Date(e.date+'T00:00:00').toLocaleDateString('fr-FR'):'')+(e.commission?' — commission '+e.commission:'')+(e.visibilite==='ouvert'?' — ouvert à tous':' — privé'),taille:13,gras:true,couleur:BLEU,espaceAvant:14});
+    [['Adhérents',c.adherents],['Visiteurs',c.visiteurs],['Total',c.total]].forEach(([lib,x])=>{
+      lignes.push({texte:'    '+lib+' ('+x.total+' vote'+(x.total>1?'s':'')+') : intéressés '+x.interested+' ('+pc(x,x.interested)+' %) · peut-être '+x.maybe+' ('+pc(x,x.maybe)+' %) · pas intéressés '+x.not+' ('+pc(x,x.not)+' %)',taille:11.5,gras:lib==='Total'});});
+  });
+  if(!evts.length) lignes.push({texte:'Aucun événement sélectionné.',taille:11.5,couleur:GRIS,espaceAvant:12});
+  envoyerPdf(res,'statistiques-evenements.pdf','Statistiques des événements',lignes);
 });
 app.get('/api/admin/stats.pdf', requireAuth, requireAdmin, (req, res) => {
   const s = calculerStats();
