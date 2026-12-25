@@ -3406,10 +3406,14 @@ async function rendreStats(){
     '<div class="carte"><h3>★ Grades</h3><p>★ Premier de cordée : <b>'+(s.premiersDeCordee||0)+'</b> · ★ Compagnon de cordée : <b>'+(s.compagnonsDeCordee||0)+'</b> · Admin : <b>'+(s.admins||0)+'</b> · Adhérent : <b>'+(s.adherents||0)+'</b></p></div>'+
     '<div class="carte"><h3>👍 Intérêt pour les événements — adhérents et visiteurs</h3>'+
     ((s.evenementsInterets&&s.evenementsInterets.length)?s.evenementsInterets.map(function(e){
-      function ligne(lib,c){function pc(n){return c.total?Math.round(100*n/c.total):0}
-        return '<p class="petit"><b>'+lib+' ('+c.total+' vote'+(c.total>1?'s':'')+') :</b> 👍 '+c.interested+' ('+pc(c.interested)+' %) · ❓ '+c.maybe+' ('+pc(c.maybe)+' %) · 👎 '+c.not+' ('+pc(c.not)+' %)</p>'}
-      return '<div style="border-top:1px solid #ddd;padding:8px 0"><b>'+esc(e.title)+'</b> <span class="meta">'+esc(e.date||'')+(e.visibilite==='ouvert'?' · ouvert à tous':' · privé')+'</span>'+
-      ligne('Adhérents',e.interets.adherents)+ligne('Visiteurs',e.interets.visiteurs)+ligne('Total',e.interets.total)+'</div>'}).join('')
+      function pc(c,n){return c.total?Math.round(100*n/c.total):0}
+      function cellule(c,k){return '<td style="text-align:center;padding:7px 2px">'+c[k]+'<br><small class="meta">'+pc(c,c[k])+' %</small></td>'}
+      function ligne(lib,c,total){return '<tr style="border-top:'+(total?'2px':'1px')+'px solid #8886'+(total?';font-weight:700':'')+'"><td style="padding:7px 4px;font-weight:700;white-space:nowrap">'+lib+'</td>'+cellule(c,'interested')+cellule(c,'maybe')+cellule(c,'not')+'<td style="text-align:center;padding:7px 2px"><b>'+c.total+'</b></td></tr>'}
+      var dateFr=e.date?new Date(e.date+'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+      return '<details style="border:1px solid #8886;border-radius:12px;padding:10px 12px;margin:10px 0"><summary style="cursor:pointer;font-weight:700">'+esc(e.title)+' <span class="meta" style="font-weight:400">'+(dateFr?'· '+dateFr+' ':'')+'· '+(e.visibilite==='ouvert'?'ouvert à tous':'privé')+' · '+e.interets.total.total+' vote'+(e.interets.total.total>1?'s':'')+'</span></summary>'+
+      '<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr class="meta"><th></th><th style="text-align:center">👍</th><th style="text-align:center">❓</th><th style="text-align:center">👎</th><th style="text-align:center">Votes</th></tr>'+
+      ligne('Adhérents',e.interets.adherents,false)+ligne('Visiteurs',e.interets.visiteurs,false)+ligne('Total',e.interets.total,true)+
+      '</table></details>'}).join('')
       :'<p class="meta">Aucun événement pour le moment.</p>')+
     '<p class="petit meta">Les visiteurs répondent sans compte, depuis leur appareil. Comparer adhérents et visiteurs montre l’impact de l’application au-delà des adhérents.</p></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
