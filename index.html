@@ -194,7 +194,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
   <span class="ava" id="moi-initiales" aria-hidden="true"></span>
   <span class="qui"><b id="moi-nom"></b><span>Bonjour et bienvenue</span></span>
   <span id="moi-role"></span>
-  <span class="actions-moi"><select id="select-vue-simulee" class="cache" title="Voir l’application comme…" aria-label="Vue simulée"><option value="">👑 Vue root</option><option value="premier">★ Vue Premier de cordée</option><option value="compagnon">★ Vue Compagnon de cordée</option><option value="adherent">👀 Vue Adhérent</option><option value="visiteur">🌐 Vue Visiteur</option></select><button class="btn orange cache" id="btn-retour-root">↩ Retour root</button><button class="btn gris" id="btn-theme" title="Mode sombre / clair">🌙</button><button class="btn gris" id="btn-texte" title="Taille des caractères">A+</button><button class="btn orange" id="btn-notifs">🔔 Notifications</button><button class="btn" id="btn-logout">Se déconnecter</button></span>
+  <span class="actions-moi"><select id="select-vue-simulee" class="cache" title="Voir l’application comme…" aria-label="Vue simulée"><option value="">🛠️ Vue root</option><option value="premier">★ Vue Premier de cordée</option><option value="compagnon">★ Vue Compagnon de cordée</option><option value="adherent">👀 Vue Adhérent</option><option value="visiteur">🌐 Vue Visiteur</option></select><button class="btn orange cache" id="btn-retour-root">↩ Retour root</button><button class="btn gris" id="btn-theme" title="Mode sombre / clair">🌙</button><button class="btn gris" id="btn-texte" title="Taille des caractères">A+</button><button class="btn orange" id="btn-notifs">🔔 Notifications</button><button class="btn" id="btn-logout">Se déconnecter</button></span>
 </div></header>
 <nav id="nav" class="cache" aria-label="Onglets de l’application">
   <button data-onglet="infos" class="actif"><span class="tic" aria-hidden="true">📰</span>Infos</button>
@@ -365,7 +365,7 @@ function groupesHtml(m){
   return g.length?'<div class="groupes-gris">'+g.map(esc).join(' · ')+'</div>':'';
 }
 function postesHtml(m){
-  var lib={admissions:'Responsable des admissions',secretaire:'Secrétaire',tresorier:'Trésorier'};
+  var lib={president:'Président',admissions:'Responsable des admissions',secretaire:'Secrétaire',tresorier:'Trésorier'};
   return ((m&&m.postes)||[]).map(function(x){return ' <span class="badge">'+lib[x]+'</span>'}).join('');
 }
 function carteQr(){
@@ -2918,7 +2918,7 @@ function rendre(){
       var passes=DATA.events.filter(estPasse).slice().reverse();
       function carteEvenement(e){var passe=estPasse(e);var th=THEMES_EV[e.theme]||THEMES_EV.autre;
       var interets=e.interests||[];
-      function nb(c){return interets.filter(function(i){return i.choice===c}).length}
+      function nb(c){return e.interets&&e.interets.total?e.interets.total[c]:interets.filter(function(i){return i.choice===c}).length}
       function noms(c){return interets.filter(function(i){return i.choice===c}).map(function(i){return esc(i.name)}).join(', ')}
       var mon=interets.filter(function(i){return i.memberId===DATA.me.id})[0];
       function btnInteret(c,emoji,lib){return passe
@@ -3264,7 +3264,7 @@ async function rendreAdmin(){
         (rattache?'<p class="petit meta">Type d’adhésion : membre rattaché à la famille de '+esc(m.familyHeadName||'')+' (détachez-le pour changer).</p>'
           :'<label>Type d’adhésion</label><select id="e-'+m.id+'-type"><option value="personne"'+(m.membership==='personne'?' selected':'')+'>Personne — 15 €</option><option value="famille"'+(m.membership==='famille'?' selected':'')+'>Famille — 20 € (référent)</option></select>')+
         ((DATA.me.grade==='premier'||DATA.me.grade==='compagnon')?'<label>Grade</label><select id="e-'+m.id+'-grade">'+optionsGrade(m.grade)+'</select>'+
-          '<label>Postes</label>'+[['admissions','Responsable des admissions'],['secretaire','Secrétaire'],['tresorier','Trésorier']]
+          '<label>Postes</label>'+[['president','Président'],['admissions','Responsable des admissions'],['secretaire','Secrétaire'],['tresorier','Trésorier']]
           .map(function(x){return '<label class="case"><input type="checkbox" id="e-'+m.id+'-poste-'+x[0]+'"'+((m.postes||[]).indexOf(x[0])>=0?' checked':'')+'> '+x[1]+'</label>'}).join('')+
           '<label>Droits admin (si grade Admin)</label>'+[['publier','Publier infos et événements'],['sondages','Créer des sondages'],['newsletter','Publier la newsletter'],['repondre','Répondre aux adhérents'],['admissions','Gérer les demandes d’adhésion'],['voirAdherents','Voir la liste des adhérents']]
           .map(function(x){return '<label class="case"><input type="checkbox" id="e-'+m.id+'-droit-'+x[0]+'"'+(m.droitsAdmin&&m.droitsAdmin[x[0]]?' checked':'')+'> '+x[1]+'</label>'}).join('')
@@ -3404,6 +3404,14 @@ async function rendreStats(){
     '<p class="petit meta">Le choix est gardé sur cet appareil. Dites '+dAu()+' quelle présentation vous préférez : elle pourra devenir celle par défaut.</p></div>'+
     '<p><a class="btn vert" style="display:block;width:100%;white-space:nowrap;font-size:clamp(13px,4.2vw,17px);padding-left:8px;padding-right:8px" href="'+suffixeVue('/api/admin/stats-visuel.pdf?style='+style)+'">📄 Exporter en PDF ('+style+')</a></p>'+
     '<div class="carte"><h3>★ Grades</h3><p>★ Premier de cordée : <b>'+(s.premiersDeCordee||0)+'</b> · ★ Compagnon de cordée : <b>'+(s.compagnonsDeCordee||0)+'</b> · Admin : <b>'+(s.admins||0)+'</b> · Adhérent : <b>'+(s.adherents||0)+'</b></p></div>'+
+    '<div class="carte"><h3>👍 Intérêt pour les événements — adhérents et visiteurs</h3>'+
+    ((s.evenementsInterets&&s.evenementsInterets.length)?s.evenementsInterets.map(function(e){
+      function ligne(lib,c){function pc(n){return c.total?Math.round(100*n/c.total):0}
+        return '<p class="petit"><b>'+lib+' ('+c.total+' vote'+(c.total>1?'s':'')+') :</b> 👍 '+c.interested+' ('+pc(c.interested)+' %) · ❓ '+c.maybe+' ('+pc(c.maybe)+' %) · 👎 '+c.not+' ('+pc(c.not)+' %)</p>'}
+      return '<div style="border-top:1px solid #ddd;padding:8px 0"><b>'+esc(e.title)+'</b> <span class="meta">'+esc(e.date||'')+(e.visibilite==='ouvert'?' · ouvert à tous':' · privé')+'</span>'+
+      ligne('Adhérents',e.interets.adherents)+ligne('Visiteurs',e.interets.visiteurs)+ligne('Total',e.interets.total)+'</div>'}).join('')
+      :'<p class="meta">Aucun événement pour le moment.</p>')+
+    '<p class="petit meta">Les visiteurs répondent sans compte, depuis leur appareil. Comparer adhérents et visiteurs montre l’impact de l’application au-delà des adhérents.</p></div>'+
     '<div class="carte"><h3>👨‍👩‍👧 Foyers</h3>'+vizSelonStyle(partsFoyers,'maison',style)+'</div>'+
     '<div class="carte"><h3>♀♂🧒 Femmes, hommes et enfants</h3>'+vizSelonStyle(partsSexe,'personne',style)+
     (s.parSexe.nonRenseigne?'<p class="petit meta">Sexe non renseigné pour '+s.parSexe.nonRenseigne+' personne(s) : champ facultatif des fiches.</p>':'')+'</div>'+
@@ -3717,7 +3725,7 @@ function brancherAdmin(membres){
     var gs=$('e-'+id+'-grade');
     if(gs){corps.grade=gs.value;
       corps.droitsAdmin={};['publier','sondages','newsletter','repondre','admissions','voirAdherents'].forEach(function(d){var c=$('e-'+id+'-droit-'+d);corps.droitsAdmin[d]=!!(c&&c.checked)});
-      corps.postes=['admissions','secretaire','tresorier'].filter(function(x){var c=$('e-'+id+'-poste-'+x);return c&&c.checked});}
+      corps.postes=['president','admissions','secretaire','tresorier'].filter(function(x){var c=$('e-'+id+'-poste-'+x);return c&&c.checked});}
     var type=$('e-'+id+'-type');if(type)corps.membership=type.value;
     try{var r=await api('PUT','/api/admin/members/'+id,corps);
       await charger();avertirDoublons(r,'Fiche mise à jour')}catch(e){msg(e.message)}
@@ -3834,12 +3842,28 @@ async function rendreVisiteur(){
     '<button class="btn vert" id="v-btn-adhesion" style="width:100%">Envoyer ma demande d’adhésion</button></div>'+
     PUBLIC.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p></div>'}).join('')+
     carteQr();
-  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Les animations ouvertes à tous. Les animations privées des adhérents ne sont pas affichées ici.</p>'+
+  $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Les animations ouvertes à tous. Les animations privées des adhérents ne sont pas affichées ici. Dites si une animation vous intéresse, sans compte : les photos restent réservées aux adhérents.</p>'+
     (PUBLIC.events.length?PUBLIC.events.map(function(e){
-      return '<div class="carte element"><h3>'+esc(e.icone||'📌')+' '+esc(e.title)+(e.annule?' <span class="badge" style="background:#c62828;color:#fff">❌ Annulée</span>':'')+'</h3>'+
-      '<div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div>'+
+      var th=THEMES_EV[e.theme]||THEMES_EV.autre, tot=(e.interets&&e.interets.total)||{interested:0,maybe:0,not:0};
+      var monChoix=null; try{monChoix=(JSON.parse(localStorage.getItem('chb-visiteur-choix')||'{}'))[e.id]||null}catch(x){}
+      function btnV(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet-visiteur="'+e.id+':'+c+'" class="'+(monChoix===c?'actif-'+c:'')+'">'+emoji+' '+(tot[c]||0)+'<small>'+lib+'</small></button>'}
+      return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+(e.annule?' <span class="badge" style="background:#c62828;color:#fff">❌ Annulée</span>':'')+' <span class="badge">Ouvert à tous</span></h3>'+
+      '<div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
+      '<div class="interets">'+btnV('interested','👍','Intéressé')+btnV('maybe','❓','Peut-être')+btnV('not','👎','Pas intéressé')+'</div></div>'+
       '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p></div>'}).join('')
       :'<div class="carte">Aucune animation ouverte à tous pour le moment.</div>')+carteQr();
+  document.querySelectorAll('[data-interet-visiteur]').forEach(function(b){b.onclick=async function(){
+    var parts=b.getAttribute('data-interet-visiteur').split(':'),evId=parts[0],choice=parts[1];
+    var vid=localStorage.getItem('chb-visiteur-id');
+    if(!vid){vid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'v'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('chb-visiteur-id',vid)}
+    try{var r=await api('POST','/api/public/events/'+evId+'/interest',{visitorId:vid,choice:choice});
+      var choix={};try{choix=JSON.parse(localStorage.getItem('chb-visiteur-choix')||'{}')}catch(x){}
+      if(r.monChoix)choix[evId]=r.monChoix;else delete choix[evId];
+      localStorage.setItem('chb-visiteur-choix',JSON.stringify(choix));
+      msg(r.monChoix?'Merci, votre réponse est enregistrée.':'Votre réponse a été retirée.');
+      await rendreVisiteur();ouvrirOnglet('calendrier');
+    }catch(e){msg(e.message)}
+  }});
   $('onglet-galerie').innerHTML='<h2>Newsletter</h2>'+
     (PUBLIC.newsletters.length?'<div class="galerie">'+PUBLIC.newsletters.map(function(m){
       return '<div><a class="media-carte" href="/api/public/media/'+m.id+'/file" target="_blank" rel="noopener" style="display:block;text-decoration:none">'+

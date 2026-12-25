@@ -320,7 +320,7 @@ function migrerRoles(st) {
    Le compte principal (ADMIN_EMAIL) est root invisible : accès à tout,
    ni supprimable ni rétrogradable, onglet Utilisation pour lui seul. */
 const GRADES = ['premier','compagnon','admin','adherent'];
-const POSTES = ['admissions','secretaire','tresorier'];
+const POSTES = ['president','admissions','secretaire','tresorier'];
 const DROITS_ADMIN = ['publier','sondages','newsletter','repondre','admissions','voirAdherents'];
 const SMILEYS_ADMIN = ['😀','⚽','🩰','🎸','📚','🎨','🏀','🎭','🌿','🎾','🚴','🎤','🍳','🧩','🌻'];
 const SMILEY_ADMIN_DEFAUT = '😀'; // v2.4.8 : il en faut un par défaut
@@ -2146,13 +2146,18 @@ app.get('/api/logo-association', (req,res)=>{
   res.setHeader('Content-Type',m[1]); res.setHeader('Cache-Control','public, max-age=3600');
   res.send(Buffer.from(m[2],'base64'));
 });
+function comptesInterets(e){
+  const c=(arr)=>{const o={interested:0,maybe:0,not:0,total:0};(arr||[]).forEach(i=>{if(o[i.choice]!==undefined){o[i.choice]++;o.total++}});return o};
+  const adherents=c(e.interests), visiteurs=c(e.visitorInterests);
+  return {adherents,visiteurs,total:{interested:adherents.interested+visiteurs.interested,maybe:adherents.maybe+visiteurs.maybe,not:adherents.not+visiteurs.not,total:adherents.total+visiteurs.total}};
+}
 app.get('/api/public', (req,res)=>{
   const idt=identiteAssociation();
   res.json({ association:idt,
     news:[...state.news].filter(n=>estPublie(n)&&n.visibilite==='ouvert').sort((a,b)=>b.createdAt-a.createdAt)
       .map(n=>({id:n.id,title:n.title,body:n.body,createdAt:n.createdAt})),
     events:[...state.events].filter(e=>estPublie(e)&&e.visibilite==='ouvert').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'))
-      .map(e=>({id:e.id,title:e.title,theme:e.theme,icone:e.icone,date:e.date,dateEnd:e.dateEnd,place:e.place,description:e.description,annule:!!e.annule})),
+      .map(e=>({id:e.id,title:e.title,theme:e.theme,icone:e.icone,date:e.date,dateEnd:e.dateEnd,place:e.place,description:e.description,annule:!!e.annule,visibilite:e.visibilite,interets:comptesInterets(e)})),
     newsletters: idt.newsletterPublique ? mediaItems.filter(m=>m.kind==='newsletter'&&(m.visibility||'public')==='public'&&estPublie(m)&&(m.status||'published')==='published').map(publicMedia) : [],
   });
 });
@@ -2165,6 +2170,23 @@ app.get('/api/public/media/:id/file', async (req,res)=>{
   res.send(data);
 });
 
+app.post('/api/public/events/:id/interest', async (req,res)=>{
+  const e=state.events.find(x=>x.id===req.params.id);
+  if(!e||!estPublie(e)||e.visibilite!=='ouvert') return res.status(404).json({error:'Introuvable'});
+  const choice=['interested','maybe','not'].includes(req.body.choice)?req.body.choice:null;
+  const vid=String(req.body.visitorId||'');
+  if(!choice||vid.length<16||vid.length>128) return res.status(400).json({error:'Vote invalide'});
+  const fin=e.dateEnd||e.date;
+  if(fin&&new Date(fin+'T23:59:59').getTime()<new Date().setHours(0,0,0,0)) return res.status(400).json({error:'Événement passé : les réponses sont figées'});
+  const hash=require('crypto').createHash('sha256').update(vid).digest('hex');
+  e.visitorInterests=e.visitorInterests||[];
+  const avant=e.visitorInterests.find(i=>i.visitorHash===hash);
+  e.visitorInterests=e.visitorInterests.filter(i=>i.visitorHash!==hash);
+  if(!avant||avant.choice!==choice) e.visitorInterests.push({visitorHash:hash,choice,at:now()});
+  await save();
+  res.json({ok:true,interets:comptesInterets(e),monChoix:(!avant||avant.choice!==choice)?choice:null});
+});
+
 /* ---------- Contenu partagé ---------- */
 app.get('/api/content', requireAuth, (req, res) => {
   if (req.vueSimulee === 'visiteur') {
@@ -2172,7 +2194,7 @@ app.get('/api/content', requireAuth, (req, res) => {
     return res.json({ me: publicMember(req.member), association: idt, vueSimulee: 'visiteur', peutSimulerVues: true,
       demandesAdhesion: 0, urgent: null,
       events: [...state.events].filter(e=>estPublie(e)&&e.visibilite==='ouvert')
-        .map(e=>({id:e.id,title:e.title,theme:e.theme,icone:e.icone,date:e.date,dateEnd:e.dateEnd,place:e.place,description:e.description,annule:!!e.annule,visibilite:e.visibilite,interests:[],photos:[]})),
+        .map(e=>({id:e.id,title:e.title,theme:e.theme,icone:e.icone,date:e.date,dateEnd:e.dateEnd,place:e.place,description:e.description,annule:!!e.annule,visibilite:e.visibilite,interests:[],interets:comptesInterets(e),photos:[]})),
       news: [...state.news].filter(n=>estPublie(n)&&n.visibilite==='ouvert')
         .map(n=>({id:n.id,title:n.title,body:n.body,createdAt:n.createdAt,visibilite:n.visibilite})),
       media: idt.newsletterPublique ? mediaItems.filter(m=>m.kind==='newsletter'&&(m.visibility||'public')==='public'&&estPublie(m)&&(m.status||'published')==='published').map(publicMedia) : [],
@@ -2187,7 +2209,7 @@ app.get('/api/content', requireAuth, (req, res) => {
     demandesAdhesion: peutAdmissions(req.member) ? state.members.filter(m=>m.demandeAdhesion).length : 0,
     urgent: (state.urgent && state.urgent.expiresAt > now()) ? state.urgent : null,
     events: [...state.events].filter(visible).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
-      .map(e => ({ ...e, interests: (e.interests||[]).map(i => ({ ...i, name: memberName(i.memberId) })),
+      .map(e => ({ ...e, visitorInterests: undefined, interets: comptesInterets(e), interests: (e.interests||[]).map(i => ({ ...i, name: memberName(i.memberId) })),
         photos: mediaItems.filter(m=>m.eventId===e.id && canSeeMedia(req.member,m)).map(publicMedia) })),
     news: [...state.news].filter(visible).sort((a, b) => b.createdAt - a.createdAt),
     media: mediaItems.filter(m=>(m.visibility||'public')==='public' && !m.eventId && canSeeMedia(req.member,m)).map(publicMedia), mediaLimits: MEDIA_LIMITS, mediaBytes: mediaUsage(),
@@ -3081,7 +3103,7 @@ function calculerStats() {
     premiersDeCordee: active.filter(m => m.grade === 'premier').length,
     compagnonsDeCordee: active.filter(m => m.grade === 'compagnon').length,
     adherents: active.filter(m => !m.grade || m.grade === 'adherent').length,
-    parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
+    evenementsInterets:[...state.events].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>({id:e.id,title:e.title,date:e.date,visibilite:e.visibilite||'prive',interets:comptesInterets(e)})), parResidence, parResidenceFoyers, propositions: state.proposals.length, questions: state.questions.length, sondages: state.polls.length, appareilsAbonnes: state.pushSubscriptions.length };
 }
 app.get('/api/admin/stats', requireAuth, requireAdmin, (req, res) => res.json(calculerStats()));
 
