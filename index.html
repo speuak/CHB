@@ -259,7 +259,7 @@ body[data-theme="sombre"] input[type=color]{background:var(--id-carte-sombre)}
 <div id="visionneuse" class="cache" role="dialog" aria-label="Visionneuse plein écran"></div>
 <script>
 'use strict';
-var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null, VOIR_PASSES=false, PANNEAU_IDENTITE_OUVERT=false; /* calendrier : false = à venir, true = passés (tous conservés, sans limite) */ /* null = vue root réelle ; 'premier'|'compagnon'|'adherent'|'visiteur' : vue simulée, root seul, restreinte côté serveur */
+var DATA=null, CONFIG=null, installPrompt=null, VUE_SIMULEE=null, VOIR_PASSES=false, VOIR_PASSES_VISITEUR=false, PANNEAU_IDENTITE_OUVERT=false; /* calendrier : false = à venir, true = passés (tous conservés, sans limite) */ /* null = vue root réelle ; 'premier'|'compagnon'|'adherent'|'visiteur' : vue simulée, root seul, restreinte côté serveur */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function msg(t,duree){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(function(){m.style.display='none'},duree||4500)}
@@ -3861,16 +3861,23 @@ async function rendreVisiteur(){
     '<button class="btn vert" id="v-btn-adhesion" style="width:100%">Envoyer ma demande d’adhésion</button></div>'+
     PUBLIC.news.map(function(n){return '<div class="carte element"><h3>'+esc(n.title)+'</h3><div class="meta">'+new Date(n.createdAt).toLocaleDateString('fr-FR')+'</div><p>'+esc(n.body).replace(/\n/g,'<br>')+'</p></div>'}).join('')+
     carteQr();
+  var aujV=new Date();aujV.setHours(0,0,0,0);
+  function estPasseV(e){var d=e.dateEnd||e.date;if(!d)return false;var t=new Date(d+'T23:59:59').getTime();return !isNaN(t)&&t<aujV.getTime()}
+  var evAVenir=PUBLIC.events.filter(function(e){return !estPasseV(e)}),evPasses=PUBLIC.events.filter(estPasseV).slice().reverse();
+  var evAffiches=VOIR_PASSES_VISITEUR?evPasses:evAVenir;
   $('onglet-calendrier').innerHTML='<h2>Calendrier des animations</h2><p class="meta">Les animations ouvertes à tous. Les animations privées des adhérents ne sont pas affichées ici. Dites si une animation vous intéresse, sans compte : les photos restent réservées aux adhérents.</p>'+
-    (PUBLIC.events.length?PUBLIC.events.map(function(e){
+    '<div style="margin:10px 0 14px"><button class="btn gris" id="btn-evenements-passes-visiteur">'+(VOIR_PASSES_VISITEUR?'📅 Événements à venir ('+evAVenir.length+')':'🕰️ Événements passés ('+evPasses.length+')')+'</button></div>'+
+    (evAffiches.length?evAffiches.map(function(e){
       var th=THEMES_EV[e.theme]||THEMES_EV.autre, tot=(e.interets&&e.interets.total)||{interested:0,maybe:0,not:0};
       var monChoix=null; try{monChoix=(JSON.parse(localStorage.getItem('chb-visiteur-choix')||'{}'))[e.id]||null}catch(x){}
-      function btnV(c,emoji,lib){return '<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet-visiteur="'+e.id+':'+c+'" class="'+(monChoix===c?'actif-'+c:'')+'">'+emoji+' '+(tot[c]||0)+'<small>'+lib+'</small></button>'}
+      function btnV(c,emoji,lib){return estPasseV(e)
+        ?'<button type="button" disabled title="'+lib+' (événement passé, réponses figées)" class="'+(monChoix===c?'actif-'+c:'')+'" style="opacity:.75;cursor:default">'+emoji+' '+(tot[c]||0)+'<small>'+lib+'</small></button>'
+        :'<button type="button" title="'+lib+'" aria-label="'+lib+'" data-interet-visiteur="'+e.id+':'+c+'" class="'+(monChoix===c?'actif-'+c:'')+'">'+emoji+' '+(tot[c]||0)+'<small>'+lib+'</small></button>'}
       return '<div class="carte element"><div class="ev-tete"><div class="ev-bandeau" style="background:'+th.fond+'"><div class="ev-icone">'+esc(e.icone||th.icone)+'</div><div><h3>'+esc(e.title)+(e.annule?' <span class="badge" style="background:#c62828;color:#fff">❌ Annulée</span>':'')+' <span class="badge">Ouvert à tous</span></h3>'+
       '<div class="meta">📅 '+datesEvenement(e)+(e.place?' · 📍 '+esc(e.place):'')+'</div></div></div>'+
       '<div class="interets">'+btnV('interested','👍','Intéressé')+btnV('maybe','❓','Peut-être')+btnV('not','👎','Pas intéressé')+'</div></div>'+
       '<p>'+esc(e.description).replace(/\n/g,'<br>')+'</p></div>'}).join('')
-      :'<div class="carte">Aucune animation ouverte à tous pour le moment.</div>')+carteQr();
+      :'<div class="carte">'+(VOIR_PASSES_VISITEUR?'Aucun événement passé ouvert à tous pour le moment.':'Aucune animation ouverte à tous à venir pour le moment.')+'</div>')+carteQr();
   document.querySelectorAll('[data-interet-visiteur]').forEach(function(b){b.onclick=async function(){
     var parts=b.getAttribute('data-interet-visiteur').split(':'),evId=parts[0],choice=parts[1];
     var vid=localStorage.getItem('chb-visiteur-id');
@@ -3893,6 +3900,7 @@ async function rendreVisiteur(){
     '<p>Vous voyez la vue visiteur : infos ouvertes à tous, calendrier non privé et newsletter publique. '+
     'Déjà adhérent ? Demandez votre lien de connexion dans l’onglet Infos, sans mot de passe. '+
     'Pas encore adhérent ? Demandez à adhérer depuis le même onglet.</p></div>'+carteQr();
+  var bpv=$('btn-evenements-passes-visiteur');if(bpv)bpv.onclick=async function(){VOIR_PASSES_VISITEUR=!VOIR_PASSES_VISITEUR;await rendreVisiteur();ouvrirOnglet('calendrier')};
   $('v-btn-login').onclick=async function(){
     try{var r=await api('POST','/api/auth/request-link',{email:$('v-login-email').value});msg(r.message)}catch(e){msg(e.message)}};
   $('v-btn-adhesion').onclick=async function(){
